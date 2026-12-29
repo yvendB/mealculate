@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/red-hat-text'
 import '@fontsource-variable/red-hat-display'
+import './designs.css'
 import './index.css'
 import App from './App.tsx'
 

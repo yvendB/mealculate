@@ -1,24 +1,14 @@
-import { useLayoutEffect, useState } from 'react'
-
-type Theme = 'dark' | 'light'
+import { useRemembered } from './useRemembered.ts'
 
 /** Switches between dark and light and remembers the choice on this device. */
 export function ThemeButton() {
-  const [theme, setTheme] = useState<Theme>(() =>
-    localStorage.getItem('theme') === 'light' ? 'light' : 'dark',
-  )
+  const [theme, setTheme] = useRemembered('theme', ['dark', 'light'])
   const other = theme === 'dark' ? 'light' : 'dark'
-
-  // index.css picks its colours by this attribute.
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme
-    localStorage.setItem('theme', theme)
-  }, [theme])
 
   return (
     <button
       type="button"
-      className="theme"
+      className="icon-button"
       aria-label={`Switch to ${other} mode`}
       onClick={() => setTheme(other)}
     >

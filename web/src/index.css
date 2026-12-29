@@ -1,26 +1,7 @@
-/* Based on the Subframe page "B – Dunkel mit Ring":
-   https://app.subframe.com/104ab18cb2f6 */
+/* The layout started from the Subframe page "B – Dunkel mit Ring":
+   https://app.subframe.com/104ab18cb2f6. The colours are in designs.css. */
 :root {
   color-scheme: dark;
-  --ground: #141517;
-  --card: #202225;
-  --well: #2c2f33;
-  --raised: #3a3e43;
-  --switch: #202225;
-  --ink: #f3f5f6;
-  --muted: #a9aeb3;
-
-  /* Accent, and the three colours of the bar. */
-  --aqua: #4fd6e0;
-  --ice: #d3f4f8;
-  --teal: #3a8fa3;
-
-  /* More or less than the target. */
-  --over: #ffc45c;
-  --over-box: #0e1719;
-  --under: #9cc8ff;
-  --under-box: #0e1719;
-
   --move: 300ms cubic-bezier(0.22, 1, 0.36, 1);
 
   --display: 'Red Hat Display Variable', 'Helvetica Neue', Arial, sans-serif;
@@ -29,22 +10,6 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --ground: #eef3f4;
-  --card: #ffffff;
-  --well: #dbe4e7;
-  --raised: #ffffff;
-  --switch: #dbe4e7;
-  --ink: #14191b;
-  --muted: #526067;
-
-  --aqua: #16a5b3;
-  --ice: #0f4a56;
-  --teal: #97d5dc;
-
-  --over: #7a4a00;
-  --over-box: #ffe7b8;
-  --under: #1d4c8f;
-  --under-box: #dce9ff;
 }
 
 /* How far the ring is filled, 0 to 1. Declared as a number so the browser can
@@ -87,15 +52,14 @@ main {
 .top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  margin-right: -11px;
 }
 
-.theme {
+.icon-button {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-right: -11px;
   padding: 0;
   border: 0;
   border-radius: 14px;
@@ -105,11 +69,53 @@ main {
 }
 
 h1 {
+  flex: 1;
   font: 800 20px/44px var(--display);
 }
 
+/* Opens below the buttons, at the right edge of the page content. */
+.designs {
+  position: absolute;
+  inset: 60px max(16px, 50vw - 564px) auto auto;
+  width: 180px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--raised);
+  border-radius: 16px;
+  background: var(--well);
+  color: var(--ink);
+}
+
+.designs label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.designs label:has(:checked) {
+  background: var(--raised);
+  font-weight: 600;
+}
+
+.designs label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+}
+
+.swatch {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--accent) 50%, var(--best) 50%);
+}
+
 :focus-visible {
-  outline: 2px solid var(--ice);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -152,7 +158,7 @@ input::placeholder {
   border-radius: 50%;
   background:
     radial-gradient(closest-side, var(--ground) 81.5%, transparent 82%),
-    conic-gradient(var(--aqua) calc(var(--fill) * 1turn), var(--well) 0);
+    conic-gradient(var(--accent) calc(var(--fill) * 1turn), var(--well) 0);
   cursor: grab;
   /* Turning the ring must not scroll the page. */
   touch-action: none;
@@ -222,11 +228,11 @@ input::placeholder {
 }
 
 .macro:has(input:not(:placeholder-shown)) {
-  border-color: var(--aqua);
+  border-color: var(--accent);
 }
 
 .macro:focus-within {
-  outline: 2px solid var(--ice);
+  outline: 2px solid var(--ink);
 }
 
 .field {
@@ -264,11 +270,12 @@ fieldset {
   padding: 4px;
   border: 0;
   border-radius: 14px;
-  background: var(--switch);
+  background: var(--card);
 }
 
 legend,
-fieldset input {
+fieldset input,
+.designs input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -292,7 +299,7 @@ fieldset label:has(:checked) {
 }
 
 fieldset label:has(:focus-visible) {
-  outline: 2px solid var(--ice);
+  outline: 2px solid var(--ink);
 }
 
 .notice {
@@ -335,12 +342,12 @@ fieldset label:has(:focus-visible) {
 
 .card {
   /* What a card uses. The best match below swaps them for its own. */
-  --first: var(--aqua);
-  --second: var(--ice);
-  --third: var(--teal);
-  --track: var(--well);
+  --first: var(--bar-1);
+  --second: var(--bar-2);
+  --third: var(--bar-3);
   --soft: var(--muted);
   --surface: var(--card);
+  --text: var(--ink);
 
   display: flex;
   flex: 0 0 calc(100% - 28px);
@@ -349,28 +356,22 @@ fieldset label:has(:focus-visible) {
   padding: 16px;
   border-radius: 20px;
   background: var(--surface);
+  color: var(--text);
   scroll-snap-align: start;
   transition:
     background-color var(--move),
     color var(--move);
 }
 
-/* The best match fills its card with a deeper turquoise, because white text
-   would not be readable on the bright one. */
+/* The best match stands out with colours of its own. */
 .card:first-child {
-  --first: #ffffff;
-  --second: #7ce0e8;
-  --third: #0a4c55;
-  --track: #2a8f9b;
-  --soft: #e6f9fb;
-  --surface: #0b7a87;
-
-  --over: #7a4a00;
-  --over-box: #ffe7b8;
-  --under: #1d4c8f;
-  --under-box: #dce9ff;
-
-  color: #ffffff;
+  --first: var(--best-1);
+  --second: var(--best-2);
+  --third: var(--best-3);
+  --track: var(--best-track);
+  --soft: var(--best-ink);
+  --surface: var(--best);
+  --text: var(--best-ink);
 }
 
 .total {
@@ -401,12 +402,12 @@ h2 small {
   font-size: 52px;
 }
 
-/* How far off the target. The colour says which way, the words say it too. */
+/* How far off the target: filled when over, only a frame when under. */
 .diff {
   padding: 2px 8px;
   border-radius: 7px;
-  background: var(--under-box);
-  color: var(--under);
+  box-shadow: inset 0 0 0 1.5px var(--text);
+  color: var(--text);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
@@ -414,8 +415,8 @@ h2 small {
 }
 
 .diff.over {
-  background: var(--over-box);
-  color: var(--over);
+  background: var(--text);
+  color: var(--surface);
 }
 
 dd .diff {

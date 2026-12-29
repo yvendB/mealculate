@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { EMPTY, toBudget } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
+import { DesignPicker } from './DesignPicker.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
 import { ThemeButton } from './ThemeButton.tsx'
 import { useSlide } from './useSlide.ts'
@@ -32,6 +33,7 @@ export default function App() {
       <header>
         <div className="top">
           <h1>WhatFits?</h1>
+          <DesignPicker />
           <ThemeButton />
         </div>
         <BudgetForm fields={fields} onChange={setFields} />

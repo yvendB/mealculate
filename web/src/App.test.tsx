@@ -148,3 +148,16 @@ test('switches to light mode and remembers it', () => {
   expect(document.documentElement.dataset.theme).toBe('light')
   expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeTruthy()
 })
+
+test('changes the design and remembers it', () => {
+  const first = render(<App />)
+  expect(document.documentElement.dataset.design).toBe('basic')
+
+  // The menu is closed, and jsdom counts what is in it as hidden.
+  fireEvent.click(screen.getByLabelText('latte'))
+  expect(document.documentElement.dataset.design).toBe('latte')
+
+  first.unmount()
+  render(<App />)
+  expect(document.documentElement.dataset.design).toBe('latte')
+})
