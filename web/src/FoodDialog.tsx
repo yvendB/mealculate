@@ -3,6 +3,7 @@ import {
   addToToday,
   ApiError,
   type BarcodeMatch,
+  changeProduct,
   type Entry,
   fetchProducts,
   type Food,
@@ -72,13 +73,15 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [meal, setMeal] = useState(firstMeal)
   const [source, setSource] = useState<Source>('pantry')
   const [products, setProducts] = useState<Product[]>([])
+  /** Set if the food is from the pantry. */
+  const [product, setProduct] = useState<Product | null>(null)
   const [food, setFood] = useState<KnownFood | null>(null)
   /** What is known about a food whose other values have to be typed in. */
   const [gaps, setGaps] = useState<typeof NOTHING_KNOWN | null>(null)
   /** The amount as typed in: a weight (in ounces with US units), or a number of pieces. */
   const [typed, setTyped] = useState('')
   const [measure, setMeasure] = useState<'weight' | 'pieces'>('weight')
-  /** Set for products that are counted in the pantry, like eggs. */
+  /** Set if the pantry knows what one piece weighs. */
   const [counted, setCounted] = useState<Piece | null>(null)
   /** What one piece of anything else weighs, as typed in. */
   const [pieceWeight, setPieceWeight] = useState('')
@@ -100,6 +103,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   }, [])
 
   function choose(next: KnownFood | null, packGrams: number | null) {
+    setProduct(null)
     setFood(next)
     setGaps(null)
     setMeasure('weight')
@@ -116,8 +120,13 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     if (!product) return choose(null, null)
     const { name, portions } = product
     choose({ name, per100g: product }, null)
-    if (portions.kind === 'pack') {
-      setCounted({ unit: portions.unit, grams: portions.pack_g })
+    setProduct(product)
+    const known =
+      portions.kind === 'pack'
+        ? { unit: portions.unit, grams: portions.pack_g }
+        : portions.piece_g && { unit: 'piece', grams: portions.piece_g }
+    if (known) {
+      setCounted(known)
       setMeasure('pieces')
       setTyped('1')
     }
@@ -196,8 +205,19 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     if (!form.reportValidity()) return
     const next = readForm(form)
     if (!next) return
-    setList([...list, next])
-    choose(null, null)
+    run(async () => {
+      await rememberPiece()
+      setList([...list, next])
+      choose(null, null)
+    })
+  }
+
+  /** Saves what one piece weighs in the pantry, so it is only asked once. */
+  async function rememberPiece() {
+    if (!product || product.portions.kind !== 'mass' || counted || measure !== 'pieces') return
+    const portions = { ...product.portions, piece_g: piece.grams }
+    const changed = await changeProduct(product.id, { ...product, portions })
+    setProducts((all) => all.map((one) => (one.id === changed.id ? changed : one)))
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -208,6 +228,8 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     const last = listOnly ? null : readForm(form)
     if (!last && !listOnly) return
     run(async () => {
+      // First, because after an error here nothing must have been added yet.
+      await rememberPiece()
       onSaved(await addToToday(meal, last ? [...list, last] : list))
     })
   }
@@ -362,7 +384,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
                       checked={measure === option}
                       onChange={() => changeMeasure(option)}
                     />
-                    <span>{option === 'weight' ? foodUnit(units) : packUnit(piece.unit, t)}</span>
+                    <span>{option === 'weight' ? foodUnit(units) : packUnit('piece', t)}</span>
                   </label>
                 ))}
               </fieldset>

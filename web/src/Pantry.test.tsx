@@ -177,5 +177,6 @@ test('in ounces only the weight that was changed is saved differently', async ()
     step_g: 25,
     min_g: 100,
     max_g: 283.5,
+    piece_g: null,
   })
 })

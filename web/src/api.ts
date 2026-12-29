@@ -48,7 +48,14 @@ export type Portions =
       max_packs: number
       open_g: number
     }
-  | { kind: 'mass'; step_g: number; min_g: number; max_g: number }
+  | {
+      kind: 'mass'
+      step_g: number
+      min_g: number
+      max_g: number
+      /** What one piece weighs, if it is known. Only for tracking. */
+      piece_g?: number | null
+    }
 
 /** A product as it is sent to the API. Nutrition is per 100 g. */
 export interface ProductInput extends Nutrition {

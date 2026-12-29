@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTexts } from './language.ts'
 import { foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
 
 interface Props {
@@ -9,10 +10,13 @@ interface Props {
   value?: number | null
   min?: number
   max: number
+  /** Can stay empty. The form then gets 0. */
+  optional?: boolean
 }
 
 /** A weight of food, typed in as grams or ounces. */
-export function WeightField({ label, name, value, min = 0, max }: Props) {
+export function WeightField({ label, name, value, min = 0, max, optional = false }: Props) {
+  const t = useTexts()
   const units = useUnits()
   // Ounces are rounded, so a value nobody has changed keeps its exact grams.
   const [grams, setGrams] = useState(value ?? null)
@@ -25,7 +29,8 @@ export function WeightField({ label, name, value, min = 0, max }: Props) {
           type="number"
           inputMode="decimal"
           step="any"
-          required
+          required={!optional}
+          placeholder={optional ? t.optional : undefined}
           min={fromGrams(min, units)}
           max={fromGrams(max, units)}
           defaultValue={value == null ? '' : fromGrams(value, units)}

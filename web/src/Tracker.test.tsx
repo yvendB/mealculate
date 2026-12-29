@@ -52,6 +52,7 @@ const SKYR_BOWL = {
 /** A small server that remembers the goal and the entries. */
 function startServer(day: Day) {
   let nextId = 100
+  let nuts = NUTS
   const answer = (method: string, path: string, body: unknown): unknown => {
     if (path === '/api/account') return { email: 'me@example.com' }
     if (path === '/api/suggestions') {
@@ -61,7 +62,8 @@ function startServer(day: Day) {
       )
       return { suggestions }
     }
-    if (path === '/api/products') return [SKYR, NUTS, ...OTHER_PRODUCTS]
+    if (path === '/api/products') return [SKYR, nuts, ...OTHER_PRODUCTS]
+    if (method === 'PUT' && path === '/api/products/8') return (nuts = body as typeof NUTS)
     if (method === 'GET' && path.startsWith('/api/days/')) return day
     if (path === '/api/goal') day = { ...day, goal: body as Goal }
     if (method === 'POST' && path === '/api/entries') {
@@ -256,6 +258,15 @@ test('food is added in pieces', async () => {
 
   await click('dinner 36 kcal')
   expect(screen.getByText('3 pieces (6 g)')).toBeTruthy()
+  fireEvent(screen.getByRole('dialog'), new Event('close'))
+
+  // The pantry remembers it.
+  await click('Add food')
+  await screen.findByRole('option', { name: 'Nuts' })
+  fill('Product', '8')
+  expect(field('Amount').value).toBe('1')
+  expect(screen.getByText('12 kcal')).toBeTruthy()
+  expect(screen.queryByLabelText(/One weighs/)).toBeNull()
 })
 
 test('several foods are collected and added together', async () => {
@@ -275,17 +286,18 @@ test('several foods are collected and added together', async () => {
 
   fill('Product', '7')
   await click('Add more')
-  expect(screen.getByText('1 food')).toBeTruthy()
+  await screen.findByText('1 food')
   // Ready for the next one.
   expect([field('Product').value, field('Amount').value]).toEqual(['', ''])
 
   fill('Product', '8')
   fill('Amount', '20')
   await click('Add more')
+  await screen.findByText('2 foods')
   fireEvent.click(screen.getByLabelText('Calories'))
   fill('Calories eaten', '100')
   await click('Add more')
-  expect(screen.getByText('3 foods')).toBeTruthy()
+  await screen.findByText('3 foods')
   expect(screen.getByText('520 kcal')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Remove Nuts', hidden: true }))
 
@@ -310,6 +322,7 @@ test('the list alone can be added, and stays if that fails', async () => {
   await screen.findByRole('option', { name: 'Skyr' })
   fill('Product', '7')
   await click('Add more')
+  await screen.findByText('1 food')
 
   const online = vi.mocked(fetch).getMockImplementation()!
   vi.mocked(fetch).mockImplementation(async (path, init) => {
