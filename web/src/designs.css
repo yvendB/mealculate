@@ -1,0 +1,119 @@
+/* The colour designs. Each value is light-dark(light mode, dark mode).
+   Text colours have a contrast of at least 4.5:1 on what they are used on
+   (WCAG AA). Based on palettes from colorhunt.co, plus darker shades of the
+   same colours for text and dark mode. */
+
+/* colorhunt.co/palette/08d9d6252a34ff2e63eaeaea */
+:root,
+[data-design='basic'] {
+  --ground: light-dark(#eaeaea, #252a34);
+  --card: light-dark(#d5d8dd, #313845);
+  --well: light-dark(#d5d8dd, #3f4757);
+  --raised: light-dark(#eaeaea, #586175);
+  --track: light-dark(#eaeaea, #3f4757);
+  --ink: light-dark(#252a34, #eaeaea);
+  --muted: light-dark(#4f5663, #c3c7ce);
+
+  /* The ring, and the three colours of the bar. */
+  --accent: #08d9d6;
+  --bar-1: var(--accent);
+  --bar-2: #ff2e63;
+  --bar-3: var(--ink);
+
+  /* The card of the best match: a middle shade, so it is lighter than the
+     other cards in dark mode and darker in light mode. */
+  --best: light-dark(#6c758c, #586175);
+  --best-ink: #ffffff;
+  --best-track: light-dark(#8b93a6, #798194);
+  --best-1: #eaeaea;
+  --best-2: #08d9d6;
+  --best-3: #ff2e63;
+}
+
+/* colorhunt.co/palette/ad8b73ceab93e3caa5fffbe9 */
+[data-design='latte'] {
+  --ground: light-dark(#fffbe9, #241a14);
+  --card: light-dark(#e3caa5, #33261e);
+  --well: light-dark(#e3caa5, #47362b);
+  --raised: light-dark(#fffbe9, #6b5140);
+  --track: light-dark(#fffbe9, #47362b);
+  --ink: light-dark(#3a281e, #fffbe9);
+  --muted: light-dark(#654a3a, #e3caa5);
+
+  --accent: light-dark(#ad8b73, #ceab93);
+  --bar-2: var(--ink);
+  --bar-3: light-dark(#ceab93, #ad8b73);
+
+  --best: #83614c;
+  --best-ink: #ffffff;
+  --best-track: #9e8474;
+  --best-1: #fffbe9;
+  --best-2: #ceab93;
+  --best-3: #3a281e;
+}
+
+/* colorhunt.co/palette/e3fdfdcbf1f5a6e3e971c9ce */
+[data-design='aqua'] {
+  --ground: light-dark(#e3fdfd, #0e2426);
+  --card: light-dark(#cbf1f5, #163336);
+  --well: light-dark(#cbf1f5, #1f4649);
+  --raised: light-dark(#e3fdfd, #2f656a);
+  --track: light-dark(#e3fdfd, #1f4649);
+  --ink: light-dark(#12363a, #e3fdfd);
+  --muted: light-dark(#3b6468, #cbf1f5);
+
+  --accent: light-dark(#71c9ce, #a6e3e9);
+  --bar-2: var(--ink);
+  --bar-3: light-dark(#a6e3e9, #71c9ce);
+
+  --best: #28777d;
+  --best-ink: #ffffff;
+  --best-track: #57959a;
+  --best-1: #e3fdfd;
+  --best-2: #a6e3e9;
+  --best-3: #12363a;
+}
+
+/* colorhunt.co/palette/f8ede3bdd2b6a2b29f798777 */
+[data-design='sage'] {
+  --ground: light-dark(#f8ede3, #1b211a);
+  --card: light-dark(#bdd2b6, #272f26);
+  --well: light-dark(#bdd2b6, #374236);
+  --raised: light-dark(#f8ede3, #566353);
+  --track: light-dark(#f8ede3, #374236);
+  --ink: light-dark(#262f25, #f8ede3);
+  --muted: light-dark(#465144, #bdd2b6);
+
+  --accent: light-dark(#798777, #a2b29f);
+  --bar-2: var(--ink);
+  --bar-3: light-dark(#a2b29f, #798777);
+
+  --best: #63705f;
+  --best-ink: #ffffff;
+  --best-track: #858f82;
+  --best-1: #f8ede3;
+  --best-2: #a2b29f;
+  --best-3: #262f25;
+}
+
+/* colorhunt.co/palette/b1b2ffaac4ffd2daffeef1ff */
+[data-design='lavender'] {
+  --ground: light-dark(#eef1ff, #17182f);
+  --card: light-dark(#d2daff, #222344);
+  --well: light-dark(#d2daff, #31335e);
+  --raised: light-dark(#eef1ff, #4b4d8c);
+  --track: light-dark(#eef1ff, #31335e);
+  --ink: light-dark(#23244f, #eef1ff);
+  --muted: light-dark(#4d4f80, #d2daff);
+
+  --accent: light-dark(#8587ee, #b1b2ff);
+  --bar-2: var(--ink);
+  --bar-3: light-dark(#aac4ff, #6d70d6);
+
+  --best: #5b5dc0;
+  --best-ink: #ffffff;
+  --best-track: #7f81ce;
+  --best-1: #eef1ff;
+  --best-2: #aac4ff;
+  --best-3: #23244f;
+}

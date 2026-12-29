@@ -4,6 +4,46 @@
 
 It's 9 pm and you have 950 kcal left. What fits — from what is actually in your cupboard, without spending five minutes nudging gram counts around in a tracker?
 
+## Running the app
+
+Set what is left of the day by turning the ring or typing it in. The meals update
+as you change it.
+
+```
+web/     React + TypeScript page
+  |  POST /api/suggestions
+api/     FastAPI, translates JSON to and from the solver
+  |  solve(pantry, budget, meal)
+solver/  plain Python, no dependencies, decides what fits
+```
+
+You need Python 3.11+ and Node 24 (or 22.22.2+). In VS Code: `Ctrl+Shift+P` → **Tasks: Run
+Task** → **WhatFits: set up the app** once, then **WhatFits: start the app**.
+
+Or in two terminals:
+
+```bash
+cd api
+python -m pip install -r requirements-dev.txt
+python -m uvicorn main:app --reload
+```
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Then open <http://localhost:5173>. The interactive API docs are at
+<http://127.0.0.1:8000/docs>. To try it on a phone in the same Wi-Fi, open the
+"Network" address that `npm run dev` prints.
+
+The food comes from [`solver/data/pantry.json`](solver/data/pantry.json), which
+is still example data.
+
+Tests: `python -m pytest` in `solver/` and in `api/`, `npm test` in `web/`.
+GitHub Actions runs all three on every push.
+
 ---
 
 ## 1. The Problem
@@ -61,7 +101,7 @@ score =  w_kcal  · deviation(kcal)          // asymmetric: over ≠ under
        + w_n     · component_count          // three ingredients beat six
 ```
 
-In practice: pre-filter by meal and category, then depth-first search with branch and bound over at most three to five components. With a pantry of 20–40 products this resolves in milliseconds on the device — **no server required**, the core feature works offline.
+In practice: pre-filter by meal and category, then depth-first search with branch and bound over at most three to five components. The search takes milliseconds with the current pantry; 20–40 products still need measuring.
 
 > **Architecture note:** the solver belongs in a standalone, platform-independent module covered by unit tests, independent of the UI framework. It is the app's one genuine differentiator, and the part that is easiest to test — and to show in a portfolio.
 
@@ -140,16 +180,16 @@ These settings are the weights of the score function, translated into plain lang
 
 ## 6. Platforms & Roadmap
 
-**iOS first, Android after. One thing at a time.**
+**A web app first, used on an iPhone. Native apps only if it proves useful.**
 
 | Phase | Content | Goal |
 |---|---|---|
 | **0** | [Solver prototype](solver/) — plain script, real pantry data | **Done.** The portion grid costs almost nothing in accuracy |
-| **1** | iOS app, local only, manual entry, own pantry, solver | Usable daily by myself |
+| **1** | Web app, manual entry, own pantry, solver. **Started:** the suggestion page works, editing the pantry in the app is next | Usable daily by myself |
 | **2** | Product database + barcode scan + search, Health integration | Usable by strangers |
 | **3** | Accounts, community dishes, points | Network effect |
 | **4** | Ads + Pro subscription | Monetisation |
-| **5** | Android | Reach |
+| **5** | Native iOS and Android apps | Reach |
 
 Phases 0 and 1 are the only ones strictly needed to find out whether the idea holds up.
 
@@ -172,7 +212,7 @@ should tune against real use. Details and caveats in [solver/README.md](solver/R
 **On tracker integration:** a direct Yazio integration is unrealistic — there is no public API, and it would require a partnership. The practical route is the platform's own health store: **Apple Health (HealthKit)**, and **Health Connect** on Android. Trackers write their nutrition data there; WhatFits reads today's consumed kcal and macros and derives the remainder itself. This works without any cooperation from Yazio, and with every other tracker at the same time.
 *To verify:* whether Yazio actually writes nutrition data to Apple Health in the version in use, and at what granularity.
 
-**Proposed stack:** the solver as a standalone, tested module. Above it a cross-platform UI (Flutter or React Native), so that phase 5 does not mean building everything twice, with native bridges for HealthKit and Health Connect. A backend is only needed from phase 2/3 onwards; for a solo developer a backend-as-a-service beats self-hosted infrastructure, and relational Postgres fits product data well. Pantry and solver stay **offline-first**.
+**Stack:** React and TypeScript for the page, FastAPI in front of the Python solver. This replaces the earlier plan of a cross-platform native app with the solver on the device. The trade-off is deliberate: the solver stays in one tested implementation instead of being ported, but suggestions now need a connection to the server. A web app also cannot read Apple Health or Health Connect, so the automatic path above needs a native app. PostgreSQL for pantry and products comes next, then Docker and AWS.
 
 ## 8. Scope
 

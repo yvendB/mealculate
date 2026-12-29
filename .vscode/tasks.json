@@ -5,6 +5,84 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "WhatFits: set up the app",
+      "detail": "Run once, and again after dependencies change.",
+      "dependsOn": ["WhatFits: install API", "WhatFits: install web"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+    {
+      "label": "WhatFits: start the app",
+      "detail": "Starts API and web page, then open http://localhost:5173.",
+      "dependsOn": ["WhatFits: run API", "WhatFits: run web"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+    {
+      "label": "WhatFits: install API",
+      "detail": "Part of 'set up the app'.",
+      "type": "shell",
+      "command": "python",
+      "args": ["-m", "pip", "install", "-r", "requirements-dev.txt"],
+      "options": { "cwd": "${workspaceFolder}/api" },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "WhatFits: install web",
+      "detail": "Part of 'set up the app'.",
+      "type": "shell",
+      "command": "npm",
+      "windows": { "command": "npm.cmd" },
+      "args": ["ci"],
+      "options": { "cwd": "${workspaceFolder}/web" },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "WhatFits: run API",
+      "detail": "Part of 'start the app'.",
+      "type": "shell",
+      "command": "python",
+      "args": ["-m", "uvicorn", "main:app", "--reload"],
+      "options": { "cwd": "${workspaceFolder}/api" },
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "WhatFits: run web",
+      "detail": "Part of 'start the app'.",
+      "type": "shell",
+      "command": "npm",
+      "windows": { "command": "npm.cmd" },
+      "args": ["run", "dev"],
+      "options": { "cwd": "${workspaceFolder}/web" },
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "WhatFits: plan a meal",
       "detail": "Ask the solver what fits into the calories you have left.",
       "type": "shell",

@@ -1,0 +1,163 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import App from './App.tsx'
+
+const RICE_AND_BEANS = {
+  kcal: 625.4,
+  carbs_g: 130,
+  protein_g: 18,
+  fat_g: 2.5,
+  items: [
+    {
+      product_id: 'rice',
+      name: 'Rice',
+      amount: '150 g',
+      kcal: 525,
+      finishes_open_pack: false,
+      leftover_g: 0,
+    },
+    {
+      product_id: 'beans',
+      name: 'Beans',
+      amount: '1/2 tin (100 g)',
+      kcal: 100,
+      finishes_open_pack: true,
+      leftover_g: 0,
+    },
+  ],
+}
+
+function mockApi(status: number, body: unknown) {
+  const fetchMock = vi.fn<typeof fetch>(async () => Response.json(body, { status }))
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+function fill(fields: Record<string, string>) {
+  for (const [label, value] of Object.entries(fields)) {
+    fireEvent.change(screen.getByLabelText(label, { exact: false }), {
+      target: { value },
+    })
+  }
+}
+
+beforeEach(() => {
+  // Browser features that jsdom does not have.
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  Element.prototype.animate = vi.fn()
+  Element.prototype.scrollTo = vi.fn()
+})
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+function sentBudgets(fetchMock: ReturnType<typeof mockApi>) {
+  return fetchMock.mock.calls.map((call) => JSON.parse(call[1]!.body as string))
+}
+
+test('shows suggestions while the budget is being filled in', async () => {
+  const fetchMock = mockApi(200, { suggestions: [RICE_AND_BEANS] })
+  render(<App />)
+  expect(fetchMock).not.toHaveBeenCalled()
+
+  fill({ 'Calories left': '620', Protein: '20' })
+
+  expect(await screen.findByText('Rice')).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('625 kcal')
+  expect(screen.getByText('5 kcal over').className).toContain('over')
+  expect((await screen.findByText('−2 g')).className).toContain('under')
+  expect(screen.getByText('Uses up the open pack')).toBeTruthy()
+
+  // Empty macro fields must go out as null, not as a target of 0.
+  await waitFor(() =>
+    expect(sentBudgets(fetchMock).at(-1)).toEqual({
+      kcal: 620,
+      carbs_g: null,
+      protein_g: 20,
+      fat_g: null,
+      meal: 'dinner',
+    }),
+  )
+})
+
+test('runs one request at a time and skips to the newest budget', async () => {
+  const answers: (() => void)[] = []
+  const fetchMock = vi.fn<typeof fetch>(
+    () =>
+      new Promise((resolve) => {
+        answers.push(() => resolve(Response.json({ suggestions: [] })))
+      }),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  render(<App />)
+
+  fill({ 'Calories left': '100' })
+  fill({ 'Calories left': '200' })
+  fill({ 'Calories left': '300' })
+  expect(sentBudgets(fetchMock).map((b) => b.kcal)).toEqual([100])
+
+  answers[0]()
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  expect(sentBudgets(fetchMock).map((b) => b.kcal)).toEqual([100, 300])
+})
+
+test('does not ask the API about numbers it would reject', () => {
+  const fetchMock = mockApi(200, { suggestions: [] })
+  render(<App />)
+
+  fill({ 'Calories left': '5001' })
+
+  expect(screen.getByText(/Calories can go up to 5000/)).toBeTruthy()
+  expect(fetchMock).not.toHaveBeenCalled()
+})
+
+test('says so when nothing fits', async () => {
+  mockApi(200, { suggestions: [] })
+  render(<App />)
+
+  fill({ 'Calories left': '4000' })
+
+  expect(await screen.findByText(/Nothing in your pantry fits 4000 kcal/)).toBeTruthy()
+})
+
+test('says so when the API fails, and lets you try again', async () => {
+  mockApi(500, {})
+  render(<App />)
+
+  fill({ 'Calories left': '600' })
+  expect(await screen.findByText(/Could not get suggestions/)).toBeTruthy()
+
+  mockApi(200, { suggestions: [RICE_AND_BEANS] })
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByText('Rice')).toBeTruthy()
+})
+
+test('switches to light mode and remembers it', () => {
+  const first = render(<App />)
+  expect(document.documentElement.dataset.theme).toBe('dark')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+  expect(document.documentElement.dataset.theme).toBe('light')
+
+  first.unmount()
+  render(<App />)
+  expect(document.documentElement.dataset.theme).toBe('light')
+  expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeTruthy()
+})
+
+test('changes the design and remembers it', () => {
+  const first = render(<App />)
+  expect(document.documentElement.dataset.design).toBe('basic')
+
+  // The menu is closed, and jsdom counts what is in it as hidden.
+  fireEvent.click(screen.getByLabelText('latte'))
+  expect(document.documentElement.dataset.design).toBe('latte')
+
+  first.unmount()
+  render(<App />)
+  expect(document.documentElement.dataset.design).toBe('latte')
+})
