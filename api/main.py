@@ -2,8 +2,8 @@
 
 This file only translates: JSON in, solver call, JSON out. Everything about
 which meal is a good one stays in the solver package. The pantry is in
-products.py, signing in is in accounts.py and sessions.py, and
-all SQL is in database.py.
+products.py, the tracker is in diary.py, signing in is in accounts.py and
+sessions.py, and all SQL is in database.py.
 
     python -m uvicorn main:app --reload
 """
@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 import accounts
 import database
+import diary
 import products
 from database import Database
 from sessions import CurrentAccount
@@ -42,6 +43,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="WhatFits API", lifespan=lifespan)
 app.include_router(accounts.router)
 app.include_router(products.router)
+app.include_router(diary.router)
 
 
 # What the browser sends. FastAPI rejects anything outside these limits with a
@@ -60,6 +62,9 @@ class ItemOut(BaseModel):
     name: str
     amount: str
     kcal: float
+    carbs_g: float
+    protein_g: float
+    fat_g: float
     finishes_open_pack: bool
     leftover_g: float
 
@@ -89,6 +94,9 @@ def to_out(suggestion: Suggestion) -> SuggestionOut:
                 name=p.product.name,
                 amount=p.label,
                 kcal=p.nutrition.kcal,
+                carbs_g=p.nutrition.carbs_g,
+                protein_g=p.nutrition.protein_g,
+                fat_g=p.nutrition.fat_g,
                 finishes_open_pack=p.packaging.finishes_open_pack,
                 leftover_g=p.packaging.leftover_g,
             )

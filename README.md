@@ -9,10 +9,23 @@ It's 9 pm and you have 950 kcal left. What fits — from what is actually in you
 Set what is left of the day by turning the ring or typing it in. The meals update
 as you change it.
 
+Or set a daily goal and let the app keep count. Then the ring recommends an amount for
+the next meal: what is left today, shared between the meals still to come (25% breakfast,
+35% lunch, 30% dinner, 10% snack). "Choose this meal" tracks the selected suggestion, and
+other food can be added from the pantry, by barcode or as plain calories. The ring can
+still be turned to another amount. The API stores the goal and the entries, and the page
+works out the rest ([`web/src/budget.ts`](web/src/budget.ts)). Every food eaten is one
+row with its day and meal, and a copy of the values, so changing a product later does
+not change what was eaten.
+
+The goal can be calculated from weight and height with the Mifflin-St Jeor formula
+([`web/src/calories.ts`](web/src/calories.ts)). Weight and height are not saved.
+The macros can follow a split of the calories, such as 50/25/25.
+
 ```
 web/     React + TypeScript page
   |  JSON over HTTP
-api/     FastAPI, checks the input ---- SQL ---- PostgreSQL, the pantry
+api/     FastAPI, checks the input ---- SQL ---- PostgreSQL, pantry and diary
   |  solve(pantry, budget, meal)
 solver/  plain Python, no dependencies, decides what fits
 ```
@@ -84,6 +97,7 @@ You enter your remaining budget (or it arrives automatically), and the app propo
 ### 3.1 Capturing the Remaining Budget
 
 - **Manual** (the baseline, must always work): remaining kcal, plus optionally the remaining macros (carbs / protein / fat).
+- **Tracked in the app:** daily goal minus what was eaten today.
 - **Automatic** (later): sync with the tracker the user already runs. Plenty of people deliberately do *not* want their apps connected, so the manual path stays fully equivalent and must never become second class.
 
 ### 3.2 My Pantry
@@ -205,7 +219,7 @@ These settings are the weights of the score function, translated into plain lang
 | Phase | Content | Goal |
 |---|---|---|
 | **0** | [Solver prototype](solver/) — plain script, real pantry data | **Done.** The portion grid costs almost nothing in accuracy |
-| **1** | Web app, manual entry, own pantry, solver. **Works:** suggestions, pantry and accounts, online at <https://whatfits.duckdns.org> | Usable daily by myself |
+| **1** | Web app, manual entry, own pantry, solver. **Works:** suggestions, pantry, accounts and a small tracker, online at <https://whatfits.duckdns.org> | Usable daily by myself |
 | **2** | Product database + barcode scan + search, Health integration | Usable by strangers |
 | **3** | Accounts, community dishes, points | Network effect |
 | **4** | Ads + Pro subscription | Monetisation |
@@ -236,7 +250,7 @@ should tune against real use. Details and caveats in [solver/README.md](solver/R
 
 ## 8. Scope
 
-WhatFits is **not** a calorie tracker and does not aim to become one. It is a companion for the last decision of the day. That keeps the product small and sharp — but it also means a permanent dependency on the app the user already runs. That is the central strategic risk, and it should be carried deliberately rather than defined away.
+WhatFits is about the last decision of the day: what still fits. It has a small tracker, because without one everybody would have to copy the remaining calories from another app every day, and WhatFits would depend on that app for good. The tracker only does what the suggestions need: a daily goal, what was eaten today, and what is left. Photo recognition, recipes and statistics are out of scope. That is where the big trackers are strong, and competing with them is not the point.
 
 ## 9. Open Questions
 

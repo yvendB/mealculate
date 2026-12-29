@@ -24,6 +24,7 @@ def test_best_suggestion_hits_the_budget(client, ids):
         (ids["beans"], "1/2 tin (100 g)"),
     ]
     assert best["items"][1]["finishes_open_pack"] is True
+    assert best["items"][0]["protein_g"] == pytest.approx(10.5)
 
 
 def test_each_macro_lands_in_its_own_budget_field(client, monkeypatch):

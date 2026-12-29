@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { type Account, deleteAccount, signOut } from './api.ts'
+import { Section } from './Section.tsx'
 
 interface Props {
   account: Account
@@ -40,26 +41,27 @@ export function AccountPage({ account, onLeave }: Props) {
         Download my data
       </a>
 
-      <form className="narrow" onSubmit={remove}>
-        <h3>Delete account</h3>
-        <p>This deletes your account and your pantry for good.</p>
-        <label className="input">
-          Your password
-          <span>
-            <input
-              type="password"
-              name="password"
-              required
-              maxLength={200}
-              autoComplete="current-password"
-            />
-          </span>
-        </label>
-        <p role="status">{message}</p>
-        <button type="submit" className="button" disabled={busy}>
-          Delete account
-        </button>
-      </form>
+      <Section title="Delete account" open={false}>
+        <form className="group" onSubmit={remove}>
+          <p>This deletes your account, your pantry and everything you tracked for good.</p>
+          <label className="input">
+            Your password
+            <span>
+              <input
+                type="password"
+                name="password"
+                required
+                maxLength={200}
+                autoComplete="current-password"
+              />
+            </span>
+          </label>
+          <p role="status">{message}</p>
+          <button type="submit" className="button" disabled={busy}>
+            Delete account
+          </button>
+        </form>
+      </Section>
     </section>
   )
 }

@@ -34,12 +34,13 @@ function mockApi(status: number, body: unknown) {
   return fetchMock
 }
 
-/** Someone is signed in, and all other requests go to the mock. */
+/** Someone without a daily goal is signed in, and all other requests go to the mock. */
 function stubFetch(fetchMock: typeof fetch) {
-  vi.stubGlobal('fetch', ((path, init) =>
-    path === '/api/account'
-      ? Promise.resolve(Response.json({ email: 'me@example.com' }))
-      : fetchMock(path, init)) as typeof fetch)
+  vi.stubGlobal('fetch', (async (path, init) => {
+    if (path === '/api/account') return Response.json({ email: 'me@example.com' })
+    if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, entries: [] })
+    return fetchMock(path, init)
+  }) as typeof fetch)
 }
 
 async function renderApp() {
@@ -58,6 +59,8 @@ function fill(fields: Record<string, string>) {
 
 beforeEach(() => {
   mockApi(200, { suggestions: [] })
+  // In the evening, so that dinner is next.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 29, 18) })
   // Browser features that jsdom does not have.
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   Element.prototype.animate = vi.fn()
@@ -68,6 +71,7 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 function sentBudgets(fetchMock: ReturnType<typeof mockApi>) {
@@ -82,7 +86,7 @@ test('shows suggestions while the budget is being filled in', async () => {
   fill({ 'Calories left': '620', Protein: '20' })
 
   expect(await screen.findByText('Rice')).toBeTruthy()
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('625 kcal')
+  expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('625 kcal')
   expect(screen.getByText('5 kcal over').className).toContain('over')
   expect((await screen.findByText('−2 g')).className).toContain('under')
   expect(screen.getByText('Uses up the open pack')).toBeTruthy()
@@ -185,6 +189,7 @@ test('a visitor signs in first, and is asked again when the session ends', async
     vi.fn<typeof fetch>(async (path, init) => {
       if (path === '/api/session' && init!.method === 'POST') signedIn = true
       if (!signedIn) return Response.json({ detail: 'Please sign in.' }, { status: 401 })
+      if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, entries: [] })
       return Response.json({ email: 'me@example.com' })
     }),
   )

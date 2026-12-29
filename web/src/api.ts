@@ -11,11 +11,10 @@ export interface Budget {
   meal: Meal
 }
 
-export interface Item {
+export interface Item extends Nutrition {
   product_id: string
   name: string
   amount: string
-  kcal: number
   finishes_open_pack: boolean
   leftover_g: number
 }
@@ -66,6 +65,32 @@ export interface BarcodeMatch {
   name: string
   pack_g: number | null
   nutrition: Nutrition | null
+}
+
+/** The daily goal. null for a macro means "any amount". */
+export interface Goal {
+  kcal: number
+  carbs_g: number | null
+  protein_g: number | null
+  fat_g: number | null
+}
+
+/** Something that was eaten. null for a macro means "not known". */
+export interface Food extends Goal {
+  name: string
+  /** Empty if only the calories are known. */
+  amount: string
+}
+
+export interface Entry extends Food {
+  id: number
+  day: string
+  meal: Meal
+}
+
+export interface Day {
+  goal: Goal | null
+  entries: Entry[]
 }
 
 export const SIGNED_OUT = 'signed-out'
@@ -121,6 +146,22 @@ export const deleteProduct = (id: number) => call<void>('DELETE', `/api/products
 
 export const lookUpBarcode = (code: string) =>
   call<BarcodeMatch>('GET', `/api/barcodes/${encodeURIComponent(code)}`)
+
+/** Today's date where the user is, like 2026-12-29. Swedish happens to write
+    dates the way the API wants them. */
+const today = () => new Date().toLocaleDateString('sv-SE')
+
+export const fetchToday = () => call<Day>('GET', `/api/days/${today()}`)
+
+export const setGoal = (goal: Goal) => call<Goal>('PUT', '/api/goal', goal)
+
+export const addToToday = (meal: Meal, foods: Food[]) =>
+  call<Entry[]>('POST', '/api/entries', { day: today(), meal, foods })
+
+export const deleteMeal = (day: string, meal: Meal) =>
+  call<void>('DELETE', `/api/days/${day}/${meal}`)
+
+export const deleteEntry = (id: number) => call<void>('DELETE', `/api/entries/${id}`)
 
 export interface Account {
   email: string

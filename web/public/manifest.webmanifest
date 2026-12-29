@@ -1,0 +1,12 @@
+{
+  "name": "WhatFits?",
+  "short_name": "WhatFits",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#252a34",
+  "theme_color": "#252a34",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ]
+}

@@ -11,40 +11,14 @@ import {
   type Product,
   type ProductInput,
 } from './api.ts'
+import { NumberField } from './NumberField.tsx'
+import { Section } from './Section.tsx'
 
 interface Props {
   /** null adds a new product. */
   product: Product | null
   onClose: () => void
   onSaved: () => void
-}
-
-function NumberField(props: {
-  label: string
-  name: string
-  value?: number | null
-  unit?: string
-  min?: number
-  max: number
-}) {
-  return (
-    <label className="input">
-      {props.label}
-      <span>
-        <input
-          type="number"
-          inputMode="decimal"
-          step="any"
-          required
-          name={props.name}
-          min={props.min ?? 0}
-          max={props.max}
-          defaultValue={props.value ?? ''}
-        />
-        {props.unit}
-      </span>
-    </label>
-  )
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -194,7 +168,7 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
             </div>
           </Group>
 
-          <Group title="Amounts to suggest">
+          <Section title="Amounts to suggest" open={!product}>
             <fieldset className="two">
               <legend>Measured</legend>
               {(['mass', 'pack'] as const).map((option) => (
@@ -240,10 +214,10 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
                 <NumberField label="Already open" name="open_g" value={pack?.open_g ?? 0} max={5000} unit="g" />
               </div>
             )}
-          </Group>
+          </Section>
         </div>
 
-        <Group title="Good for">
+        <Section title="Good for" open={!product}>
           <fieldset>
             <legend>Meals</legend>
             {MEALS.map((meal) => (
@@ -258,7 +232,7 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
               </label>
             ))}
           </fieldset>
-        </Group>
+        </Section>
 
         <div className="actions">
           <p role="status">{message}</p>
