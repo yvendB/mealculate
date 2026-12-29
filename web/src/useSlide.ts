@@ -41,7 +41,8 @@ export function useSlide(list: RefObject<HTMLElement | null>, items: unknown) {
       )
     }
 
-    // The best match is always the first card, so bring it back into view.
-    list.current?.scrollTo({ left: 0, behavior: calm ? 'instant' : 'smooth' })
+    // The best match is always the first card, so bring it back into view. No
+    // smooth scrolling: the next answer would interrupt it halfway.
+    list.current?.scrollTo({ left: 0 })
   }, [list, items])
 }
