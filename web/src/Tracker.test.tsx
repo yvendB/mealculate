@@ -203,3 +203,25 @@ test('calories alone are enough, also past the goal', async () => {
   // There are more macros than the 40 g that are known.
   expect(screen.getByText('40+ g')).toBeTruthy()
 })
+
+test('the goal can be calculated', async () => {
+  startServer({ goal: null, entries: [] })
+  render(<App />)
+  await waitFor(() => expect(screen.getByText('goal').closest('button')!.disabled).toBe(false))
+  fireEvent.click(screen.getByText('goal'))
+
+  fill('Weight', '80')
+  // Still incomplete, so nothing is filled in.
+  expect(field('Calories per day').value).toBe('')
+  fill('Height', '180')
+  expect(field('Calories per day').value).toBe('2330')
+
+  fireEvent.click(screen.getByLabelText('Lose'))
+  expect(field('Calories per day').value).toBe('1780')
+  fill('Per week', '1')
+  expect(screen.getByText('That is fast. Up to 0.8 kg a week is healthier.')).toBeTruthy()
+
+  fill('Per week', '0.5')
+  await click('Save')
+  await caloriesLeft('1780')
+})

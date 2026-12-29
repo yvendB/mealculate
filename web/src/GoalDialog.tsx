@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type Goal, setGoal } from './api.ts'
+import { GoalCalculator } from './GoalCalculator.tsx'
 import { NumberField } from './NumberField.tsx'
 
 interface Props {
@@ -10,6 +11,9 @@ interface Props {
 
 export function GoalDialog({ goal, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [kcal, setKcal] = useState(goal ? String(goal.kcal) : '')
+  // Someone without a goal probably does not know the number yet.
+  const [calculating, setCalculating] = useState(goal === null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -22,7 +26,7 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
     setBusy(true)
     try {
       await setGoal({
-        kcal: Number(data.get('kcal')),
+        kcal: Number(kcal),
         carbs_g: macro('carbs_g'),
         protein_g: macro('protein_g'),
         fat_g: macro('fat_g'),
@@ -38,7 +42,40 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
     <dialog ref={dialog} aria-label="Daily goal" onClose={onClose}>
       <form onSubmit={save}>
         <h2>Daily goal</h2>
-        <NumberField label="Calories per day" name="kcal" value={goal?.kcal} unit="kcal" min={1} max={5000} />
+        <div className="barcode">
+          <label className="input">
+            Calories per day
+            <span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="any"
+                required
+                min={1}
+                max={5000}
+                value={kcal}
+                onChange={(event) => {
+                  setKcal(event.target.value)
+                  setMessage('')
+                }}
+              />
+              kcal
+            </span>
+          </label>
+          {!calculating && (
+            <button type="button" className="button" onClick={() => setCalculating(true)}>
+              Calculate
+            </button>
+          )}
+        </div>
+        {calculating && (
+          <GoalCalculator
+            onResult={(result, warning) => {
+              setKcal(String(result))
+              setMessage(warning)
+            }}
+          />
+        )}
         <div className="columns three">
           <NumberField label="Carbs" name="carbs_g" value={goal?.carbs_g} unit="g" max={1000} optional />
           <NumberField label="Protein" name="protein_g" value={goal?.protein_g} unit="g" max={1000} optional />

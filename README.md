@@ -13,8 +13,12 @@ Or set a daily goal and let the app keep count. Then the ring starts with what i
 left today, "Choose this meal" tracks the selected suggestion, and other food can be
 added from the pantry, by barcode or as plain calories. The ring can still be turned
 to plan a single meal. The API stores the goal and the entries, and the page works out what is
-left ([`web/src/budget.ts`](web/src/budget.ts)). An entry is a copy of the values, so
-changing a product later does not change what was eaten.
+left ([`web/src/budget.ts`](web/src/budget.ts)). Every food eaten is one
+row with its day and meal, and a copy of the values, so changing a product later does
+not change what was eaten.
+
+The goal can be calculated from weight and height with the Mifflin-St Jeor formula
+([`web/src/calories.ts`](web/src/calories.ts)). Weight and height are not saved.
 
 ```
 web/     React + TypeScript page
