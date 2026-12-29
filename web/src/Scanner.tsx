@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Icon } from './Icon.tsx'
 
 interface Props {
   onClose: () => void
@@ -11,6 +12,12 @@ function cameraProblem(reason: unknown): string {
   return 'The camera did not start. Type the number instead.'
 }
 
+// TypeScript does not know about the light of a camera yet.
+type LightSetting = MediaTrackConstraintSet & { torch?: boolean }
+
+const hasLight = (track: MediaStreamTrack) =>
+  Boolean((track.getCapabilities?.() as LightSetting | undefined)?.torch)
+
 /** Shows the camera until it sees a barcode. */
 export function Scanner({ onClose, onFound }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -19,7 +26,21 @@ export function Scanner({ onClose, onFound }: Props) {
   const [problem, setProblem] = useState(() =>
     navigator.mediaDevices ? '' : 'The camera needs HTTPS. Type the number instead.',
   )
+  /** null as long as there is no camera with a light. */
+  const [lamp, setLamp] = useState<MediaStreamTrack | null>(null)
+  // Kept here, because older iPhones report the wrong state.
+  const [lit, setLit] = useState(false)
   const found = useEffectEvent(onFound)
+
+  async function switchLight() {
+    const torch: LightSetting = { torch: !lit }
+    try {
+      await lamp!.applyConstraints({ advanced: [torch] })
+      setLit(!lit)
+    } catch {
+      setLamp(null) // It has a light, but not one we can use.
+    }
+  }
 
   useEffect(() => {
     let stopped = false
@@ -42,6 +63,7 @@ export function Scanner({ onClose, onFound }: Props) {
       const screen = video.current!
       screen.srcObject = camera
       await screen.play()
+      setLamp(camera.getVideoTracks().find(hasLight) ?? null)
 
       const { readBarcode } = await reader
       const canvas = document.createElement('canvas')
@@ -88,9 +110,22 @@ export function Scanner({ onClose, onFound }: Props) {
       <video ref={video} muted playsInline />
       {!problem && <div className="frame" />}
       <p role="status">{problem}</p>
-      <button type="button" className="button strong" onClick={() => dialog.current!.close()}>
-        {problem ? 'Back' : 'Cancel'}
-      </button>
+      <div className="controls">
+        <button type="button" className="button strong" onClick={() => dialog.current!.close()}>
+          {problem ? 'Back' : 'Cancel'}
+        </button>
+        {lamp && !problem && (
+          <button
+            type="button"
+            className="button light"
+            aria-label="Light"
+            aria-pressed={lit}
+            onClick={switchLight}
+          >
+            <Icon path="M13 2 4 14h7l-1 8 9-12h-7z" />
+          </button>
+        )}
+      </div>
     </dialog>
   )
 }

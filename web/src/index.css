@@ -1264,13 +1264,30 @@ fieldset.two label {
   text-align: center;
 }
 
-.scanner .button {
+.scanner .controls {
   position: absolute;
   inset: auto 0 max(24px, env(safe-area-inset-bottom));
-  width: fit-content;
-  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.scanner .button {
   background: #fff;
   color: #000;
+}
+
+.scanner .light {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  padding: 0;
+}
+
+.scanner .light[aria-pressed='false'] {
+  background: rgb(0 0 0 / 60%);
+  box-shadow: inset 0 0 0 2px #fff;
+  color: #fff;
 }
 
 /* Stays visible while the form scrolls. */

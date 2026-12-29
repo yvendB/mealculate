@@ -21,9 +21,10 @@ const QUARK = {
   portions: { kind: 'pack', pack_g: 250 },
 }
 
-vi.mock('./barcodeReader.ts', () => ({ readBarcode: async () => CODE }))
+const readBarcode = vi.hoisted(() => vi.fn())
+vi.mock('./barcodeReader.ts', () => ({ readBarcode }))
 
-const track = { stop: vi.fn() }
+const track = { stop: vi.fn(), getCapabilities: vi.fn(() => ({})), applyConstraints: vi.fn(async () => {}) }
 const getUserMedia = vi.fn<(constraints: object) => Promise<object>>()
 
 function mockApi(products: object[], [status, answer]: [number, object]) {
@@ -52,8 +53,9 @@ beforeEach(() => {
     drawImage: () => {},
     getImageData: () => ({}),
   })) as never
+  readBarcode.mockResolvedValue(CODE)
   track.stop.mockClear()
-  getUserMedia.mockReset().mockResolvedValue({ getTracks: () => [track] })
+  getUserMedia.mockReset().mockResolvedValue({ getTracks: () => [track], getVideoTracks: () => [track] })
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
 })
 
@@ -88,6 +90,25 @@ test('closing the camera switches it off and keeps the form open', async () => {
 
   expect(screen.queryByRole('dialog', { name: 'Scan barcode' })).toBeNull()
   expect(onClose).not.toHaveBeenCalled()
+})
+
+test('the light can be switched on and off, if the camera has one', async () => {
+  mockApi([], [200, MINCE])
+  readBarcode.mockResolvedValue(undefined)
+  track.getCapabilities.mockReturnValueOnce({ torch: true })
+  render(<ProductDialog product={null} onClose={() => {}} onSaved={() => {}} />)
+
+  click('Scan barcode')
+  const light = await screen.findByRole('button', { name: 'Light', pressed: false })
+  fireEvent.click(light)
+  await screen.findByRole('button', { name: 'Light', pressed: true })
+  fireEvent.click(light)
+  await screen.findByRole('button', { name: 'Light', pressed: false })
+
+  expect(track.applyConstraints.mock.calls).toEqual([
+    [{ advanced: [{ torch: true }] }],
+    [{ advanced: [{ torch: false }] }],
+  ])
 })
 
 test('says so when the camera is blocked', async () => {
