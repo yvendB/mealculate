@@ -1151,6 +1151,7 @@ fieldset.splits {
 
 .splits small {
   font-size: 12px;
+  text-transform: none;
   line-height: 16px;
 }
 

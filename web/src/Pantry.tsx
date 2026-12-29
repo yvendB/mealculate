@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { changeProduct, fetchProducts, type Product } from './api.ts'
 import { ProductDialog } from './ProductDialog.tsx'
+import { foodWeight, fromGrams, type Units, useUnits } from './units.ts'
 
-function portionText({ portions }: Product): string {
-  if (portions.kind === 'mass') return `${portions.min_g} to ${portions.max_g} g`
-  const open = portions.open_g > 0 ? `, ${portions.open_g} g open` : ''
-  return `${portions.pack_g} g per ${portions.unit}${open}`
+function portionText({ portions }: Product, units: Units): string {
+  if (portions.kind === 'mass')
+    return `${fromGrams(portions.min_g, units)} to ${foodWeight(portions.max_g, units)}`
+  const open = portions.open_g > 0 ? `, ${foodWeight(portions.open_g, units)} open` : ''
+  return `${foodWeight(portions.pack_g, units)} per ${portions.unit}${open}`
 }
 
 /** Everything the suggestions are made from. */
 export function Pantry() {
+  const units = useUnits()
   const [products, setProducts] = useState<Product[] | null>(null)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<Product | 'new' | null>(null)
@@ -57,7 +60,7 @@ export function Pantry() {
             <button type="button" className="product" onClick={() => setEditing(product)}>
               <span className="name">{product.name}</span>
               <span className="detail">
-                {product.kcal} kcal per 100 g · {portionText(product)}
+                {product.kcal} kcal per 100 g · {portionText(product, units)}
               </span>
               {product.warnings.map((warning) => (
                 <span className="detail warning" key={warning}>

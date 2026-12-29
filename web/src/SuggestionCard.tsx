@@ -1,14 +1,16 @@
 import type { Budget, Item, Suggestion } from './api.ts'
 import { MealContent } from './MealContent.tsx'
+import { foodWeight, type Units, useUnits } from './units.ts'
 
-function packNote(item: Item): string | null {
-  const leftover = Math.round(item.leftover_g)
+function packNote(item: Item, units: Units): string | null {
+  const grams = Math.round(item.leftover_g)
+  const leftover = foodWeight(grams, units)
   if (item.finishes_open_pack) {
-    return leftover > 0
-      ? `Uses up the open pack and opens a new one, ${leftover} g left`
+    return grams > 0
+      ? `Uses up the open pack and opens a new one, ${leftover} left`
       : 'Uses up the open pack'
   }
-  return leftover > 0 ? `${leftover} g left open` : null
+  return grams > 0 ? `${leftover} left open` : null
 }
 
 interface Props {
@@ -23,6 +25,7 @@ interface Props {
 
 export function SuggestionCard(props: Props) {
   const { suggestion, budget, selected, onSelect, onChoose, busy } = props
+  const units = useUnits()
 
   return (
     <article
@@ -35,7 +38,7 @@ export function SuggestionCard(props: Props) {
         items={suggestion.items.map((item) => ({
           ...item,
           id: item.product_id,
-          note: packNote(item),
+          note: packNote(item, units),
         }))}
       />
 

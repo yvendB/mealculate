@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Product } from './api.ts'
 import { Pantry } from './Pantry.tsx'
+import { UnitsContext } from './units.ts'
 
 const SKYR: Product = {
   id: 7,
@@ -151,4 +152,29 @@ test('asks before it deletes', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Delete for good?' }))
   await waitFor(() => expect(sent('DELETE /api/products/7')).toHaveLength(1))
+})
+
+test('in ounces only the weight that was changed is saved differently', async () => {
+  const sent = mockApi({
+    'GET /api/products': [200, [SKYR]],
+    'PUT /api/products/7': [200, SKYR],
+  })
+  render(
+    <UnitsContext value="us">
+      <Pantry />
+    </UnitsContext>,
+  )
+
+  expect(await screen.findByText('62 kcal per 100 g · 3.5 to 10.6 oz')).toBeTruthy()
+  fireEvent.click(screen.getByText('Skyr'))
+  fireEvent.change(screen.getByLabelText(/^To/), { target: { value: '10' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(sent('PUT /api/products/7')).toHaveLength(1))
+  expect(sent('PUT /api/products/7')[0].portions).toEqual({
+    kind: 'mass',
+    step_g: 25,
+    min_g: 100,
+    max_g: 283.5,
+  })
 })

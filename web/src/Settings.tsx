@@ -1,7 +1,13 @@
 import { type ReactNode, useState } from 'react'
 import { DESIGNS, type Look, THEMES } from './look.ts'
 import { GoalDialog } from './GoalDialog.tsx'
+import { UNITS, type Units } from './units.ts'
 import { useToday } from './useToday.ts'
+
+const UNIT_TEXTS = {
+  metric: { name: 'Metric', examples: 'g, kg, cm' },
+  us: { name: 'US', examples: 'oz, lb, ft' },
+}
 
 interface ChoiceProps<T extends string> {
   name: string
@@ -68,16 +74,36 @@ function GoalSetting({ onSaved }: { onSaved: () => void }) {
 
 interface Props {
   look: Look
+  units: Units
+  onUnits: (units: Units) => void
   /** A visitor has no goal yet. */
   signedIn: boolean
   onGoalSaved: () => void
 }
 
-export function Settings({ look, signedIn, onGoalSaved }: Props) {
+export function Settings({ look, units, onUnits, signedIn, onGoalSaved }: Props) {
   return (
     <section className="narrow" aria-label="Settings">
       <h2>Settings</h2>
       {signedIn && <GoalSetting onSaved={onGoalSaved} />}
+
+      <div className="group">
+        <h3>Units</h3>
+        <Choice
+          name="Units"
+          className="two splits"
+          options={UNITS}
+          value={units}
+          onChange={onUnits}
+        >
+          {(option) => (
+            <>
+              <span>{UNIT_TEXTS[option].name}</span>
+              <small>{UNIT_TEXTS[option].examples}</small>
+            </>
+          )}
+        </Choice>
+      </div>
 
       <div className="group">
         <h3>Appearance</h3>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Budget, Nutrition } from './api.ts'
+import { amountText, useUnits } from './units.ts'
 
 /** How far a value is from its target, as a coloured tag. */
 function Difference({ off, children }: { off: number; children: string }) {
@@ -40,6 +41,7 @@ interface Props {
 
 /** What a meal consists of, inside a card: for suggestions and for eaten meals. */
 export function MealContent({ total, items, budget, incomplete }: Props) {
+  const units = useUnits()
   const macros = [
     { label: 'Carbs', actual: total.carbs_g, target: budget?.carbs_g },
     { label: 'Protein', actual: total.protein_g, target: budget?.protein_g },
@@ -74,7 +76,7 @@ export function MealContent({ total, items, budget, incomplete }: Props) {
         {items.map((item) => (
           <li key={item.id}>
             <span className="name">{item.name}</span>
-            <span className="amount">{item.amount}</span>
+            <span className="amount">{amountText(item.amount, units)}</span>
             {item.action}
             {item.note && <span className="note">{item.note}</span>}
           </li>

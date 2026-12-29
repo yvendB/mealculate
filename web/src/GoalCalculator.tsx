@@ -1,26 +1,34 @@
 import { useState } from 'react'
 import { ACTIVITIES, type Body, dailyCalories, type Direction, warning } from './calories.ts'
+import { CM_PER_INCH, KG_PER_POUND, type Units, useUnits } from './units.ts'
 
-const DIRECTIONS: { value: Direction; label: string; kgPerWeek: string }[] = [
-  { value: 'lose', label: 'Lose', kgPerWeek: '0.5' },
-  { value: 'keep', label: 'Keep', kgPerWeek: '0' },
-  { value: 'gain', label: 'Gain', kgPerWeek: '0.2' },
+/** With a usual change per week, in kg or in pounds. */
+const DIRECTIONS: { value: Direction; label: string; perWeek: Record<Units, string> }[] = [
+  { value: 'lose', label: 'Lose', perWeek: { metric: '0.5', us: '1' } },
+  { value: 'keep', label: 'Keep', perWeek: { metric: '0', us: '0' } },
+  { value: 'gain', label: 'Gain', perWeek: { metric: '0.2', us: '0.5' } },
 ]
 
+/** As typed in: kg and cm, or pounds, feet and inches. */
 const EMPTY = {
   weight: '',
   height: '',
+  inches: '',
   age: '',
   sex: '',
   activity: String(ACTIVITIES[1].factor),
   direction: 'keep' as Direction,
-  kgPerWeek: '0',
+  perWeek: '0',
 }
 
 /** null until weight and height are possible values. */
-function toBody(fields: typeof EMPTY): Body | null {
-  const weightKg = Number(fields.weight)
-  const heightCm = Number(fields.height)
+function toBody(fields: typeof EMPTY, units: Units): Body | null {
+  const kgPerUnit = units === 'us' ? KG_PER_POUND : 1
+  const weightKg = Number(fields.weight) * kgPerUnit
+  const heightCm =
+    units === 'us'
+      ? (Number(fields.height) * 12 + Number(fields.inches)) * CM_PER_INCH
+      : Number(fields.height)
   if (weightKg < 30 || weightKg > 300 || heightCm < 120 || heightCm > 230) return null
   return {
     weightKg,
@@ -29,7 +37,7 @@ function toBody(fields: typeof EMPTY): Body | null {
     sex: fields.sex === '' ? null : (fields.sex as 'female' | 'male'),
     activity: Number(fields.activity),
     direction: fields.direction,
-    kgPerWeek: Number(fields.kgPerWeek),
+    kgPerWeek: Number(fields.perWeek) * kgPerUnit,
   }
 }
 
@@ -40,17 +48,19 @@ interface Props {
 
 /** Works out the calories per day. What is typed in here is not saved anywhere. */
 export function GoalCalculator({ onResult }: Props) {
+  const units = useUnits()
   const [fields, setFields] = useState(EMPTY)
 
   function change(part: Partial<typeof EMPTY>) {
     const next = { ...fields, ...part }
     setFields(next)
-    const body = toBody(next)
-    if (body) onResult(dailyCalories(body), warning(body))
+    const body = toBody(next, units)
+    if (body) onResult(dailyCalories(body), warning(body, units))
   }
 
+  const bodyUnit = units === 'us' ? 'lb' : 'kg'
   const number = (
-    name: 'weight' | 'height' | 'age' | 'kgPerWeek',
+    name: 'weight' | 'height' | 'inches' | 'age' | 'perWeek',
     label: string,
     unit: string,
     placeholder?: string,
@@ -75,8 +85,15 @@ export function GoalCalculator({ onResult }: Props) {
   return (
     <div className="group" role="group" aria-label="Calculator">
       <div className="columns two">
-        {number('weight', 'Weight', 'kg')}
-        {number('height', 'Height', 'cm')}
+        {number('weight', 'Weight', bodyUnit)}
+        {units === 'us' ? (
+          <div className="columns two">
+            {number('height', 'Height', 'ft')}
+            {number('inches', 'Inches', 'in')}
+          </div>
+        ) : (
+          number('height', 'Height', 'cm')
+        )}
         {number('age', 'Age', '', 'optional')}
         <label className="input">
           Sex
@@ -106,19 +123,19 @@ export function GoalCalculator({ onResult }: Props) {
       </label>
       <fieldset className="three">
         <legend>Weight goal</legend>
-        {DIRECTIONS.map(({ value, label, kgPerWeek }) => (
+        {DIRECTIONS.map(({ value, label, perWeek }) => (
           <label key={value}>
             <input
               type="radio"
               name="direction"
               checked={fields.direction === value}
-              onChange={() => change({ direction: value, kgPerWeek })}
+              onChange={() => change({ direction: value, perWeek: perWeek[units] })}
             />
             <span>{label}</span>
           </label>
         ))}
       </fieldset>
-      {fields.direction !== 'keep' && number('kgPerWeek', 'Per week', 'kg')}
+      {fields.direction !== 'keep' && number('perWeek', 'Per week', bodyUnit)}
     </div>
   )
 }

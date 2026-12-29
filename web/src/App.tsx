@@ -8,6 +8,8 @@ import { Pantry } from './Pantry.tsx'
 import { Planner } from './Planner.tsx'
 import { Settings } from './Settings.tsx'
 import { SignIn } from './SignIn.tsx'
+import { UNITS, UnitsContext } from './units.ts'
+import { useRemembered } from './useRemembered.ts'
 
 function onHashChange(callback: () => void) {
   window.addEventListener('hashchange', callback)
@@ -19,6 +21,7 @@ export default function App() {
   const page = useSyncExternalStore(onHashChange, () => location.hash)
 
   const look = useLook()
+  const [units, setUnits] = useRemembered('units', UNITS)
 
   const [account, setAccount] = useState<Account | null>(null)
   const [error, setError] = useState('')
@@ -53,7 +56,13 @@ export default function App() {
   let content = null
   if (page === '#settings' && !loading) {
     content = (
-      <Settings look={look} signedIn={account !== null} onGoalSaved={() => setEdits({})} />
+      <Settings
+        look={look}
+        units={units}
+        onUnits={setUnits}
+        signedIn={account !== null}
+        onGoalSaved={() => setEdits({})}
+      />
     )
   } else if (account) {
     if (page === '#pantry') content = <Pantry />
@@ -83,7 +92,7 @@ export default function App() {
         </a>
       </header>
 
-      {content}
+      <UnitsContext value={units}>{content}</UnitsContext>
 
       {account && page !== '#account' && (
         <footer>
