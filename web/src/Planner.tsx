@@ -8,7 +8,7 @@ import {
   type Meal,
   type Suggestion,
 } from './api.ts'
-import { EMPTY, type Fields, nextMeal, recommended, toBudget } from './budget.ts'
+import { EMPTY, type Fields, goalState, nextMeal, recommended, toBudget } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
 import { GoalDialog } from './GoalDialog.tsx'
@@ -117,7 +117,9 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     const { meal } = entries[0]
     onEdit({})
     report(t.added(t.meals[meal]), () => Promise.all(entries.map(({ id }) => deleteEntry(id))), meal)
-    showRing()
+    // `day` is still the one from before the food was added.
+    const now = day && { ...day, entries: [...day.entries, ...entries] }
+    showRing(goalState(day) !== 'reached' && goalState(now) === 'reached')
   }
 
   async function choose(meal: Meal, foods: Food[]) {
