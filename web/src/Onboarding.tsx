@@ -52,7 +52,7 @@ function PantryStep({ chosen, onChoose, onFinished }: PantryStepProps) {
   return (
     <>
       <h2>{t.atHome}</h2>
-      <div className="staples" role="group" aria-label={t.atHome}>
+      <div className="chips" role="group" aria-label={t.atHome}>
         {STAPLE_NAMES.map((name) => (
           <label key={name}>
             <input

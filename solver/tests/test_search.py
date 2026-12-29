@@ -51,13 +51,15 @@ def test_a_whole_tin_is_preferred_when_accuracy_ties():
 # --------------------------------------------------------------------------
 
 
-def _brute_force(pantry, budget, max_components):
+def _brute_force(pantry, budget, max_components, required=()):
     """Every legal combination, scored, no pruning at all."""
     portions_by_product = [p.portions() for p in pantry]
     best = None
 
     for size in range(1, max_components + 1):
         for chosen_products in itertools.combinations(range(len(pantry)), size):
+            if not set(required) <= {pantry[i].id for i in chosen_products}:
+                continue
             options = [portions_by_product[i] for i in chosen_products]
             for combination in itertools.product(*options):
                 kcal = sum(p.nutrition.kcal for p in combination)
@@ -69,8 +71,9 @@ def _brute_force(pantry, budget, max_components):
     return best
 
 
+@pytest.mark.parametrize("required", [(), ("a",), ("c",), ("a", "d"), ("a", "b", "d")])
 @pytest.mark.parametrize("kcal", [250, 400, 620, 900])
-def test_branch_and_bound_finds_the_same_optimum_as_brute_force(kcal):
+def test_branch_and_bound_finds_the_same_optimum_as_brute_force(kcal, required):
     pantry = [
         make_product("a", kcal=120, carbs=20, protein=5, fat=2,
                      grid=PackGrid(pack_g=80, unit="tin", fraction=0.5, max_packs=2)),
@@ -83,8 +86,8 @@ def test_branch_and_bound_finds_the_same_optimum_as_brute_force(kcal):
     ]
     budget = Budget(kcal=kcal, protein_g=kcal * 0.3 / 4, carbs_g=kcal * 0.45 / 4)
 
-    expected = _brute_force(pantry, budget, max_components=3)
-    result = solve(pantry, budget, max_components=3, top_k=1)
+    expected = _brute_force(pantry, budget, 3, required)
+    result = solve(pantry, budget, max_components=3, top_k=1, required=required)
 
     if expected is None:
         assert not result.suggestions
@@ -121,6 +124,25 @@ def test_meal_filter_excludes_unsuitable_food():
     result = solve([breakfast_only, dinner_only], Budget(kcal=100), Meal.DINNER, top_k=10)
     used = {p.product.id for s in result.suggestions for p in s.portions}
     assert used == {"chicken"}
+
+
+def test_every_suggestion_contains_what_is_required():
+    pantry = [make_product(f"p{i}", kcal=100 + 40 * i) for i in range(5)]
+    result = solve(pantry, Budget(kcal=300), top_k=50, required={"p0", "p3"})
+    used = [{p.product.id for p in s.portions} for s in result.suggestions]
+    assert {"p0", "p3"} in used and len(used) == 4  # alone, and with each of the others
+    assert all({"p0", "p3"} <= meal for meal in used)
+
+
+def test_required_food_is_suggested_for_any_meal():
+    rice = make_product("rice", meals=frozenset({Meal.DINNER}))
+    result = solve([rice], Budget(kcal=100), Meal.BREAKFAST, required={"rice"})
+    assert result.suggestions
+
+
+def test_nothing_comes_back_if_something_required_is_missing():
+    result = solve([make_product("rice")], Budget(kcal=100), required={"rice", "beans"})
+    assert not result.suggestions
 
 
 def test_suggestions_are_distinct_meals():

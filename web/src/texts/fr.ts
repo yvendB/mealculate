@@ -52,6 +52,12 @@ export const fr: Texts = {
   removed: (what) => `Supprimé\u00a0: ${what}`,
 
   chooseYourMeal: 'Choisis ton repas',
+  filter: 'Filtrer par aliment',
+  onlyMealsWith: 'Seulement les repas avec…',
+  filterHelp: (most) => `Jusqu’à ${most}. Chaque repas les contient tous.`,
+  clear: 'Effacer',
+  nothingFitsWith: (kcal, foods) =>
+    `Aucun repas avec ${foods} ne correspond à ${kcal} kcal. Essaie une autre quantité ou d’autres aliments.`,
   suggestions: 'Suggestions',
   select: (foods) => `Sélectionner ${foods}`,
   chooseThisMeal: 'Choisir ce repas',

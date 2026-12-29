@@ -51,6 +51,12 @@ export const es: Texts = {
   removed: (what) => `Eliminado: ${what}`,
 
   chooseYourMeal: 'Elige tu comida',
+  filter: 'Filtrar por alimento',
+  onlyMealsWith: 'Solo comidas con…',
+  filterHelp: (most) => `Hasta ${most}. Cada comida los incluye todos.`,
+  clear: 'Borrar',
+  nothingFitsWith: (kcal, foods) =>
+    `Ninguna comida con ${foods} encaja con ${kcal} kcal. Prueba otra cantidad u otros alimentos.`,
   suggestions: 'Sugerencias',
   select: (foods) => `Seleccionar ${foods}`,
   chooseThisMeal: 'Elegir esta comida',

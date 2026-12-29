@@ -30,9 +30,9 @@ def test_best_suggestion_hits_the_budget(client, ids):
 def test_each_macro_lands_in_its_own_budget_field(client, monkeypatch):
     seen = []
 
-    def spy(pantry, budget, meal):
+    def spy(pantry, budget, meal, **options):
         seen.append(budget)
-        return solve(pantry, budget, meal)
+        return solve(pantry, budget, meal, **options)
 
     monkeypatch.setattr("main.solve", spy)
     client.post(
@@ -59,6 +59,7 @@ def test_meal_filters_the_pantry(client, ids):
         {"kcal": "lots"},
         {"kcal": 600, "protein_g": -1},
         {"kcal": 600, "meal": "brunch"},
+        {"kcal": 600, "product_ids": [1, 2, 3, 4]},
     ],
 )
 def test_bad_input_is_rejected(client, body):
@@ -72,3 +73,21 @@ def test_only_uses_what_is_in_stock(client, ids):
     suggestions = client.post("/api/suggestions", json={"kcal": 625}).json()["suggestions"]
 
     assert [[i["product_id"] for i in s["items"]] for s in suggestions] == [[ids["rice"]]]
+
+
+def test_every_suggestion_contains_the_wanted_products(client, ids):
+    def meals(*names):
+        body = {"kcal": 525, "product_ids": [ids[name] for name in names]}
+        suggestions = client.post("/api/suggestions", json=body).json()["suggestions"]
+        return [{item["product_id"] for item in s["items"]} for s in suggestions]
+
+    rice, both = {ids["rice"]}, {ids["rice"], ids["beans"]}
+    assert meals() == meals("rice") == [rice, both]
+    assert meals("beans") == meals("rice", "beans") == [both]
+
+
+def test_a_wanted_product_that_is_gone_gives_no_suggestions(client, ids):
+    client.delete(f"/api/products/{ids['beans']}")
+
+    body = {"kcal": 525, "product_ids": [ids["beans"]]}
+    assert client.post("/api/suggestions", json=body).json() == {"suggestions": []}

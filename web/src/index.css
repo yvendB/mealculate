@@ -438,10 +438,27 @@ fieldset label:has(:focus-visible) {
 
 /* ---------- suggestions: swipe sideways on a phone, side by side on a PC ---------- */
 
-.results-title {
+.results-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-top: 20px;
+}
+
+.results-head h2 {
   font-size: 24px;
   line-height: 32px;
+}
+
+/* A circle with an icon. With a number next to it while something is chosen. */
+.filter-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: 22px;
 }
 
 .results {
@@ -902,13 +919,13 @@ dd {
 }
 
 /* Food to tick, as many next to each other as fit. */
-.staples {
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.staples label {
+.chips label {
   position: relative;
   padding: 0 16px;
   border-radius: 22px;
@@ -918,17 +935,22 @@ dd {
   cursor: pointer;
 }
 
-.staples label:has(:checked) {
+.chips label:has(:checked) {
   background: var(--ink);
   color: var(--ground);
 }
 
-.staples label:has(:focus-visible) {
+.chips label:has(:focus-visible) {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
-.staples input {
+.chips label:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chips input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -1126,12 +1148,14 @@ dialog::backdrop {
 }
 
 dialog form,
+.filter[open],
 .fields {
   display: grid;
   gap: 16px;
 }
 
-dialog form {
+dialog form,
+.filter {
   padding: 16px 16px 0;
 }
 

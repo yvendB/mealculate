@@ -6,12 +6,15 @@ import {
   type Entry,
   type Food,
   type Meal,
+  type Product,
   type Suggestion,
 } from './api.ts'
 import { EMPTY, type Fields, nextMeal, recommended, toBudget } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
+import { FilterDialog } from './FilterDialog.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
 import { GoalDialog } from './GoalDialog.tsx'
+import { Icon } from './Icon.tsx'
 import { apiText, useTexts } from './language.ts'
 import { MealDialog } from './MealDialog.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
@@ -43,7 +46,7 @@ interface Done {
 export function Planner({ edits, onEdit, firstDay }: Props) {
   const t = useTexts()
   const { day, error, busy, load, change } = useToday()
-  const [dialog, setDialog] = useState<'goal' | 'food' | Meal | null>(null)
+  const [dialog, setDialog] = useState<'goal' | 'food' | 'filter' | Meal | null>(null)
 
   const [done, setDone] = useState<Done | null>(null)
   useEffect(() => {
@@ -60,7 +63,13 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     [day, meal, firstDay],
   )
   const fields = useMemo(() => ({ ...planned, ...edits }), [planned, edits])
-  const budget = useMemo(() => toBudget(fields), [fields])
+  /** Food that has to be in every suggestion. */
+  const [wanted, setWanted] = useState<Product[]>([])
+  const budget = useMemo(() => {
+    const budget = toBudget(fields)
+    if (!budget || wanted.length === 0) return budget
+    return { ...budget, product_ids: wanted.map(({ id }) => id) }
+  }, [fields, wanted])
   const { answer, retry } = useSuggestions(budget)
   const [selected, setSelected] = useState<Suggestion | null>(null)
 
@@ -91,8 +100,11 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     onEdit(change.meal && goal ? change : { ...edits, ...change })
   }
 
-  const openMeal = dialog !== 'goal' && dialog !== 'food' ? dialog : null
+  const openMeal =
+    dialog !== 'goal' && dialog !== 'food' && dialog !== 'filter' ? dialog : null
   const eaten = day?.entries.filter((entry) => entry.meal === openMeal) ?? []
+
+  const wantedNames = wanted.map(({ name }) => name).join(' + ')
 
   let message = ''
   if (error) {
@@ -104,7 +116,10 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   } else if (answer && !answer.suggestions) {
     message = t.noSuggestions
   } else if (answer && suggestions.length === 0) {
-    message = t.nothingFits(answer.budget.kcal, answer.budget.meal)
+    message =
+      wanted.length > 0
+        ? t.nothingFitsWith(answer.budget.kcal, wantedNames)
+        : t.nothingFits(answer.budget.kcal, answer.budget.meal)
   }
 
   /** "lunch removed" becomes "Lunch removed". */
@@ -112,10 +127,11 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     setDone({ id: Date.now(), text: text[0].toUpperCase() + text.slice(1), undo, added })
   }
 
-  /** After food was added. The form goes on to the next meal. */
+  /** After food was added. The form goes on to the next meal, for any food. */
   function tracked(entries: Entry[]) {
     const { meal } = entries[0]
     onEdit({})
+    setWanted([])
     report(t.added(t.meals[meal]), () => Promise.all(entries.map(({ id }) => deleteEntry(id))), meal)
     showRing()
   }
@@ -158,6 +174,22 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
         onAddFood={() => setDialog('food')}
       />
 
+      {/* Also without suggestions, if the filter is the reason. */}
+      {budget && (suggestions.length > 0 || wanted.length > 0) && (
+        <div className="results-head">
+          <h2>{t.chooseYourMeal}</h2>
+          <button
+            type="button"
+            className={wanted.length > 0 ? 'button strong filter-button' : 'button filter-button'}
+            aria-label={wantedNames ? `${t.filter}: ${wantedNames}` : t.filter}
+            onClick={() => setDialog('filter')}
+          >
+            <Icon path="M21 4H3l7 8.5V19l4 2v-8.5z" />
+            {wanted.length > 0 && wanted.length}
+          </button>
+        </div>
+      )}
+
       <p className="notice" role="status">
         {message}
       </p>
@@ -167,7 +199,6 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
         </button>
       )}
 
-      {suggestions.length > 0 && <h2 className="results-title">{t.chooseYourMeal}</h2>}
       <section className="results" aria-label={t.suggestions} tabIndex={0} ref={list}>
         {answer &&
           suggestions.map((suggestion) => (
@@ -208,6 +239,9 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
             load()
           }}
         />
+      )}
+      {dialog === 'filter' && (
+        <FilterDialog wanted={wanted} onChange={setWanted} onClose={() => setDialog(null)} />
       )}
       {dialog === 'food' && (
         <FoodDialog

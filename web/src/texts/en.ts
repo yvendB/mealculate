@@ -56,6 +56,12 @@ export const en = {
 
   // Suggestions
   chooseYourMeal: 'Choose your meal',
+  filter: 'Filter by food',
+  onlyMealsWith: 'Only meals with…',
+  filterHelp: (most: number) => `Up to ${most}. Every meal has all of them.`,
+  clear: 'Clear',
+  nothingFitsWith: (kcal: number, foods: string) =>
+    `No meal with ${foods} fits ${kcal} kcal. Try another amount or other food.`,
   suggestions: 'Suggestions',
   select: (foods: string) => `Select ${foods}`,
   chooseThisMeal: 'Choose this meal',
