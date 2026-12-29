@@ -79,6 +79,8 @@ export const fr: Texts = {
   nameOptional: 'Nom (facultatif)',
   caloriesEaten: 'Calories mangées',
   add: 'Ajouter',
+  addMore: 'Encore un',
+  foods: (count) => `${count} ${count === 1 ? 'aliment' : 'aliments'}`,
   unnamedProduct: 'Produit sans nom',
   somethingElse: 'Autre chose',
   chooseProduct: 'Choisis un produit.',

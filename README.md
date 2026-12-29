@@ -12,7 +12,8 @@ as you change it.
 Or set a daily goal and let the app keep count. Then the ring recommends an amount for
 the next meal: what is left today, shared between the meals still to come (25% breakfast,
 35% lunch, 30% dinner, 10% snack). "Choose this meal" tracks the selected suggestion, and
-other food can be added from the pantry, by barcode or as plain calories. The ring can
+other food can be added from the pantry, by barcode or as plain calories, in grams or
+pieces and several foods at once. The ring can
 still be turned to another amount. The API stores the goal and the entries, and the page
 works out the rest ([`web/src/budget.ts`](web/src/budget.ts)). Every food eaten is one
 row with its day and meal, and a copy of the values, so changing a product later does

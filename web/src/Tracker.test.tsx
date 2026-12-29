@@ -240,6 +240,73 @@ test('food is added in pieces', async () => {
   expect(screen.getByText('3 pieces (6 g)')).toBeTruthy()
 })
 
+test('several foods are collected and added together', async () => {
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+  await caloriesLeft('2000')
+  await click('Add food')
+  await screen.findByRole('option', { name: 'Skyr' })
+  const saved = () =>
+    vi.mocked(fetch).mock.calls.filter(([path]) => path === '/api/entries').map(
+      ([, init]) => JSON.parse(init!.body as string).foods.map((food: Food) => food.name),
+    )
+
+  // Nothing is chosen yet.
+  await click('Add more')
+  expect(screen.queryByText('1 food')).toBeNull()
+
+  fill('Product', '7')
+  await click('Add more')
+  expect(screen.getByText('1 food')).toBeTruthy()
+  // Ready for the next one.
+  expect([field('Product').value, field('Amount').value]).toEqual(['', ''])
+
+  fill('Product', '8')
+  fill('Amount', '20')
+  await click('Add more')
+  fireEvent.click(screen.getByLabelText('Calories'))
+  fill('Calories eaten', '100')
+  await click('Add more')
+  expect(screen.getByText('3 foods')).toBeTruthy()
+  expect(screen.getByText('520 kcal')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Nuts', hidden: true }))
+
+  // What is still in the form counts, too.
+  expect(screen.getByRole('button', { name: 'Add (2)' })).toBeTruthy()
+  fill('Calories eaten', '50')
+  expect(saved()).toEqual([])
+  await click('Add (3)')
+
+  await caloriesLeft('1550')
+  expect(saved()).toEqual([['Skyr', 'Something else', 'Something else']])
+  // Undo removes all of them.
+  await click('Undo')
+  await caloriesLeft('2000')
+})
+
+test('the list alone can be added, and stays if that fails', async () => {
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+  await caloriesLeft('2000')
+  await click('Add food')
+  await screen.findByRole('option', { name: 'Skyr' })
+  fill('Product', '7')
+  await click('Add more')
+
+  const online = vi.mocked(fetch).getMockImplementation()!
+  vi.mocked(fetch).mockImplementation(async (path, init) => {
+    if (path === '/api/entries') throw new Error('offline')
+    return online(path, init)
+  })
+  await click('Add (1)')
+  await screen.findByText(/did not answer/)
+  expect(screen.getByText('1 food')).toBeTruthy()
+
+  vi.mocked(fetch).mockImplementation(online)
+  await click('Add (1)')
+  await caloriesLeft('1700')
+})
+
 test('calories alone are enough, also past the goal', async () => {
   startServer({ goal: GOAL, entries: [LUNCH] })
   render(<App />)

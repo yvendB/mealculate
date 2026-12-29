@@ -78,6 +78,8 @@ export const de: Texts = {
   nameOptional: 'Name (optional)',
   caloriesEaten: 'Gegessene Kalorien',
   add: 'Eintragen',
+  addMore: 'Mehr',
+  foods: (count) => `${count} Lebensmittel`,
   unnamedProduct: 'Produkt ohne Namen',
   somethingElse: 'Etwas anderes',
   chooseProduct: 'Wähle ein Produkt.',

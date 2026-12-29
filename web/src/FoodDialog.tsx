@@ -14,16 +14,19 @@ import {
   type Product,
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
-import { gramsAsFood, type Piece, piecesAsFood } from './budget.ts'
+import { gramsAsFood, type Piece, piecesAsFood, total } from './budget.ts'
+import { Icon } from './Icon.tsx'
 import { apiText, packUnit, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
+import { Section } from './Section.tsx'
 import type { Texts } from './texts/en.ts'
-import { foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
+import { amountText, foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
 
 const SOURCES = ['pantry', 'barcode', 'calories'] as const
 type Source = (typeof SOURCES)[number]
 
-/** The most grams of one food. */
+/** The most that can be added at once, and the most grams of one food. */
+const MAX_FOODS = 20
 const MAX_GRAMS = 2000
 
 /** A food with known values, from the pantry or from Open Food Facts. */
@@ -85,6 +88,9 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [name, setName] = useState('')
   const [kcal, setKcal] = useState('')
 
+  /** Foods that are done, but not saved yet. */
+  const [list, setList] = useState<Food[]>([])
+  const empty = !food && !gaps && typed === '' && name === '' && kcal === ''
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -186,18 +192,30 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     return null
   }
 
+  function addMore(form: HTMLFormElement) {
+    if (!form.reportValidity()) return
+    const next = readForm(form)
+    if (!next) return
+    setList([...list, next])
+    choose(null, null)
+  }
+
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const eaten = readForm(event.currentTarget)
-    if (!eaten) return
+    const form = event.currentTarget
+    // A number that was typed in but not looked up must not get lost silently.
+    const listOnly = list.length > 0 && empty && !new FormData(form).get('barcode')
+    const last = listOnly ? null : readForm(form)
+    if (!last && !listOnly) return
     run(async () => {
-      onSaved(await addToToday(meal, [eaten]))
+      onSaved(await addToToday(meal, last ? [...list, last] : list))
     })
   }
 
   return (
     <dialog ref={dialog} aria-label={t.addFood} onClose={onClose}>
-      <form onSubmit={save}>
+      {/* With a list, the fields for the next food can stay empty. */}
+      <form onSubmit={save} noValidate={list.length > 0 && empty}>
         <h2>{t.addFood}</h2>
 
         <fieldset>
@@ -233,8 +251,9 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           ))}
         </fieldset>
 
+        {/* A new key empties the field for the next food. */}
         {source === 'pantry' && (
-          <label className="input">
+          <label className="input" key={list.length}>
             {t.product}
             <span>
               <select defaultValue="" onChange={(event) => chooseProduct(event.target.value)}>
@@ -251,7 +270,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
 
         {source === 'barcode' && (
           <>
-            <BarcodeField label={t.barcodeNumber} busy={busy} onLookUp={lookUp} />
+            <BarcodeField key={list.length} label={t.barcodeNumber} busy={busy} onLookUp={lookUp} />
             {food && <p className="name">{food.name}</p>}
             {gaps && (
               <>
@@ -369,7 +388,35 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           </>
         )}
 
-        <div className="actions">
+        {list.length > 0 && (
+          <Section
+            title={t.foods(list.length)}
+            summary={`${Math.round(total(list).kcal)} kcal`}
+            open={false}
+          >
+            <ul className="list">
+              {list.map((one, index) => (
+                <li key={index}>
+                  <span className="name">{one.name}</span>
+                  <span>
+                    {one.amount ? amountText(one.amount, units, t) : `${Math.round(one.kcal)} kcal`}
+                  </span>
+                  <button
+                    type="button"
+                    className="remove"
+                    aria-label={t.remove(one.name)}
+                    disabled={busy}
+                    onClick={() => setList(list.filter((other) => other !== one))}
+                  >
+                    <Icon path="M7 7l10 10M17 7L7 17" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        <div className="actions three">
           <p role="status">
             {apiText(message, t) ||
               (food && measured(food).kcal > 0 && `${Math.round(measured(food).kcal)} kcal`)}
@@ -378,11 +425,21 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
             {t.cancel}
           </button>
           <button
+            type="button"
+            className="button"
+            // One place is left for the food added with the last button.
+            disabled={busy || list.length >= MAX_FOODS - 1}
+            onClick={(event) => addMore(event.currentTarget.form!)}
+          >
+            {t.addMore}
+          </button>
+          <button
             type="submit"
             className="button strong"
             disabled={busy}
           >
             {t.add}
+            {list.length > 0 && ` (${list.length + (empty ? 0 : 1)})`}
           </button>
         </div>
       </form>
