@@ -31,8 +31,9 @@ const SKYR = {
   carbs_g: 4,
   protein_g: 11,
   fat_g: 0.2,
-  portions: { kind: 'pack', pack_g: 500 },
+  portions: { kind: 'pack', pack_g: 500, unit: 'pack' },
 }
+const NUTS = { ...SKYR, id: 8, name: 'Nuts', kcal: 600, portions: { kind: 'mass' } }
 
 const SKYR_BOWL = {
   ...RICE,
@@ -46,7 +47,7 @@ function startServer(day: Day) {
   const answer = (method: string, path: string, body: unknown): unknown => {
     if (path === '/api/account') return { email: 'me@example.com' }
     if (path === '/api/suggestions') return { suggestions: [RICE, SKYR_BOWL] }
-    if (path === '/api/products') return [SKYR]
+    if (path === '/api/products') return [SKYR, NUTS]
     if (method === 'GET' && path.startsWith('/api/days/')) return day
     if (path === '/api/goal') day = { ...day, goal: body as Goal }
     if (method === 'POST' && path === '/api/entries') {
@@ -202,6 +203,8 @@ test('food from the pantry is added by weight', async () => {
   await screen.findByText('Skyr')
   fill('Product', '7')
   // One pack is only the suggestion.
+  expect(field('Amount').value).toBe('1')
+  fireEvent.click(screen.getByLabelText('g'))
   expect(field('Amount').value).toBe('500')
   fill('Amount', '250')
   expect(screen.getByText('150 kcal')).toBeTruthy()
@@ -210,6 +213,31 @@ test('food from the pantry is added by weight', async () => {
   await caloriesLeft('1850')
   await click('dinner 150 kcal')
   expect(screen.getByText('250 g')).toBeTruthy()
+})
+
+test('food is added in pieces', async () => {
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+  await caloriesLeft('2000')
+  await click('Add food')
+  await screen.findByRole('option', { name: 'Skyr' })
+
+  // The pantry knows what one of these weighs.
+  fill('Product', '7')
+  fill('Amount', '1.5')
+  expect(screen.getByText('450 kcal')).toBeTruthy()
+  expect(screen.queryByLabelText(/One weighs/)).toBeNull()
+
+  // For everything else it has to be typed in.
+  fill('Product', '8')
+  fireEvent.click(screen.getByLabelText('piece'))
+  fill('Amount', '3')
+  fill('One weighs', '2')
+  expect(screen.getByText('36 kcal')).toBeTruthy()
+  await click('Add')
+
+  await click('dinner 36 kcal')
+  expect(screen.getByText('3 pieces (6 g)')).toBeTruthy()
 })
 
 test('calories alone are enough, also past the goal', async () => {
@@ -407,6 +435,7 @@ test('with US units weights are ounces, pounds and feet, and are saved in metric
   await click('Add food')
   await screen.findByRole('option', { name: 'Skyr' })
   fill('Product', '7')
+  fireEvent.click(screen.getByLabelText('oz'))
   expect(field('Amount').value).toBe('17.6')
   fill('Amount', '5')
   await click('Add')

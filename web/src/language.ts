@@ -33,9 +33,9 @@ export const packUnit = (unit: string, t: Texts) => t.packUnits[unit.toLowerCase
 /** Translates the packs in an amount from the solver, like "1 1/2 tins (190 g)".
     It adds an s to every unit when there is more than one. */
 export function packsText(amount: string, t: Texts): string {
-  return amount.replace(/^([\d/ ]+) (.+)(?= \()/, (all, count: string, unit: string) => {
-    const several = !/^(1|\d\/\d)$/.test(count)
+  return amount.replace(/^([\d/. ]+) (.+)(?= \()/, (_, count: string, unit: string) => {
+    const several = !/^(1|\d\/\d|0\.\d+)$/.test(count)
     const names = t.packUnits[(several ? unit.slice(0, -1) : unit).toLowerCase()]
-    return names ? `${count} ${names[several ? 1 : 0]}` : all
+    return `${numberText(count, t)} ${names ? names[several ? 1 : 0] : unit}`
   })
 }

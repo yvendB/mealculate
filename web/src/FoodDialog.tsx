@@ -14,14 +14,17 @@ import {
   type Product,
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
-import { gramsAsFood } from './budget.ts'
-import { apiText, useTexts } from './language.ts'
+import { gramsAsFood, type Piece, piecesAsFood } from './budget.ts'
+import { apiText, packUnit, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
 import type { Texts } from './texts/en.ts'
 import { foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
 
 const SOURCES = ['pantry', 'barcode', 'calories'] as const
 type Source = (typeof SOURCES)[number]
+
+/** The most grams of one food. */
+const MAX_GRAMS = 2000
 
 /** A food with known values, from the pantry or from Open Food Facts. */
 interface KnownFood {
@@ -69,9 +72,19 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [food, setFood] = useState<KnownFood | null>(null)
   /** What is known about a food whose other values have to be typed in. */
   const [gaps, setGaps] = useState<typeof NOTHING_KNOWN | null>(null)
-  // As typed in, so in ounces with US units.
+  /** The amount as typed in: a weight (in ounces with US units), or a number of pieces. */
   const [typed, setTyped] = useState('')
-  const grams = toGrams(Number(typed), units)
+  const [measure, setMeasure] = useState<'weight' | 'pieces'>('weight')
+  /** Set for products that are counted in the pantry, like eggs. */
+  const [counted, setCounted] = useState<Piece | null>(null)
+  /** What one piece of anything else weighs, as typed in. */
+  const [pieceWeight, setPieceWeight] = useState('')
+  const piece = counted ?? { unit: 'piece', grams: toGrams(Number(pieceWeight), units) }
+
+  /** Only for a food of which nothing but the calories is known. */
+  const [name, setName] = useState('')
+  const [kcal, setKcal] = useState('')
+
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -83,7 +96,12 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   function choose(next: KnownFood | null, packGrams: number | null) {
     setFood(next)
     setGaps(null)
+    setMeasure('weight')
     setTyped(packGrams ? String(fromGrams(packGrams, units)) : '')
+    setCounted(null)
+    setPieceWeight(packGrams ? String(fromGrams(packGrams, units)) : '')
+    setName('')
+    setKcal('')
     setMessage('')
   }
 
@@ -91,8 +109,25 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     const product = products.find((one) => String(one.id) === id)
     if (!product) return choose(null, null)
     const { name, portions } = product
-    choose({ name, per100g: product }, portions.kind === 'pack' ? portions.pack_g : null)
+    choose({ name, per100g: product }, null)
+    if (portions.kind === 'pack') {
+      setCounted({ unit: portions.unit, grams: portions.pack_g })
+      setMeasure('pieces')
+      setTyped('1')
+    }
   }
+
+  function changeMeasure(next: typeof measure) {
+    setMeasure(next)
+    if (next === 'pieces') return setTyped('1')
+    const grams = Math.round(Number(typed) * piece.grams * 10) / 10
+    setTyped(grams ? String(fromGrams(grams, units)) : '')
+  }
+
+  const measured = ({ name, per100g }: KnownFood) =>
+    measure === 'pieces'
+      ? piecesAsFood(name, per100g, Number(typed), piece)
+      : gramsAsFood(name, per100g, toGrams(Number(typed), units))
 
   /** Runs one API call at a time and shows its error, if there is one. */
   async function run(action: () => Promise<void>) {
@@ -134,26 +169,27 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
       amount.current!.focus()
     })
 
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    let eaten: Food
+  /** The food in the form. Without one, a message says what is missing. */
+  function readForm(form: HTMLFormElement): Food | null {
     if (source === 'calories') {
-      const data = new FormData(event.currentTarget)
-      eaten = {
-        name: String(data.get('name')).trim() || t.somethingElse,
+      return {
+        name: name.trim() || t.somethingElse,
         amount: '',
-        kcal: Number(data.get('kcal')),
+        kcal: Number(kcal),
         carbs_g: null,
         protein_g: null,
         fat_g: null,
       }
-    } else if (food || gaps) {
-      const { name, per100g } = food ?? readFood(event.currentTarget, t)
-      eaten = gramsAsFood(name, per100g, grams)
-    } else {
-      setMessage(source === 'pantry' ? t.chooseProduct : t.scanFirst)
-      return
     }
+    if (food || gaps) return measured(food ?? readFood(form, t))
+    setMessage(source === 'pantry' ? t.chooseProduct : t.scanFirst)
+    return null
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const eaten = readForm(event.currentTarget)
+    if (!eaten) return
     run(async () => {
       onSaved(await addToToday(meal, [eaten]))
     })
@@ -249,48 +285,103 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
             <label className="input">
               {t.nameOptional}
               <span>
-                <input name="name" maxLength={100} autoComplete="off" />
+                <input
+                  maxLength={100}
+                  autoComplete="off"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
               </span>
             </label>
             <label className="input">
               {t.caloriesEaten}
               <span>
-                <input type="number" inputMode="numeric" name="kcal" required min={1} max={5000} />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  required
+                  min={1}
+                  max={5000}
+                  value={kcal}
+                  onChange={(event) => setKcal(event.target.value)}
+                />
                 kcal
               </span>
             </label>
           </div>
         ) : (
-          <label className="input">
-            {t.amount}
-            <span>
-              <input
-                ref={amount}
-                type="number"
-                inputMode="decimal"
-                step="any"
-                required
-                min={fromGrams(1, units)}
-                max={fromGrams(2000, units)}
-                value={typed}
-                onChange={(event) => setTyped(event.target.value)}
-              />
-              {foodUnit(units)}
-            </span>
-          </label>
+          <>
+            <div className="measured">
+              <label className="input">
+                {t.amount}
+                <span>
+                  <input
+                    ref={amount}
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    required
+                    min={measure === 'pieces' ? 0.1 : fromGrams(1, units)}
+                    max={
+                      measure === 'weight'
+                        ? fromGrams(MAX_GRAMS, units)
+                        : // At least one, however heavy it is.
+                          Math.max(1, Math.floor(MAX_GRAMS / (piece.grams || 1)))
+                    }
+                    value={typed}
+                    onChange={(event) => setTyped(event.target.value)}
+                  />
+                </span>
+              </label>
+              <fieldset className="two">
+                <legend>{t.measured}</legend>
+                {(['weight', 'pieces'] as const).map((option) => (
+                  <label key={option}>
+                    <input
+                      type="radio"
+                      name="measure"
+                      checked={measure === option}
+                      onChange={() => changeMeasure(option)}
+                    />
+                    <span>{option === 'weight' ? foodUnit(units) : packUnit(piece.unit, t)}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+            {measure === 'pieces' && !counted && (
+              <label className="input">
+                {t.oneWeighs}
+                <span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    required
+                    min={fromGrams(1, units)}
+                    max={fromGrams(MAX_GRAMS, units)}
+                    value={pieceWeight}
+                    onChange={(event) => setPieceWeight(event.target.value)}
+                  />
+                  {foodUnit(units)}
+                </span>
+              </label>
+            )}
+          </>
         )}
 
         <div className="actions">
           <p role="status">
             {apiText(message, t) ||
-              (food &&
-                grams > 0 &&
-                `${Math.round(gramsAsFood(food.name, food.per100g, grams).kcal)} kcal`)}
+              (food && measured(food).kcal > 0 && `${Math.round(measured(food).kcal)} kcal`)}
           </p>
           <button type="button" className="button" onClick={() => dialog.current!.close()}>
             {t.cancel}
           </button>
-          <button type="submit" className="button strong" disabled={busy}>
+          <button
+            type="submit"
+            className="button strong"
+            disabled={busy}
+          >
             {t.add}
           </button>
         </div>

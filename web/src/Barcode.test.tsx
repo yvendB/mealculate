@@ -18,7 +18,7 @@ const QUARK = {
   carbs_g: 4,
   protein_g: 12,
   fat_g: 0.2,
-  portions: { kind: 'pack', pack_g: 250 },
+  portions: { kind: 'pack', pack_g: 250, unit: 'pack' },
 }
 
 const readBarcode = vi.hoisted(() => vi.fn())
@@ -163,7 +163,8 @@ test('a food from the pantry is recognised, with the values saved there', async 
   fireEvent.click(field('Barcode'))
   click('Scan barcode')
 
-  await waitFor(() => expect(field(/^Amount/).value).toBe('250'))
+  // One pack of 250 g.
+  await waitFor(() => expect(field(/^Amount/).value).toBe('1'))
   expect(screen.getByText('My quark')).toBeTruthy()
   expect(api.mock.calls.map(([path]) => path)).toEqual(['/api/products'])
 })
