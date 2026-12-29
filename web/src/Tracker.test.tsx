@@ -415,8 +415,9 @@ test('what was eaten is shown next to the goal of the day', async () => {
   startServer({ goal: GOAL, entries: [LUNCH] })
   render(<App />)
 
-  expect(await screen.findByText('800 / 2000 kcal')).toBeTruthy()
-  expect(screen.getByText('40 / 150 g')).toBeTruthy()
+  expect(await screen.findByText('40 / 150 g')).toBeTruthy()
+  // The ring is about the next meal until the goal is reached.
+  expect(screen.queryByText('800 / 2000 kcal')).toBeNull()
 })
 
 test('a goal changed in the settings counts right away', async () => {

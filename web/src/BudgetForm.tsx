@@ -33,7 +33,6 @@ export function BudgetForm(props: Props) {
   const goal = day?.goal ?? null
   const left = kcalLeft(day) ?? 0
   const eaten = total(day?.entries ?? [])
-  const ofGoal = goal ? `${Math.round(eaten.kcal)} / ${Math.round(goal.kcal)} kcal` : ''
   // Turning the ring still works then, to plan another meal anyway.
   const state = changed ? null : goalState(day)
 
@@ -56,7 +55,6 @@ export function BudgetForm(props: Props) {
           className={state ?? ''}
           label={goal ? t.forMeal(fields.meal) : t.caloriesLeft}
           unit={goal ? t.ofKcalLeft(Math.max(left, 0)) : 'kcal'}
-          progress={ofGoal}
           full={goal?.kcal ?? FULL_TURN_KCAL}
           left={Math.max(left, 0)}
           value={fields.kcal}
@@ -75,7 +73,9 @@ export function BudgetForm(props: Props) {
                     <span>{t.goalReached}</span>
                   </>
                 )}
-                <span className="of-goal">{ofGoal}</span>
+                <span className="of-goal">
+                  {Math.round(eaten.kcal)} / {Math.round(goal!.kcal)} kcal
+                </span>
               </div>
             )
           }

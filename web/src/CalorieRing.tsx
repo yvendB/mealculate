@@ -17,8 +17,6 @@ interface Props {
   label: string
   /** Below the number. */
   unit: string
-  /** What was eaten of the day's goal, below the unit. */
-  progress?: string
   /** One full turn of the ring in kcal. More than this can still be typed in. */
   full: number
   value: string
@@ -30,8 +28,7 @@ interface Props {
   onChange: (value: string) => void
 }
 
-export function CalorieRing(props: Props) {
-  const { label, unit, progress, full, value, left = 0, result, className = '', onChange } = props
+export function CalorieRing({ label, unit, full, value, left = 0, result, className = '', onChange }: Props) {
   const [dragging, setDragging] = useState(false)
   const kcal = Math.min(Math.max(Number(value), 0), full)
 
@@ -81,7 +78,6 @@ export function CalorieRing(props: Props) {
             onChange={(event) => onChange(event.target.value)}
           />
           <span>{unit}</span>
-          {progress && <span className="of-goal">{progress}</span>}
         </label>
       )}
     </div>
