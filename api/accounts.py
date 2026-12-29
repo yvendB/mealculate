@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import secrets
 from datetime import datetime
 from typing import Annotated
 
@@ -11,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 import database
+import login_limit
 import products
 import sessions
 from database import Database, Row
@@ -21,6 +24,10 @@ router = APIRouter(prefix="/api")
 # Argon2 is slow on purpose, so stolen hashes are expensive to try passwords on.
 hasher = PasswordHasher()
 UNKNOWN_ACCOUNT = hasher.hash("nobody has this password")
+
+# On a server that everyone can reach, only people with this code can create an
+# account. Without it, as at home, everyone can.
+INVITE_CODE = os.environ.get("INVITE_CODE", "")
 
 Email = Annotated[
     str,
@@ -38,10 +45,15 @@ class Credentials(BaseModel):
 class NewAccount(BaseModel):
     email: Email
     password: str = Field(min_length=10, max_length=200)
+    invite_code: str = Field(default="", max_length=200)
 
 
 class Password(BaseModel):
     password: str = Field(max_length=200)
+
+
+class SignUpRules(BaseModel):
+    invite_needed: bool
 
 
 class AccountOut(BaseModel):
@@ -54,19 +66,32 @@ class Export(BaseModel):
     products: list[products.ProductOut]
 
 
-def check_password(account: Row | None, password: str) -> None:
+def check_password(email: str, account: Row | None, password: str) -> None:
     """Takes equally long without an account, so the time does not tell which
     emails are registered."""
+    login_limit.start_try(email)
     try:
         hasher.verify(account["password_hash"] if account else UNKNOWN_ACCOUNT, password)
     except VerifyMismatchError:
         account = None
     if account is None:
         raise HTTPException(403, "Email or password is wrong.")
+    login_limit.succeeded(email)
+
+
+@router.get("/sign-up-rules")
+def sign_up_rules() -> SignUpRules:
+    """Tells the page whether to ask for an invite code."""
+    return SignUpRules(invite_needed=bool(INVITE_CODE))
 
 
 @router.post("/account", status_code=201)
 def create_account(new: NewAccount, response: Response, db: Database) -> AccountOut:
+    # compare_digest takes equally long however much of the code is right.
+    if INVITE_CODE and not secrets.compare_digest(
+        new.invite_code.strip().encode(), INVITE_CODE.encode()
+    ):
+        raise HTTPException(403, "This invite code is not valid.")
     account_id = database.insert_account(db, new.email, hasher.hash(new.password))
     if account_id is None:
         raise HTTPException(409, "There already is an account with this email.")
@@ -96,7 +121,7 @@ def export(account: CurrentAccount, response: Response, db: Database) -> Export:
 def delete_account(
     confirm: Password, account: CurrentAccount, response: Response, db: Database
 ) -> None:
-    check_password(account, confirm.password)
+    check_password(account["email"], account, confirm.password)
     database.delete_account(db, account["id"])
     response.delete_cookie(sessions.COOKIE)
 
@@ -104,7 +129,7 @@ def delete_account(
 @router.post("/session", status_code=201)
 def sign_in(credentials: Credentials, response: Response, db: Database) -> AccountOut:
     account = database.account_by_email(db, credentials.email)
-    check_password(account, credentials.password)
+    check_password(credentials.email, account, credentials.password)
     sessions.start(db, response, account["id"])
     return AccountOut(email=account["email"])
 

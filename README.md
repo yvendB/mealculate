@@ -48,9 +48,13 @@ pantry, `docker compose down --volumes` deletes it. To use another PostgreSQL,
 set `DATABASE_URL`.
 
 Passwords are stored as Argon2 hashes, sessions as a random token in a cookie
-that scripts cannot read. On a server with HTTPS set `COOKIE_SECURE=1`. To change
-the tables, add a new file to `api/migrations/`; the API runs it once at the next
-start.
+that scripts cannot read. After 10 wrong passwords an email has to wait 15 minutes.
+To change the tables, add a new file to `api/migrations/`; the API runs it once at
+the next start.
+
+A server that everyone can reach needs two settings: `COOKIE_SECURE=1` sends the
+cookie only over HTTPS, and with `INVITE_CODE=...` only people who know the code can
+create an account.
 
 To run the whole app the way a server does, in one Docker image and without
 Python or Node: `docker compose --profile app up --build`, then open
