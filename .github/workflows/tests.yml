@@ -40,3 +40,19 @@ jobs:
       - run: npm test
       - name: Type check and build
         run: npm run build
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and start the whole app
+        run: docker compose --profile app up --build --detach --wait
+      - name: Page and API answer
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 \
+            http://localhost:8080/ | grep '<div id="root">'
+          curl --fail --silent --show-error --json '{"kcal": 950}' \
+            http://localhost:8080/api/suggestions | grep '"product_id"'
+      - name: Logs
+        if: failure()
+        run: docker compose --profile app logs

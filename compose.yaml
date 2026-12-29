@@ -1,5 +1,17 @@
-# The database for local development: docker compose up --detach --wait
+# Only the database, for development: docker compose up --detach --wait
+# The whole app as it runs on a server: docker compose --profile app up --build
 services:
+  app:
+    profiles: [app]
+    build: .
+    environment:
+      DATABASE_URL: postgresql://whatfits:whatfits@database:5432/whatfits
+    ports:
+      - '8080:8000'
+    depends_on:
+      database:
+        condition: service_healthy
+
   database:
     image: postgres:18
     environment:

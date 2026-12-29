@@ -47,9 +47,13 @@ still use the file. `docker compose down` stops the database and keeps the
 pantry, `docker compose down --volumes` deletes it. To use another PostgreSQL,
 set `DATABASE_URL`.
 
+To run the whole app the way a server does, in one Docker image and without
+Python or Node: `docker compose --profile app up --build`, then open
+<http://localhost:8080>.
+
 Tests: `python -m pytest` in `solver/` and in `api/`, `npm test` in `web/`.
 The API tests need the database running. They never change your pantry.
-GitHub Actions runs all three on every push.
+GitHub Actions runs all three on every push, and builds and starts the image.
 
 ---
 

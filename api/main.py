@@ -14,6 +14,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from psycopg import Connection
 from pydantic import BaseModel, Field
 
@@ -22,7 +23,9 @@ import products
 from database import Database, Row
 from whatfits import Budget, Meal, Suggestion, load_pantry, solve
 
-EXAMPLE_PANTRY = Path(__file__).resolve().parent.parent / "solver" / "data" / "pantry.json"
+ROOT = Path(__file__).resolve().parent.parent
+EXAMPLE_PANTRY = ROOT / "solver" / "data" / "pantry.json"
+WEB_PAGE = ROOT / "web" / "dist"
 
 
 def prepare(db: Connection[Row]) -> None:
@@ -113,3 +116,10 @@ def suggest(request: SuggestionRequest, db: Database) -> SuggestionResponse:
     )
     result = solve(pantry, budget, request.meal)
     return SuggestionResponse(suggestions=[to_out(s) for s in result.suggestions])
+
+
+# In the Docker image the page is already built and served from here. During
+# development Vite serves it. This has to come last, because it answers every
+# path that no endpoint above has taken.
+if WEB_PAGE.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_PAGE, html=True))
