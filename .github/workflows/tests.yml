@@ -42,7 +42,11 @@ jobs:
         run: npm run build
 
   image:
-    runs-on: ubuntu-latest
+    # The server on AWS has an ARM processor, so the image has to be built on one.
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - name: Build and start the whole app
@@ -59,3 +63,10 @@ jobs:
       - name: Logs
         if: failure()
         run: docker compose --profile app logs
+      # The server looks for a new image every few minutes and starts it.
+      - name: Publish the image
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo '${{ github.token }}' | docker login ghcr.io --username '${{ github.actor }}' --password-stdin
+          docker tag whatfits-app ghcr.io/yvendb/whatfits:latest
+          docker push ghcr.io/yvendb/whatfits:latest

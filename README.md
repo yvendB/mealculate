@@ -54,7 +54,7 @@ the next start.
 
 A server that everyone can reach needs two settings: `COOKIE_SECURE=1` sends the
 cookie only over HTTPS, and with `INVITE_CODE=...` only people who know the code can
-create an account.
+create an account. [`deploy/`](deploy/README.md) sets up such a server on AWS.
 
 To run the whole app the way a server does, in one Docker image and without
 Python or Node: `docker compose --profile app up --build`, then open

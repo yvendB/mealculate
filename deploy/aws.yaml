@@ -1,0 +1,134 @@
+# Everything the app needs on AWS, as one CloudFormation stack: one small server
+# with a fixed address and a daily backup. Deleting the stack deletes it all again,
+# except for the backups.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: WhatFits on one server
+
+Parameters:
+  Domain:
+    Type: String
+    Description: For example whatfits.duckdns.org
+    AllowedPattern: '[a-z0-9.-]+\.[a-z]+'
+  InviteCode:
+    Type: String
+    Description: Only people who know it can create an account. Letters, digits and - only, at least 10.
+    AllowedPattern: '[A-Za-z0-9-]{10,}'
+
+Resources:
+  # The firewall: only web traffic comes in. There is no SSH port to attack,
+  # because the console can open a terminal through the role below.
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Web traffic from everywhere
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+
+  # What the server itself may do on AWS: only offer that terminal.
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref ServerRole]
+
+  Server:
+    Type: AWS::EC2::Instance
+    # The pantries are on this server. If a later change of this file needs a new
+    # server, AWS keeps the old one instead of deleting it.
+    UpdateReplacePolicy: Retain
+    DeletionPolicy: Delete
+    Properties:
+      InstanceType: t4g.micro
+      ImageId: '{{resolve:ssm:/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id}}'
+      IamInstanceProfile: !Ref ServerProfile
+      SecurityGroupIds: [!GetAtt Firewall.GroupId]
+      # The default would cost extra when the server is busy for long.
+      CreditSpecification: { CPUCredits: standard }
+      MetadataOptions: { HttpTokens: required }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeType: gp3, VolumeSize: 20, Encrypted: true }
+      Tags:
+        - { Key: Name, Value: whatfits }
+        - { Key: Backup, Value: whatfits-daily }
+      # Runs once, at the first start.
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          # 1 GB of memory is enough most of the time. Swap is for the rest.
+          fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile
+          swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+          # Again and again, because the fixed address arrives during this and
+          # interrupts the connection.
+          until apt-get update && apt-get install -y docker.io docker-compose-v2; do sleep 5; done
+
+          mkdir /opt/whatfits && cd /opt/whatfits
+          touch .env && chmod 600 .env
+          cat > .env <<END
+          DOMAIN=${Domain}
+          INVITE_CODE=${InviteCode}
+          POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          END
+
+          # Gets the newest version. Does nothing if it is already running.
+          cat > update.sh <<'END'
+          #!/bin/bash
+          set -e
+          cd /opt/whatfits
+          curl -fsS https://raw.githubusercontent.com/yvendB/whatfits/main/deploy/compose.yaml -o new.yaml
+          mv new.yaml compose.yaml
+          docker compose pull --quiet
+          docker compose up --detach
+          docker image prune --force
+          END
+          chmod +x update.sh
+          echo '*/5 * * * * root flock -n /run/whatfits /opt/whatfits/update.sh > /var/log/whatfits.log 2>&1' > /etc/cron.d/whatfits
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties:
+      InstanceId: !Ref Server
+
+  # A copy of the disk every night, kept for 7 days.
+  BackupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Service: dlm.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole
+  Backup:
+    Type: AWS::DLM::LifecyclePolicy
+    Properties:
+      Description: WhatFits daily backup
+      State: ENABLED
+      ExecutionRoleArn: !GetAtt BackupRole.Arn
+      PolicyDetails:
+        ResourceTypes: [INSTANCE]
+        TargetTags:
+          - { Key: Backup, Value: whatfits-daily }
+        Schedules:
+          - Name: daily
+            CreateRule: { Interval: 24, IntervalUnit: HOURS, Times: ['02:00'] }
+            RetainRule: { Count: 7 }
+
+Outputs:
+  IpAddress:
+    Description: The domain has to point here
+    Value: !Ref Address
+  Page:
+    Value: !Sub https://${Domain}
