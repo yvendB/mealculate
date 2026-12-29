@@ -381,7 +381,7 @@ test('calories alone are enough, also past the goal', async () => {
   await click('Add')
 
   const over = await screen.findByText('kcal over')
-  expect(over.parentElement!.textContent).toBe('100kcal over')
+  expect(over.parentElement!.textContent).toBe('100kcal over2100 / 2000 kcal')
   await click('lunch 2100 kcal')
   // There are more macros than the 40 g that are known.
   expect(screen.getByText('40+ g')).toBeTruthy()
@@ -542,6 +542,20 @@ test('close to the goal counts as reached', async () => {
 
   expect(await screen.findByText('Goal reached')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Choose this meal' })).toBeNull()
+  // Not what is left, which would be 0, but what was eaten of the goal.
+  expect(screen.getByText('1960 / 2000 kcal')).toBeTruthy()
+  expect(screen.getByText('40 / 150 g')).toBeTruthy()
+  // Without a goal for carbs.
+  expect(screen.getByText('90 g')).toBeTruthy()
+})
+
+test('what was eaten is shown next to the goal of the day', async () => {
+  startServer({ goal: GOAL, entries: [LUNCH] })
+  render(<App />)
+
+  expect(await screen.findByText('40 / 150 g')).toBeTruthy()
+  // The ring is about the next meal until the goal is reached.
+  expect(screen.queryByText('800 / 2000 kcal')).toBeNull()
 })
 
 test('a goal changed in the settings counts right away', async () => {
