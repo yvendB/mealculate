@@ -22,7 +22,7 @@
 
   /* The card of the best match: like the others, but with a frame. */
   --best: var(--card);
-  --best-frame: var(--accent);
+  --best-frame: var(--ink);
   --best-ink: var(--ink);
   --best-track: var(--track);
   --best-1: var(--bar-1);
