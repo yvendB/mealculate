@@ -28,6 +28,8 @@ interface Row {
   amount: string
   kcal: number
   note?: string | null
+  /** Shows the amount in its place, with buttons to change it. */
+  control?: ReactNode
   /** At the end of the row. */
   action?: ReactNode
 }
@@ -79,7 +81,9 @@ export function MealContent({ total, items, budget, incomplete }: Props) {
         {items.map((item) => (
           <li key={item.id}>
             <span className="name">{item.name}</span>
-            <span className="amount">{amountText(item.amount, units, t)}</span>
+            {item.control ?? (
+              <span className="amount">{amountText(item.amount, units, t)}</span>
+            )}
             {item.action}
             {item.note && <span className="note">{item.note}</span>}
           </li>
