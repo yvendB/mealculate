@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import type { Entry, Meal } from './api.ts'
 import { total } from './budget.ts'
 import { Icon } from './Icon.tsx'
@@ -9,12 +9,14 @@ interface Props {
   entries: Entry[]
   error: string
   busy: boolean
+  /** In here, because nothing outside of an open dialog can be tapped. */
+  toast: ReactNode
   onRemove: (entry: Entry) => void
   onClose: () => void
 }
 
 /** An eaten meal, looking like the suggestion it may have been. */
-export function MealDialog({ meal, entries, error, busy, onRemove, onClose }: Props) {
+export function MealDialog({ meal, entries, error, busy, toast, onRemove, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => dialog.current!.showModal(), [])
 
@@ -53,6 +55,7 @@ export function MealDialog({ meal, entries, error, busy, onRemove, onClose }: Pr
           Close
         </button>
       </div>
+      {toast}
     </dialog>
   )
 }

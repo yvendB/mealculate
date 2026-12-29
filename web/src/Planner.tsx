@@ -1,12 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { addToToday, deleteEntry, deleteMeal, type Meal, type Suggestion } from './api.ts'
+import {
+  addToToday,
+  deleteEntry,
+  deleteMeal,
+  type Entry,
+  type Food,
+  type Meal,
+  type Suggestion,
+} from './api.ts'
 import { EMPTY, type Fields, nextMeal, recommended, toBudget } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
 import { GoalDialog } from './GoalDialog.tsx'
 import { MealDialog } from './MealDialog.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
+import { Toast } from './Toast.tsx'
 import { Today } from './Today.tsx'
+import { flyIntoRing, showRing } from './tracked.ts'
 import { useSlide } from './useSlide.ts'
 import { useSuggestions } from './useSuggestions.ts'
 import { useToday } from './useToday.ts'
@@ -16,10 +26,27 @@ interface Props {
   onEdit: (edits: Partial<Fields>) => void
 }
 
+/** What has just happened. */
+interface Done {
+  /** Different every time. */
+  id: number
+  text: string
+  /** Set if something was added to this meal. */
+  added?: Meal
+  undo: () => Promise<unknown>
+}
+
 /** The start page: see what is left of the day, get meals that fit, track them. */
 export function Planner({ edits, onEdit }: Props) {
   const { day, error, busy, load, change } = useToday()
   const [dialog, setDialog] = useState<'goal' | 'food' | Meal | null>(null)
+
+  const [done, setDone] = useState<Done | null>(null)
+  useEffect(() => {
+    if (!done) return
+    const timer = setTimeout(() => setDone(null), 6000)
+    return () => clearTimeout(timer)
+  }, [done])
 
   // The form shows what is recommended for the meal, unless the user typed
   // something else.
@@ -73,12 +100,45 @@ export function Planner({ edits, onEdit }: Props) {
     message = `Nothing in your pantry fits ${answer.budget.kcal} kcal for ${answer.budget.meal}. Try another amount or another meal.`
   }
 
-  /** After something was saved in a dialog. The form goes on to the next meal. */
-  function saved() {
-    setDialog(null)
-    onEdit({})
-    load()
+  /** "lunch" and "removed" become "Lunch removed". */
+  function report(what: string, verb: string, undo: Done['undo'], added?: Meal) {
+    const text = `${what[0].toUpperCase()}${what.slice(1)} ${verb}`
+    setDone({ id: Date.now(), text, undo, added })
   }
+
+  /** After food was added. The form goes on to the next meal. */
+  function tracked(entries: Entry[]) {
+    const { meal } = entries[0]
+    onEdit({})
+    report(meal, 'added', () => Promise.all(entries.map(({ id }) => deleteEntry(id))), meal)
+    showRing()
+  }
+
+  async function choose(meal: Meal, foods: Food[]) {
+    const card = list.current!.querySelector<HTMLElement>('.selected')!
+    let added: Entry[] = []
+    const worked = await change(async () => {
+      added = await addToToday(meal, foods)
+      flyIntoRing(card)
+    })
+    if (worked) tracked(added)
+  }
+
+  async function remove(what: string, entries: Entry[], action: () => Promise<void>) {
+    const worked = await change(action)
+    if (worked) report(what, 'removed', () => addToToday(entries[0].meal, entries))
+    return worked
+  }
+
+  const toast = done && (
+    <Toast
+      key={done.id}
+      text={done.text}
+      onUndo={async () => {
+        if (await change(done.undo)) setDone(null)
+      }}
+    />
+  )
 
   return (
     <>
@@ -113,12 +173,7 @@ export function Planner({ edits, onEdit }: Props) {
               onSelect={() => setSelected(suggestion)}
               busy={busy}
               onChoose={
-                goal
-                  ? async () => {
-                      const { meal } = answer.budget
-                      if (await change(() => addToToday(meal, suggestion.items))) onEdit({})
-                    }
-                  : undefined
+                goal ? () => choose(answer.budget.meal, suggestion.items) : undefined
               }
             />
           ))}
@@ -128,16 +183,36 @@ export function Planner({ edits, onEdit }: Props) {
         <Today
           day={day}
           busy={busy}
+          fresh={done?.added}
           onOpen={setDialog}
-          onRemove={([{ day, meal }]) => change(() => deleteMeal(day, meal))}
+          onRemove={(entries) => {
+            const [{ day, meal }] = entries
+            remove(meal, entries, () => deleteMeal(day, meal))
+          }}
         />
       )}
 
       {dialog === 'goal' && (
-        <GoalDialog goal={goal} onClose={() => setDialog(null)} onSaved={saved} />
+        <GoalDialog
+          goal={goal}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null)
+            onEdit({})
+            load()
+          }}
+        />
       )}
       {dialog === 'food' && (
-        <FoodDialog meal={fields.meal} onClose={() => setDialog(null)} onSaved={saved} />
+        <FoodDialog
+          meal={fields.meal}
+          onClose={() => setDialog(null)}
+          onSaved={async (added) => {
+            setDialog(null)
+            await load()
+            tracked(added)
+          }}
+        />
       )}
       {openMeal && eaten.length > 0 && (
         <MealDialog
@@ -145,13 +220,15 @@ export function Planner({ edits, onEdit }: Props) {
           entries={eaten}
           error={error}
           busy={busy}
+          toast={toast}
           onRemove={async (entry) => {
-            const removed = await change(() => deleteEntry(entry.id))
+            const removed = await remove(entry.name, [entry], () => deleteEntry(entry.id))
             if (removed && eaten.length === 1) setDialog(null)
           }}
           onClose={() => setDialog(null)}
         />
       )}
+      {!(openMeal && eaten.length > 0) && toast}
     </>
   )
 }

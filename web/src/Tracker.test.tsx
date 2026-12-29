@@ -324,6 +324,29 @@ test('in the morning the calories are spread over the whole day', async () => {
   expect(field('For dinner').value).toBe('600')
 })
 
+test('what was just added or removed can be undone', async () => {
+  startServer({ goal: GOAL, entries: [LUNCH] })
+  render(<App />)
+
+  await click('Choose this meal')
+  await screen.findByText('Dinner added')
+  await caloriesLeft('675')
+  // On to the next meal.
+  expect(field('For snack')).toBeTruthy()
+  await click('Undo')
+  await caloriesLeft('1200')
+  expect(screen.queryByText('Dinner added')).toBeNull()
+
+  // The message has to be inside the dialog as long as that is open.
+  await click('lunch 800 kcal')
+  await click('Remove Pasta')
+  await screen.findByText('Pasta removed')
+  await caloriesLeft('2000')
+  await click('Undo')
+  await caloriesLeft('1200')
+  expect(screen.getByRole('button', { name: 'lunch 800 kcal' })).toBeTruthy()
+})
+
 test('close to the goal counts as reached', async () => {
   startServer({ goal: GOAL, entries: [{ ...LUNCH, kcal: 1960 }] })
   render(<App />)

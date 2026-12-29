@@ -6,13 +6,15 @@ import { Icon } from './Icon.tsx'
 interface Props {
   day: Day
   busy: boolean
+  /** Something was just added to this meal. */
+  fresh?: Meal
   onOpen: (meal: Meal) => void
   /** Gets the entries of one meal. */
   onRemove: (entries: Entry[]) => void
 }
 
 /** The meals of today. Tapping one shows what it consisted of. */
-export function Today({ day, busy, onOpen, onRemove }: Props) {
+export function Today({ day, busy, fresh, onOpen, onRemove }: Props) {
   // Removing a meal takes a second tap on the same button, within 4 seconds.
   const [confirming, setConfirming] = useState<Meal | null>(null)
   useEffect(() => {
@@ -34,7 +36,7 @@ export function Today({ day, busy, onOpen, onRemove }: Props) {
       {meals.length === 0 && <p>Nothing yet.</p>}
       <ul className="products">
         {meals.map(({ meal, entries }) => (
-          <li key={meal}>
+          <li key={meal} className={meal === fresh ? 'fresh' : ''}>
             <button type="button" className="product" onClick={() => onOpen(meal)}>
               <span className="name">{meal}</span>{' '}
               <span>{Math.round(total(entries).kcal)} kcal</span>

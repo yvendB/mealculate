@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import {
   addToToday,
+  type Entry,
   fetchProducts,
   type Food,
   lookUpBarcode,
@@ -24,7 +25,7 @@ interface Props {
   /** Selected at the start. */
   meal: Meal
   onClose: () => void
-  onSaved: () => void
+  onSaved: (added: Entry[]) => void
 }
 
 /** Adds something that was eaten but not suggested. */
@@ -98,8 +99,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
       return
     }
     run(async () => {
-      await addToToday(meal, [eaten])
-      onSaved()
+      onSaved(await addToToday(meal, [eaten]))
     })
   }
 

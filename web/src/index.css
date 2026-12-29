@@ -781,6 +781,82 @@ dd {
   text-transform: capitalize;
 }
 
+/* The meal something was just added to. */
+.today .fresh {
+  animation: fresh 1.2s ease-out;
+}
+
+@keyframes fresh {
+  from {
+    background: var(--accent);
+    scale: 0.97;
+  }
+}
+
+/* The copy of a card on its way into the ring. */
+.card.flying {
+  position: fixed;
+  z-index: 1;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.toast {
+  position: fixed;
+  z-index: 2;
+  inset: auto 16px max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 0 auto;
+  padding: 4px 4px 4px 16px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--ground);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 45%);
+  font-weight: 500;
+  animation: toast var(--move);
+}
+
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.toast svg {
+  flex: none;
+}
+
+/* The tick draws itself. */
+.toast path {
+  stroke-dasharray: 24;
+  animation: tick calc(var(--move) * 1.5) var(--move) backwards;
+}
+
+@keyframes tick {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+
+.undo {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: 700 16px/20px var(--body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .meal {
   padding: 16px 16px 0;
 }
@@ -1190,5 +1266,9 @@ fieldset.two label {
 @media (prefers-reduced-motion: reduce) {
   :root {
     --move: 0s;
+  }
+
+  .today .fresh {
+    animation: none;
   }
 }
