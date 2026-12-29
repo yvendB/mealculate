@@ -205,7 +205,7 @@ These settings are the weights of the score function, translated into plain lang
 | Phase | Content | Goal |
 |---|---|---|
 | **0** | [Solver prototype](solver/) — plain script, real pantry data | **Done.** The portion grid costs almost nothing in accuracy |
-| **1** | Web app, manual entry, own pantry, solver. **Works:** suggestions, pantry and accounts, on the local network only | Usable daily by myself |
+| **1** | Web app, manual entry, own pantry, solver. **Works:** suggestions, pantry and accounts, online at <https://whatfits.duckdns.org> | Usable daily by myself |
 | **2** | Product database + barcode scan + search, Health integration | Usable by strangers |
 | **3** | Accounts, community dishes, points | Network effect |
 | **4** | Ads + Pro subscription | Monetisation |
@@ -232,7 +232,7 @@ should tune against real use. Details and caveats in [solver/README.md](solver/R
 **On tracker integration:** a direct Yazio integration is unrealistic — there is no public API, and it would require a partnership. The practical route is the platform's own health store: **Apple Health (HealthKit)**, and **Health Connect** on Android. Trackers write their nutrition data there; WhatFits reads today's consumed kcal and macros and derives the remainder itself. This works without any cooperation from Yazio, and with every other tracker at the same time.
 *To verify:* whether Yazio actually writes nutrition data to Apple Health in the version in use, and at what granularity.
 
-**Stack:** React and TypeScript for the page, FastAPI in front of the Python solver. This replaces the earlier plan of a cross-platform native app with the solver on the device. The trade-off is deliberate: the solver stays in one tested implementation instead of being ported, but suggestions now need a connection to the server. A web app also cannot read Apple Health or Health Connect, so the automatic path above needs a native app. Pantry and accounts are in PostgreSQL, with plain SQL instead of an ORM. Everything runs as one Docker image; hosting it on AWS comes next.
+**Stack:** React and TypeScript for the page, FastAPI in front of the Python solver. This replaces the earlier plan of a cross-platform native app with the solver on the device. The trade-off is deliberate: the solver stays in one tested implementation instead of being ported, but suggestions now need a connection to the server. A web app also cannot read Apple Health or Health Connect, so the automatic path above needs a native app. Pantry and accounts are in PostgreSQL, with plain SQL instead of an ORM. Everything runs as one Docker image on a small [AWS server](deploy/README.md).
 
 ## 8. Scope
 
