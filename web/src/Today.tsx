@@ -1,13 +1,26 @@
-import { type Day, type Meal, MEALS } from './api.ts'
+import { useEffect, useState } from 'react'
+import { type Day, type Entry, type Meal, MEALS } from './api.ts'
 import { total } from './budget.ts'
+import { Icon } from './Icon.tsx'
 
 interface Props {
   day: Day
+  busy: boolean
   onOpen: (meal: Meal) => void
+  /** Gets the entries of one meal. */
+  onRemove: (entries: Entry[]) => void
 }
 
 /** The meals of today. Tapping one shows what it consisted of. */
-export function Today({ day, onOpen }: Props) {
+export function Today({ day, busy, onOpen, onRemove }: Props) {
+  // Removing a meal takes a second tap on the same button, within 4 seconds.
+  const [confirming, setConfirming] = useState<Meal | null>(null)
+  useEffect(() => {
+    if (!confirming) return
+    const timer = setTimeout(() => setConfirming(null), 4000)
+    return () => clearTimeout(timer)
+  }, [confirming])
+
   const meals = MEALS.map((meal) => ({
     meal,
     entries: day.entries.filter((entry) => entry.meal === meal),
@@ -25,6 +38,23 @@ export function Today({ day, onOpen }: Props) {
             <button type="button" className="product" onClick={() => onOpen(meal)}>
               <span className="name">{meal}</span>{' '}
               <span>{Math.round(total(entries).kcal)} kcal</span>
+            </button>
+            <button
+              type="button"
+              className={confirming === meal ? 'trash confirming' : 'trash'}
+              aria-label={confirming === meal ? `Really remove ${meal}?` : `Remove ${meal}`}
+              disabled={busy}
+              onClick={() => {
+                if (confirming !== meal) return setConfirming(meal)
+                setConfirming(null)
+                onRemove(entries)
+              }}
+            >
+              {confirming === meal ? (
+                'Remove?'
+              ) : (
+                <Icon path="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+              )}
             </button>
           </li>
         ))}

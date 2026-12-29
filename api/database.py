@@ -184,3 +184,10 @@ def delete_entry(db: Connection[Row], account_id: int, entry_id: int) -> bool:
     """False if this account has no entry with this id."""
     query = "DELETE FROM entry WHERE id = %s AND account_id = %s"
     return db.execute(query, [entry_id, account_id]).rowcount == 1
+
+
+def delete_meal(db: Connection[Row], account_id: int, day: date, meal: str) -> None:
+    db.execute(
+        "DELETE FROM entry WHERE account_id = %s AND day = %s AND meal = %s",
+        [account_id, day, meal],
+    )

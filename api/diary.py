@@ -78,6 +78,11 @@ def get_day(day: date, account: CurrentAccount, db: Database) -> DayOut:
     return DayOut(goal=goal_of(account), entries=database.entries_of_day(db, account["id"], day))
 
 
+@router.delete("/days/{day}/{meal}", status_code=204)
+def remove_meal(day: date, meal: Meal, account: CurrentAccount, db: Database) -> None:
+    database.delete_meal(db, account["id"], day, meal.value)
+
+
 @router.post("/entries", status_code=201)
 def add_entries(eaten: MealIn, account: CurrentAccount, db: Database) -> list[EntryOut]:
     # All in the transaction of this request, so a meal is never saved in part.

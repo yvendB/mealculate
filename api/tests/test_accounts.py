@@ -125,6 +125,7 @@ def test_accounts_cannot_reach_each_others_products(client, stranger):
         ("POST", "/api/suggestions"),
         ("PUT", "/api/goal"),
         ("GET", "/api/days/2026-12-29"),
+        ("DELETE", "/api/days/2026-12-29/lunch"),
         ("POST", "/api/entries"),
         ("DELETE", "/api/entries/1"),
     ],

@@ -71,6 +71,20 @@ def test_an_entry_can_be_removed_once(client):
     assert client.get("/api/days/2026-12-29").json()["entries"] == [beans]
 
 
+def test_a_whole_meal_can_be_removed(client, stranger):
+    add_meal(client, LUNCH)
+    snack = add_meal(client, CAKE)
+    tomorrow = add_meal(client, {**LUNCH, "day": "2026-12-30"})
+    others = add_meal(stranger, LUNCH)
+
+    assert client.delete("/api/days/2026-12-29/lunch").status_code == 204
+
+    # Only this meal, on this day, of this account.
+    assert client.get("/api/days/2026-12-29").json()["entries"] == snack
+    assert client.get("/api/days/2026-12-30").json()["entries"] == tomorrow
+    assert stranger.get("/api/days/2026-12-29").json()["entries"] == others
+
+
 def test_accounts_cannot_reach_each_others_diary(client, stranger):
     client.put("/api/goal", json=GOAL)
     lunch = add_meal(client, LUNCH)

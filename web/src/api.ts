@@ -84,6 +84,7 @@ export interface Food extends Goal {
 
 export interface Entry extends Food {
   id: number
+  day: string
   meal: Meal
 }
 
@@ -156,6 +157,9 @@ export const setGoal = (goal: Goal) => call<Goal>('PUT', '/api/goal', goal)
 
 export const addToToday = (meal: Meal, foods: Food[]) =>
   call<Entry[]>('POST', '/api/entries', { day: today(), meal, foods })
+
+export const deleteMeal = (day: string, meal: Meal) =>
+  call<void>('DELETE', `/api/days/${day}/${meal}`)
 
 export const deleteEntry = (id: number) => call<void>('DELETE', `/api/entries/${id}`)
 

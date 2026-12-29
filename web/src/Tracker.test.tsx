@@ -4,7 +4,7 @@ import type { Day, Food, Goal, Meal } from './api.ts'
 import App from './App.tsx'
 
 const GOAL: Goal = { kcal: 2000, carbs_g: null, protein_g: 150, fat_g: null }
-const LUNCH = { id: 1, meal: 'lunch' as const, name: 'Pasta', amount: '400 g', kcal: 800, carbs_g: 90, protein_g: 40, fat_g: 30 }
+const LUNCH = { id: 1, day: '2026-12-29', meal: 'lunch' as const, name: 'Pasta', amount: '400 g', kcal: 800, carbs_g: 90, protein_g: 40, fat_g: 30 }
 const RICE = {
   kcal: 525,
   carbs_g: 117,
@@ -47,14 +47,16 @@ function startServer(day: Day) {
     if (path === '/api/account') return { email: 'me@example.com' }
     if (path === '/api/suggestions') return { suggestions: [RICE, SKYR_BOWL] }
     if (path === '/api/products') return [SKYR]
-    if (path.startsWith('/api/days/')) return day
+    if (method === 'GET' && path.startsWith('/api/days/')) return day
     if (path === '/api/goal') day = { ...day, goal: body as Goal }
     if (method === 'POST' && path === '/api/entries') {
       const { meal, foods } = body as { meal: Meal; foods: Food[] }
-      const added = foods.map((food) => ({ ...food, meal, id: nextId++ }))
+      const added = foods.map((food) => ({ ...food, day: '2026-12-29', meal, id: nextId++ }))
       day = { ...day, entries: [...day.entries, ...added] }
     }
-    if (method === 'DELETE')
+    if (method === 'DELETE' && path === '/api/days/2026-12-29/lunch')
+      day = { ...day, entries: day.entries.filter(({ meal }) => meal !== 'lunch') }
+    else if (method === 'DELETE')
       day = { ...day, entries: day.entries.filter(({ id }) => path !== `/api/entries/${id}`) }
     return {}
   }
@@ -224,4 +226,17 @@ test('the goal can be calculated', async () => {
   fill('Per week', '0.5')
   await click('Save')
   await caloriesLeft('1780')
+})
+
+test('a whole meal is removed with a second tap', async () => {
+  startServer({ goal: GOAL, entries: [LUNCH, { ...LUNCH, id: 2, meal: 'snack' }] })
+  render(<App />)
+  await caloriesLeft('400')
+
+  await click('Remove lunch')
+  expect(field('Calories left').value).toBe('400')
+  await click('Really remove lunch?')
+
+  await caloriesLeft('1200')
+  expect(screen.getByRole('button', { name: 'snack 800 kcal' })).toBeTruthy()
 })

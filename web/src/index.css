@@ -3,6 +3,7 @@
 :root {
   color-scheme: dark;
   /* The same in every design: at least 3:1 on all of their backgrounds (for lines). */
+  --warning: light-dark(#b86200, #ffb224);
   --danger: light-dark(#b3123a, #ff4453);
   --move: 300ms cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -598,7 +599,8 @@ dd .diff {
 }
 
 dl {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
   justify-content: space-between;
   margin-top: auto;
   padding-top: 12px;
@@ -608,9 +610,14 @@ dl {
   line-height: 20px;
 }
 
-dl div {
-  display: flex;
-  gap: 4px;
+dt {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+dd {
+  color: var(--text);
+  white-space: nowrap;
 }
 
 /* An invisible button over the whole card. */
@@ -659,6 +666,26 @@ dl div {
 .today .product::after {
   content: '›';
   color: var(--muted);
+}
+
+.trash {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  min-width: 52px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 14px/20px var(--body);
+  cursor: pointer;
+}
+
+.trash.confirming {
+  box-shadow: inset 0 0 0 2px var(--danger);
+  color: var(--ink);
 }
 
 .today .products li {
@@ -917,6 +944,20 @@ fieldset.three {
   grid-template-columns: repeat(3, 1fr);
 }
 
+fieldset.splits {
+  height: 56px;
+}
+
+.splits label {
+  align-content: center;
+  line-height: 18px;
+}
+
+.splits small {
+  font-size: 12px;
+  line-height: 16px;
+}
+
 fieldset.two label {
   text-transform: none;
 }
@@ -990,14 +1031,14 @@ fieldset.two label {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 2px solid var(--danger);
+  border: 2px solid var(--warning);
   border-radius: 12px;
   font-weight: 600;
 }
 
 .warning-box svg {
   flex: none;
-  color: var(--danger);
+  color: var(--warning);
 }
 
 .actions p:empty {

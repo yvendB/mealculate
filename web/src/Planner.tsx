@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { addToToday, deleteEntry, type Meal, type Suggestion } from './api.ts'
+import { addToToday, deleteEntry, deleteMeal, type Meal, type Suggestion } from './api.ts'
 import { EMPTY, type Fields, toBudget, total, whatIsLeft } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
@@ -125,7 +125,14 @@ export function Planner({ edits, onEdit }: Props) {
           ))}
       </section>
 
-      {day && goal && <Today day={day} onOpen={setDialog} />}
+      {day && goal && (
+        <Today
+          day={day}
+          busy={busy}
+          onOpen={setDialog}
+          onRemove={([{ day, meal }]) => change(() => deleteMeal(day, meal))}
+        />
+      )}
 
       {dialog === 'goal' && (
         <GoalDialog goal={goal} onClose={() => setDialog(null)} onSaved={saved} />
