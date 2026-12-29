@@ -29,15 +29,17 @@ function packNote(item: Item): string | null {
 }
 
 interface Props {
-  rank: number
   suggestion: Suggestion
   budget: Budget
-  /** Without a daily goal nothing is tracked, so there is no button. */
-  onEaten?: () => void
+  selected: boolean
+  onSelect: () => void
+  /** Tracks the meal. Without a daily goal there is nothing to track, so no button. */
+  onChoose?: () => void
   busy: boolean
 }
 
-export function SuggestionCard({ rank, suggestion, budget, onEaten, busy }: Props) {
+export function SuggestionCard(props: Props) {
+  const { suggestion, budget, selected, onSelect, onChoose, busy } = props
   const macros = [
     { label: 'Carbs', actual: suggestion.carbs_g, target: budget.carbs_g },
     { label: 'Protein', actual: suggestion.protein_g, target: budget.protein_g },
@@ -53,11 +55,10 @@ export function SuggestionCard({ rank, suggestion, budget, onEaten, busy }: Prop
 
   return (
     <article
-      className="card"
+      className={selected ? 'card selected' : 'card'}
       data-key={suggestion.items.map((item) => item.product_id).join('+')}
     >
       <div className="total">
-        <span className="rank">{rank}</span>
         <h2>
           {Math.round(suggestion.kcal)} <small>kcal</small>
         </h2>
@@ -105,9 +106,17 @@ export function SuggestionCard({ rank, suggestion, budget, onEaten, busy }: Prop
         })}
       </dl>
 
-      {onEaten && (
-        <button type="button" className="button eaten" disabled={busy} onClick={onEaten}>
-          I ate this
+      <button
+        type="button"
+        className="select"
+        aria-pressed={selected}
+        aria-label={`Select ${suggestion.items.map((item) => item.name).join(', ')}`}
+        onClick={onSelect}
+      />
+
+      {selected && onChoose && (
+        <button type="button" className="button choose" disabled={busy} onClick={onChoose}>
+          Choose this meal
         </button>
       )}
     </article>

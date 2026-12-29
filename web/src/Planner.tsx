@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
-import { addEntry, deleteEntry } from './api.ts'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { addEntry, deleteEntry, type Suggestion } from './api.ts'
 import {
   eatenKcal,
   EMPTY,
@@ -32,12 +32,26 @@ export function Planner({ edits, onEdit }: Props) {
   const fields = useMemo(() => ({ ...EMPTY, ...left, ...edits }), [left, edits])
   const budget = useMemo(() => toBudget(fields), [fields])
   const { answer, retry } = useSuggestions(budget)
+  const [selected, setSelected] = useState<Suggestion | null>(null)
 
   const list = useRef<HTMLElement>(null)
   useSlide(list, answer)
 
+  // On a phone only the edge of the next card is visible when it is tapped.
+  useEffect(() => {
+    if (!selected) return
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    list.current?.querySelector('.selected')?.scrollIntoView({
+      behavior: calm ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'start',
+    })
+  }, [selected])
+
   const goal = day?.goal ?? null
   const suggestions = (budget && answer?.suggestions) || []
+  // Every answer has new suggestions, so it starts with the best match again.
+  const current = suggestions.find((one) => one === selected) ?? suggestions[0]
   const planned = { ...EMPTY, ...left, meal: fields.meal }
   const changed =
     goal !== null &&
@@ -97,14 +111,15 @@ export function Planner({ edits, onEdit }: Props) {
 
       <section className="results" aria-label="Suggestions" tabIndex={0} ref={list}>
         {answer &&
-          suggestions.map((suggestion, index) => (
+          suggestions.map((suggestion) => (
             <SuggestionCard
               key={suggestion.items.map((item) => item.product_id).join('+')}
-              rank={index + 1}
               suggestion={suggestion}
               budget={answer.budget}
+              selected={suggestion === current}
+              onSelect={() => setSelected(suggestion)}
               busy={busy}
-              onEaten={
+              onChoose={
                 goal
                   ? async () => {
                       if (await change(() => addEntry(suggestionAsEntry(suggestion)))) forgetEdits()

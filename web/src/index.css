@@ -122,7 +122,7 @@ h1 {
   height: 24px;
   border: 1px solid var(--ink);
   border-radius: 50%;
-  background: linear-gradient(90deg, var(--accent) 50%, var(--best) 50%);
+  background: linear-gradient(90deg, var(--accent) 50%, var(--chosen) 50%);
 }
 
 :focus-visible {
@@ -399,7 +399,7 @@ fieldset label:has(:focus-visible) {
 }
 
 .card {
-  /* What a card uses. The best match below swaps them for its own. */
+  /* What a card uses. The selected meal below swaps them for its own. */
   --first: var(--bar-1);
   --second: var(--bar-2);
   --third: var(--bar-3);
@@ -407,6 +407,7 @@ fieldset label:has(:focus-visible) {
   --surface: var(--card);
   --text: var(--ink);
 
+  position: relative;
   display: flex;
   flex: 0 0 calc(100% - 28px);
   flex-direction: column;
@@ -421,15 +422,15 @@ fieldset label:has(:focus-visible) {
     color var(--move);
 }
 
-/* The best match stands out with colours of its own. */
-.card:first-child {
-  --first: var(--best-1);
-  --second: var(--best-2);
-  --third: var(--best-3);
-  --track: var(--best-track);
-  --soft: var(--best-ink);
-  --surface: var(--best);
-  --text: var(--best-ink);
+/* The selected meal stands out with colours of its own. */
+.card.selected {
+  --first: var(--chosen-1);
+  --second: var(--chosen-2);
+  --third: var(--chosen-3);
+  --track: var(--chosen-track);
+  --soft: var(--chosen-ink);
+  --surface: var(--chosen);
+  --text: var(--chosen-ink);
 }
 
 .total {
@@ -437,12 +438,6 @@ fieldset label:has(:focus-visible) {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 8px;
-}
-
-.rank {
-  color: var(--soft);
-  font-size: 14px;
-  font-weight: 400;
 }
 
 h2 {
@@ -456,7 +451,7 @@ h2 small {
   letter-spacing: 0;
 }
 
-.card:first-child h2 {
+.card.selected h2 {
   font-size: 52px;
 }
 
@@ -592,8 +587,20 @@ dl div {
   gap: 4px;
 }
 
-/* The colours of the card the other way round. */
-.eaten {
+/* An invisible button over the whole card. */
+.select {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* On top of that, in the colours of the card the other way round. */
+.choose {
+  position: relative;
   background: var(--text);
   color: var(--surface);
 }

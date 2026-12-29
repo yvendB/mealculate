@@ -20,14 +20,14 @@
   --bar-2: #ff2e63;
   --bar-3: var(--ink);
 
-  /* The card of the best match: a middle shade, so it is lighter than the
+  /* The card of the selected meal: a middle shade, so it is lighter than the
      other cards in dark mode and darker in light mode. */
-  --best: light-dark(#6c758c, #586175);
-  --best-ink: #ffffff;
-  --best-track: light-dark(#8b93a6, #798194);
-  --best-1: #eaeaea;
-  --best-2: #08d9d6;
-  --best-3: #ff2e63;
+  --chosen: light-dark(#6c758c, #586175);
+  --chosen-ink: #ffffff;
+  --chosen-track: light-dark(#8b93a6, #798194);
+  --chosen-1: #eaeaea;
+  --chosen-2: #08d9d6;
+  --chosen-3: #ff2e63;
 }
 
 /* colorhunt.co/palette/ad8b73ceab93e3caa5fffbe9 */
@@ -44,12 +44,12 @@
   --bar-2: var(--ink);
   --bar-3: light-dark(#ceab93, #ad8b73);
 
-  --best: #83614c;
-  --best-ink: #ffffff;
-  --best-track: #9e8474;
-  --best-1: #fffbe9;
-  --best-2: #ceab93;
-  --best-3: #3a281e;
+  --chosen: #83614c;
+  --chosen-ink: #ffffff;
+  --chosen-track: #9e8474;
+  --chosen-1: #fffbe9;
+  --chosen-2: #ceab93;
+  --chosen-3: #3a281e;
 }
 
 /* colorhunt.co/palette/e3fdfdcbf1f5a6e3e971c9ce */
@@ -66,12 +66,12 @@
   --bar-2: var(--ink);
   --bar-3: light-dark(#a6e3e9, #71c9ce);
 
-  --best: #28777d;
-  --best-ink: #ffffff;
-  --best-track: #57959a;
-  --best-1: #e3fdfd;
-  --best-2: #a6e3e9;
-  --best-3: #12363a;
+  --chosen: #28777d;
+  --chosen-ink: #ffffff;
+  --chosen-track: #57959a;
+  --chosen-1: #e3fdfd;
+  --chosen-2: #a6e3e9;
+  --chosen-3: #12363a;
 }
 
 /* colorhunt.co/palette/f8ede3bdd2b6a2b29f798777 */
@@ -88,12 +88,12 @@
   --bar-2: var(--ink);
   --bar-3: light-dark(#a2b29f, #798777);
 
-  --best: #63705f;
-  --best-ink: #ffffff;
-  --best-track: #858f82;
-  --best-1: #f8ede3;
-  --best-2: #a2b29f;
-  --best-3: #262f25;
+  --chosen: #63705f;
+  --chosen-ink: #ffffff;
+  --chosen-track: #858f82;
+  --chosen-1: #f8ede3;
+  --chosen-2: #a2b29f;
+  --chosen-3: #262f25;
 }
 
 /* colorhunt.co/palette/b1b2ffaac4ffd2daffeef1ff */
@@ -110,10 +110,10 @@
   --bar-2: var(--ink);
   --bar-3: light-dark(#aac4ff, #6d70d6);
 
-  --best: #5b5dc0;
-  --best-ink: #ffffff;
-  --best-track: #7f81ce;
-  --best-1: #eef1ff;
-  --best-2: #aac4ff;
-  --best-3: #23244f;
+  --chosen: #5b5dc0;
+  --chosen-ink: #ffffff;
+  --chosen-track: #7f81ce;
+  --chosen-1: #eef1ff;
+  --chosen-2: #aac4ff;
+  --chosen-3: #23244f;
 }
