@@ -1,0 +1,20 @@
+# The database for local development: docker compose up --detach --wait
+services:
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: whatfits
+      POSTGRES_PASSWORD: whatfits # only reachable from this computer
+      POSTGRES_DB: whatfits
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pantry:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the first start runs a temporary server without it.
+      test: pg_isready --host 127.0.0.1 --username whatfits
+      interval: 1s
+      retries: 60
+
+volumes:
+  pantry:

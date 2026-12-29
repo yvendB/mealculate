@@ -19,6 +19,8 @@ jobs:
       - name: Solver tests
         working-directory: solver
         run: python -m pytest -q
+      - name: Start the database
+        run: docker compose up --detach --wait
       - name: API tests
         working-directory: api
         run: python -m pytest -q

@@ -1,24 +1,50 @@
 """HTTP interface to the solver.
 
 This file only translates: JSON in, solver call, JSON out. Everything about
-which meal is a good one stays in the solver package.
+which meal is a good one stays in the solver package. The pantry is in
+products.py, its SQL in database.py.
 
     python -m uvicorn main:app --reload
 """
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
+from psycopg import Connection
 from pydantic import BaseModel, Field
 
-from whatfits import Budget, Meal, Product, Suggestion, load_pantry, solve
+import database
+import products
+from database import Database, Row
+from whatfits import Budget, Meal, Suggestion, load_pantry, solve
 
-PANTRY_FILE = Path(__file__).resolve().parent.parent / "solver" / "data" / "pantry.json"
+EXAMPLE_PANTRY = Path(__file__).resolve().parent.parent / "solver" / "data" / "pantry.json"
 
-app = FastAPI(title="WhatFits API")
+
+def prepare(db: Connection[Row]) -> None:
+    """The very first start creates the table and fills in the example pantry."""
+    if database.create_tables(db):
+        for product in load_pantry(EXAMPLE_PANTRY):
+            database.insert_product(db, products.to_row(products.from_solver(product)))
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Runs once when the API starts, and after the yield when it stops."""
+    with database.pool:
+        # Without a database this stops the start with an error.
+        database.pool.wait(timeout=10)
+        with database.pool.connection() as db:
+            prepare(db)
+        yield
+
+
+app = FastAPI(title="WhatFits API", lifespan=lifespan)
+app.include_router(products.router)
 
 
 # What the browser sends. FastAPI rejects anything outside these limits with a
@@ -53,15 +79,6 @@ class SuggestionResponse(BaseModel):
     suggestions: list[SuggestionOut]
 
 
-def get_pantry() -> list[Product]:
-    """Read on every request, so edits to the file show up without a restart.
-
-    A dependency rather than a plain call so the tests can swap in their own
-    pantry, and so a database can take its place later.
-    """
-    return load_pantry(PANTRY_FILE)
-
-
 def to_out(suggestion: Suggestion) -> SuggestionOut:
     portions = sorted(suggestion.portions, key=lambda p: -p.nutrition.kcal)
     return SuggestionOut(
@@ -86,10 +103,8 @@ def to_out(suggestion: Suggestion) -> SuggestionOut:
 # A plain `def`, not `async def`: the solver is CPU work, so FastAPI should run
 # it in a worker thread instead of blocking the event loop.
 @app.post("/api/suggestions")
-def suggest(
-    request: SuggestionRequest,
-    pantry: Annotated[list[Product], Depends(get_pantry)],
-) -> SuggestionResponse:
+def suggest(request: SuggestionRequest, db: Database) -> SuggestionResponse:
+    pantry = [products.to_solver(row) for row in database.all_products(db) if row["in_stock"]]
     budget = Budget(
         kcal=request.kcal,
         carbs_g=request.carbs_g,
