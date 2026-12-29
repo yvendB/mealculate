@@ -42,7 +42,7 @@ export function AccountPage({ account, onLeave }: Props) {
 
       <form className="narrow" onSubmit={remove}>
         <h3>Delete account</h3>
-        <p>This deletes your account and your pantry for good.</p>
+        <p>This deletes your account, your pantry and everything you tracked for good.</p>
         <label className="input">
           Your password
           <span>

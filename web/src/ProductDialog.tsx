@@ -11,40 +11,13 @@ import {
   type Product,
   type ProductInput,
 } from './api.ts'
+import { NumberField } from './NumberField.tsx'
 
 interface Props {
   /** null adds a new product. */
   product: Product | null
   onClose: () => void
   onSaved: () => void
-}
-
-function NumberField(props: {
-  label: string
-  name: string
-  value?: number | null
-  unit?: string
-  min?: number
-  max: number
-}) {
-  return (
-    <label className="input">
-      {props.label}
-      <span>
-        <input
-          type="number"
-          inputMode="decimal"
-          step="any"
-          required
-          name={props.name}
-          min={props.min ?? 0}
-          max={props.max}
-          defaultValue={props.value ?? ''}
-        />
-        {props.unit}
-      </span>
-    </label>
-  )
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {

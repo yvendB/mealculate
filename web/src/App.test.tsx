@@ -34,12 +34,13 @@ function mockApi(status: number, body: unknown) {
   return fetchMock
 }
 
-/** Someone is signed in, and all other requests go to the mock. */
+/** Someone without a daily goal is signed in, and all other requests go to the mock. */
 function stubFetch(fetchMock: typeof fetch) {
-  vi.stubGlobal('fetch', ((path, init) =>
-    path === '/api/account'
-      ? Promise.resolve(Response.json({ email: 'me@example.com' }))
-      : fetchMock(path, init)) as typeof fetch)
+  vi.stubGlobal('fetch', (async (path, init) => {
+    if (path === '/api/account') return Response.json({ email: 'me@example.com' })
+    if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, entries: [] })
+    return fetchMock(path, init)
+  }) as typeof fetch)
 }
 
 async function renderApp() {
@@ -185,6 +186,7 @@ test('a visitor signs in first, and is asked again when the session ends', async
     vi.fn<typeof fetch>(async (path, init) => {
       if (path === '/api/session' && init!.method === 'POST') signedIn = true
       if (!signedIn) return Response.json({ detail: 'Please sign in.' }, { status: 401 })
+      if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, entries: [] })
       return Response.json({ email: 'me@example.com' })
     }),
   )

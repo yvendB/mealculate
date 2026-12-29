@@ -158,6 +158,39 @@ input::placeholder {
   opacity: 1;
 }
 
+/* The goal on the left of the ring, adding food on the right. */
+.ring-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+}
+
+.side {
+  display: grid;
+  justify-self: start;
+  align-content: center;
+  height: 56px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--well);
+  color: var(--muted);
+  font: 400 13px/18px var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.side strong {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.ring + .side {
+  justify-self: end;
+}
+
 /* A filled circle with a smaller one in the ground colour on top. */
 .ring {
   position: relative;
@@ -345,7 +378,8 @@ fieldset label:has(:focus-visible) {
   color: var(--ground);
 }
 
-.retry {
+.retry,
+.back {
   display: block;
   margin: 12px auto 0;
 }
@@ -556,6 +590,39 @@ dl {
 dl div {
   display: flex;
   gap: 4px;
+}
+
+/* The colours of the card the other way round. */
+.eaten {
+  background: var(--text);
+  color: var(--surface);
+}
+
+/* ---------- eaten today ---------- */
+
+.today {
+  max-width: 640px;
+  margin: 32px auto 0;
+}
+
+.today h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.today p {
+  color: var(--muted);
+}
+
+.today .products li {
+  padding-right: 6px;
+}
+
+.today .product {
+  cursor: auto;
 }
 
 /* ---------- signing in and account ---------- */
@@ -769,6 +836,10 @@ fieldset.two {
 
 .columns.four {
   grid-template-columns: repeat(4, 1fr);
+}
+
+fieldset.three {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 fieldset.two label {

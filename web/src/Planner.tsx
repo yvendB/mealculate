@@ -1,27 +1,58 @@
-import { useMemo, useRef } from 'react'
-import { type Fields, toBudget } from './budget.ts'
+import { useMemo, useRef, useState } from 'react'
+import { addEntry, deleteEntry } from './api.ts'
+import {
+  eatenKcal,
+  EMPTY,
+  type Fields,
+  suggestionAsEntry,
+  toBudget,
+  whatIsLeft,
+} from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
+import { FoodDialog } from './FoodDialog.tsx'
+import { GoalDialog } from './GoalDialog.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
+import { Today } from './Today.tsx'
 import { useSlide } from './useSlide.ts'
 import { useSuggestions } from './useSuggestions.ts'
+import { useToday } from './useToday.ts'
 
 interface Props {
-  fields: Fields
-  onChange: (fields: Fields) => void
+  edits: Partial<Fields>
+  onEdit: (edits: Partial<Fields>) => void
 }
 
-/** The start page: set what is left of the day, get meals that fit. */
-export function Planner({ fields, onChange }: Props) {
+/** The start page: see what is left of the day, get meals that fit, track them. */
+export function Planner({ edits, onEdit }: Props) {
+  const { day, error, busy, load, change } = useToday()
+  const [dialog, setDialog] = useState<'goal' | 'food' | null>(null)
+
+  // The form shows what is left of the goal, unless the user typed something else.
+  const left = useMemo(() => whatIsLeft(day), [day])
+  const fields = useMemo(() => ({ ...EMPTY, ...left, ...edits }), [left, edits])
   const budget = useMemo(() => toBudget(fields), [fields])
   const { answer, retry } = useSuggestions(budget)
 
   const list = useRef<HTMLElement>(null)
   useSlide(list, answer)
 
+  const goal = day?.goal ?? null
   const suggestions = (budget && answer?.suggestions) || []
+  const planned = { ...EMPTY, ...left, meal: fields.meal }
+  const changed =
+    goal !== null &&
+    (Object.keys(EMPTY) as (keyof Fields)[]).some((name) => fields[name] !== planned[name])
+
+  /** Go back to what is left of the day. The meal is not part of that. */
+  const forgetEdits = () => onEdit(edits.meal ? { meal: edits.meal } : {})
 
   let message = ''
-  if (fields.kcal === '') {
+  if (error) {
+    message = error
+  } else if (goal && left.kcal === '' && fields.kcal === '') {
+    const over = eatenKcal(day!) - Math.round(goal.kcal)
+    message = `You have reached your goal for today${over > 0 ? `, ${over} kcal over` : ''}.`
+  } else if (fields.kcal === '') {
     message = 'Turn the ring or type in how many calories you have left.'
   } else if (!budget) {
     message = 'Calories can go up to 5000, and macros up to 1000 g.'
@@ -31,10 +62,30 @@ export function Planner({ fields, onChange }: Props) {
     message = `Nothing in your pantry fits ${answer.budget.kcal} kcal for ${answer.budget.meal}. Try another amount or another meal.`
   }
 
+  /** After something was saved in a dialog. */
+  function saved() {
+    setDialog(null)
+    forgetEdits()
+    load()
+  }
+
   return (
     <>
-      <BudgetForm fields={fields} onChange={onChange} />
+      <BudgetForm
+        fields={fields}
+        onChange={(fieldChange) => onEdit({ ...edits, ...fieldChange })}
+        goal={goal}
+        loaded={day !== null}
+        changed={changed}
+        onEditGoal={() => setDialog('goal')}
+        onAddFood={() => setDialog('food')}
+      />
 
+      {changed && (
+        <button type="button" className="button back" onClick={forgetEdits}>
+          Back to {left.kcal || 0} kcal left
+        </button>
+      )}
       <p className="notice" role="status">
         {message}
       </p>
@@ -52,9 +103,26 @@ export function Planner({ fields, onChange }: Props) {
               rank={index + 1}
               suggestion={suggestion}
               budget={answer.budget}
+              busy={busy}
+              onEaten={
+                goal
+                  ? async () => {
+                      if (await change(() => addEntry(suggestionAsEntry(suggestion)))) forgetEdits()
+                    }
+                  : undefined
+              }
             />
           ))}
       </section>
+
+      {day && goal && (
+        <Today day={day} busy={busy} onRemove={(entry) => change(() => deleteEntry(entry.id))} />
+      )}
+
+      {dialog === 'goal' && (
+        <GoalDialog goal={goal} onClose={() => setDialog(null)} onSaved={saved} />
+      )}
+      {dialog === 'food' && <FoodDialog onClose={() => setDialog(null)} onSaved={saved} />}
     </>
   )
 }

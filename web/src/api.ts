@@ -68,6 +68,28 @@ export interface BarcodeMatch {
   nutrition: Nutrition | null
 }
 
+/** The daily goal. null for a macro means "any amount". */
+export interface Goal {
+  kcal: number
+  carbs_g: number | null
+  protein_g: number | null
+  fat_g: number | null
+}
+
+/** Something that was eaten. null for a macro means "not known". */
+export interface EntryInput extends Goal {
+  name: string
+}
+
+export interface Entry extends EntryInput {
+  id: number
+}
+
+export interface Day {
+  goal: Goal | null
+  entries: Entry[]
+}
+
 export const SIGNED_OUT = 'signed-out'
 
 /** The message can be shown to the user. */
@@ -121,6 +143,19 @@ export const deleteProduct = (id: number) => call<void>('DELETE', `/api/products
 
 export const lookUpBarcode = (code: string) =>
   call<BarcodeMatch>('GET', `/api/barcodes/${encodeURIComponent(code)}`)
+
+/** Today's date where the user is, like 2026-12-29. Swedish happens to write
+    dates the way the API wants them. */
+const today = () => new Date().toLocaleDateString('sv-SE')
+
+export const fetchToday = () => call<Day>('GET', `/api/days/${today()}`)
+
+export const setGoal = (goal: Goal) => call<Goal>('PUT', '/api/goal', goal)
+
+export const addEntry = (entry: EntryInput) =>
+  call<Entry>('POST', '/api/entries', { ...entry, day: today() })
+
+export const deleteEntry = (id: number) => call<void>('DELETE', `/api/entries/${id}`)
 
 export interface Account {
   email: string

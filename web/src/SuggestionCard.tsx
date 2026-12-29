@@ -32,9 +32,12 @@ interface Props {
   rank: number
   suggestion: Suggestion
   budget: Budget
+  /** Without a daily goal nothing is tracked, so there is no button. */
+  onEaten?: () => void
+  busy: boolean
 }
 
-export function SuggestionCard({ rank, suggestion, budget }: Props) {
+export function SuggestionCard({ rank, suggestion, budget, onEaten, busy }: Props) {
   const macros = [
     { label: 'Carbs', actual: suggestion.carbs_g, target: budget.carbs_g },
     { label: 'Protein', actual: suggestion.protein_g, target: budget.protein_g },
@@ -101,6 +104,12 @@ export function SuggestionCard({ rank, suggestion, budget }: Props) {
           )
         })}
       </dl>
+
+      {onEaten && (
+        <button type="button" className="button eaten" disabled={busy} onClick={onEaten}>
+          I ate this
+        </button>
+      )}
     </article>
   )
 }
