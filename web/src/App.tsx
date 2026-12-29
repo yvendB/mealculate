@@ -5,6 +5,7 @@ import type { Fields } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { LANGUAGES, TEXTS, TextsContext } from './language.ts'
 import { useLook } from './look.ts'
+import { Onboarding } from './Onboarding.tsx'
 import { Pantry } from './Pantry.tsx'
 import { Planner } from './Planner.tsx'
 import { Settings } from './Settings.tsx'
@@ -16,6 +17,8 @@ function onHashChange(callback: () => void) {
   window.addEventListener('hashchange', callback)
   return () => window.removeEventListener('hashchange', callback)
 }
+
+const isToday = (time: string) => new Date(time).toDateString() === new Date().toDateString()
 
 export default function App() {
   // The page is in the address (#pantry), so the back button works.
@@ -61,8 +64,17 @@ export default function App() {
     return () => window.removeEventListener(SIGNED_OUT, onSignedOut)
   }, [])
 
+  const onboarding = account?.is_new ?? false
   let content = null
-  if (page === '#settings' && !loading) {
+  if (account && onboarding) {
+    content = (
+      <Onboarding
+        language={language}
+        onLanguage={setLanguage}
+        onFinished={() => changeAccount({ ...account, is_new: false })}
+      />
+    )
+  } else if (page === '#settings' && !loading) {
     content = (
       <Settings
         look={look}
@@ -78,7 +90,9 @@ export default function App() {
     if (page === '#pantry') content = <Pantry />
     else if (page === '#account')
       content = <AccountPage account={account} onLeave={() => changeAccount(null)} />
-    else content = <Planner edits={edits} onEdit={setEdits} />
+    else content = (
+        <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
+      )
   } else if (!loading) {
     content = <SignIn error={error} onSignedIn={changeAccount} />
   }
@@ -87,7 +101,7 @@ export default function App() {
     <main>
       <header className="top">
         <h1>WhatFits?</h1>
-        {account && (
+        {account && !onboarding && (
           <a className="switch-page" href={page ? '#' : '#pantry'}>
             {page ? t.mealsPage : t.pantry}
           </a>
@@ -97,16 +111,18 @@ export default function App() {
             {t.signIn}
           </a>
         )}
-        <a className="icon-button" href="#settings" aria-label={t.settings}>
-          <Icon path="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </a>
+        {!onboarding && (
+          <a className="icon-button" href="#settings" aria-label={t.settings}>
+            <Icon path="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </a>
+        )}
       </header>
 
       <TextsContext value={t}>
         <UnitsContext value={units}>{content}</UnitsContext>
       </TextsContext>
 
-      {account && page !== '#account' && (
+      {account && !onboarding && page !== '#account' && (
         <footer>
           <a href="#account">{t.accountOf(account.email)}</a>
         </footer>

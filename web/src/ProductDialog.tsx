@@ -24,6 +24,8 @@ const HALF_OUNCE_G = 14.2
 interface Props {
   /** null adds a new product. */
   product: Product | null
+  /** Starts with the camera. */
+  scan?: boolean
   onClose: () => void
   onSaved: () => void
 }
@@ -73,7 +75,7 @@ function readForm(form: HTMLFormElement, inStock: boolean): ProductInput {
   }
 }
 
-export function ProductDialog({ product, onClose, onSaved }: Props) {
+export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
   const t = useTexts()
   const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -84,7 +86,11 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
-  useEffect(() => dialog.current!.showModal(), [])
+  useEffect(() => {
+    dialog.current!.showModal()
+    // Only now, because the dialog that is opened last is on top.
+    if (scan) dialog.current!.querySelector<HTMLButtonElement>('.scan')!.click()
+  }, [scan])
 
   // After a look-up, continue with the first thing that is still missing.
   useEffect(() => {

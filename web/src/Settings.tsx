@@ -1,40 +1,13 @@
-import { type ReactNode, useState } from 'react'
-import { apiText, type Language, LANGUAGES, TEXTS, useTexts } from './language.ts'
+import { useState } from 'react'
+import { Choice } from './Choice.tsx'
+import { apiText, type Language, useTexts } from './language.ts'
+import { LanguageChoice } from './LanguageChoice.tsx'
 import { DESIGNS, type Look, THEMES } from './look.ts'
 import { GoalDialog } from './GoalDialog.tsx'
 import { UNITS, type Units } from './units.ts'
 import { useToday } from './useToday.ts'
 
 const UNIT_EXAMPLES = { metric: 'g, kg, cm', us: 'oz, lb, ft' }
-
-interface ChoiceProps<T extends string> {
-  name: string
-  options: readonly T[]
-  value: T
-  onChange: (value: T) => void
-  className: string
-  children: (option: T) => ReactNode
-}
-
-function Choice<T extends string>(props: ChoiceProps<T>) {
-  const { name, options, value, onChange, className, children } = props
-  return (
-    <fieldset className={className}>
-      <legend>{name}</legend>
-      {options.map((option) => (
-        <label key={option}>
-          <input
-            type="radio"
-            name={name}
-            checked={value === option}
-            onChange={() => onChange(option)}
-          />
-          {children(option)}
-        </label>
-      ))}
-    </fieldset>
-  )
-}
 
 /** The daily goal in one row. Tapping it opens the form. */
 function GoalSetting({ onSaved }: { onSaved: () => void }) {
@@ -92,16 +65,7 @@ export function Settings(props: Props) {
 
       <div className="group">
         <h3>{t.language}</h3>
-        <Choice
-          name={t.language}
-          className=""
-          options={LANGUAGES}
-          value={language}
-          onChange={onLanguage}
-        >
-          {/* In its own language, so it can be found from any other one. */}
-          {(option) => <span lang={option}>{TEXTS[option].languageName}</span>}
-        </Choice>
+        <LanguageChoice language={language} onLanguage={onLanguage} />
       </div>
 
       <div className="group">

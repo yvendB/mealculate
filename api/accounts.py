@@ -59,6 +59,9 @@ class SignUpRules(BaseModel):
 
 class AccountOut(BaseModel):
     email: str
+    # Until the first steps are done: language, goal, pantry.
+    is_new: bool
+    created_at: datetime
 
 
 class Export(BaseModel):
@@ -95,18 +98,22 @@ def create_account(new: NewAccount, response: Response, db: Database) -> Account
         new.invite_code.strip().encode(), INVITE_CODE.encode()
     ):
         raise HTTPException(403, "This invite code is not valid.")
-    account_id = database.insert_account(db, new.email, hasher.hash(new.password))
-    if account_id is None:
+    account = database.insert_account(db, new.email, hasher.hash(new.password))
+    if account is None:
         raise HTTPException(409, "There already is an account with this email.")
-    if not database.adopt_products(db, account_id):
-        products.add_example_pantry(db, account_id)
-    sessions.start(db, response, account_id)
-    return AccountOut(email=new.email)
+    database.adopt_products(db, account["id"])
+    sessions.start(db, response, account["id"])
+    return AccountOut(**account)
 
 
 @router.get("/account")
 def get_account(account: CurrentAccount) -> AccountOut:
-    return AccountOut(email=account["email"])
+    return AccountOut(**account)
+
+
+@router.put("/account/onboarded", status_code=204)
+def finish_onboarding(account: CurrentAccount, db: Database) -> None:
+    database.finish_onboarding(db, account["id"])
 
 
 @router.get("/account/export")
@@ -136,7 +143,7 @@ def sign_in(credentials: Credentials, response: Response, db: Database) -> Accou
     account = database.account_by_email(db, credentials.email)
     check_password(credentials.email, account, credentials.password)
     sessions.start(db, response, account["id"])
-    return AccountOut(email=account["email"])
+    return AccountOut(**account)
 
 
 @router.delete("/session", status_code=204)

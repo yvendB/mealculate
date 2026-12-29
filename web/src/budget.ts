@@ -86,17 +86,22 @@ export function gramsLeft(day: Day | null, macro: Macro): number | null {
 }
 
 /** What the meal should have to end up at the goal, as form fields. Empty without
-    a goal. Once it is reached there are no calories, only the macros still missing. */
-export function recommended(day: Day | null, meal: Meal): Partial<Fields> {
+    a goal. Once it is reached there are no calories, only the macros still missing.
+
+    On the first day the meals before signing up were not tracked. So a meal gets
+    at most its usual part of the goal, and not everything that seems to be left. */
+export function recommended(day: Day | null, meal: Meal, firstDay: boolean): Partial<Fields> {
   const left = kcalLeft(day)
   if (left === null) return {}
   const done = goalState(day) !== null
   const share = done ? 1 : shareOf(meal, day!)
+  const part = (left: number, goal: number) =>
+    String(Math.round(Math.min(left * share, firstDay ? (goal * SHARES[meal]) / 100 : Infinity)))
 
-  const fields: Partial<Fields> = { kcal: done ? '' : String(Math.round(left * share)) }
+  const fields: Partial<Fields> = { kcal: done ? '' : part(left, day!.goal!.kcal) }
   for (const macro of MACROS) {
     const grams = gramsLeft(day, macro)
-    if (grams !== null) fields[macro] = String(Math.round(grams * share))
+    if (grams !== null) fields[macro] = part(grams, day!.goal![macro]!)
   }
   return fields
 }

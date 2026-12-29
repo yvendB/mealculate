@@ -185,6 +185,31 @@ export const en = {
   haveAccount: 'I already have an account',
   newHere: 'I am new here',
 
+  // First steps
+  step: (n: number, of: number) => `Step ${n} of ${of}`,
+  next: 'Next',
+  skip: 'Skip',
+  done: 'Done',
+  atHome: 'What do you have at home?',
+  everythingElse: 'Everything else',
+  brandsDiffer: 'Values differ by brand, so scan the pack.',
+  scan: 'Scan',
+  typeIn: 'Type in',
+  /** Saved as the name of the product. */
+  staples: {
+    eggs: 'Eggs',
+    bananas: 'Bananas',
+    apples: 'Apples',
+    potatoes: 'Potatoes',
+    carrots: 'Carrots',
+    tomatoes: 'Tomatoes',
+    rice: 'Rice, dry',
+    pasta: 'Pasta, dry',
+    oats: 'Oats',
+    butter: 'Butter',
+    oil: 'Olive oil',
+  },
+
   // Settings
   language: 'Language',
   units: 'Units',

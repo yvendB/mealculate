@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
-from psycopg import Connection
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 import database
@@ -19,12 +17,9 @@ from whatfits import (
     PackGrid,
     Product,
     barcode,
-    load_pantry,
     openfoodfacts,
     plausibility_problems,
 )
-
-EXAMPLE_PANTRY = Path(__file__).resolve().parent.parent / "solver" / "data" / "pantry.json"
 
 router = APIRouter(prefix="/api")
 
@@ -159,36 +154,6 @@ def to_solver(row: Row) -> Product:
         open_g=row["open_g"],
         barcode=row["barcode"],
     )
-
-
-def from_solver(product: Product) -> ProductIn:
-    """For the example pantry, which is in the solver's own format."""
-    grid = product.grid
-    if isinstance(grid, PackGrid):
-        portions = PackPortions(
-            pack_g=grid.pack_g,
-            unit=grid.unit,
-            fraction=grid.fraction,
-            max_packs=grid.max_packs,
-            open_g=product.open_g,
-        )
-    else:
-        portions = MassPortions(step_g=grid.step_g, min_g=grid.min_g, max_g=grid.max_g)
-    return ProductIn(
-        name=product.name,
-        barcode=product.barcode,
-        kcal=product.per_100g.kcal,
-        carbs_g=product.per_100g.carbs_g,
-        protein_g=product.per_100g.protein_g,
-        fat_g=product.per_100g.fat_g,
-        portions=portions,
-        meals=product.meals,
-    )
-
-
-def add_example_pantry(db: Connection[Row], account_id: int) -> None:
-    for product in load_pantry(EXAMPLE_PANTRY):
-        database.insert_product(db, account_id, to_row(from_solver(product)))
 
 
 @router.get("/products")

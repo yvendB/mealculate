@@ -61,14 +61,13 @@ def migrate(db: Connection[Row]) -> None:
 # --- accounts and sessions ---
 
 
-def insert_account(db: Connection[Row], email: str, password_hash: str) -> int | None:
+def insert_account(db: Connection[Row], email: str, password_hash: str) -> Row | None:
     """None if there already is an account with this email."""
-    row = db.execute(
+    return db.execute(
         "INSERT INTO account (email, password_hash) VALUES (%s, %s)"
-        " ON CONFLICT (email) DO NOTHING RETURNING id",
+        " ON CONFLICT (email) DO NOTHING RETURNING *",
         [email, password_hash],
     ).fetchone()
-    return row["id"] if row else None
 
 
 def account_by_email(db: Connection[Row], email: str) -> Row | None:
@@ -81,6 +80,10 @@ def account_by_session(db: Connection[Row], token_hash: bytes) -> Row | None:
         " WHERE token_hash = %s AND expires_at > now()",
         [token_hash],
     ).fetchone()
+
+
+def finish_onboarding(db: Connection[Row], account_id: int) -> None:
+    db.execute("UPDATE account SET is_new = false WHERE id = %s", [account_id])
 
 
 def delete_account(db: Connection[Row], account_id: int) -> None:
@@ -103,10 +106,9 @@ def delete_session(db: Connection[Row], token_hash: bytes) -> None:
 # --- products: every query is limited to one account ---
 
 
-def adopt_products(db: Connection[Row], account_id: int) -> bool:
-    """Take over products from before there were accounts. False if there are none."""
-    query = "UPDATE product SET account_id = %s WHERE account_id IS NULL"
-    return db.execute(query, [account_id]).rowcount > 0
+def adopt_products(db: Connection[Row], account_id: int) -> None:
+    """Take over products from before there were accounts, if there are any."""
+    db.execute("UPDATE product SET account_id = %s WHERE account_id IS NULL", [account_id])
 
 
 def all_products(db: Connection[Row], account_id: int) -> list[Row]:
