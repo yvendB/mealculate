@@ -17,8 +17,26 @@ LOGIN = {"email": "me@example.com", "password": PASSWORD}
 def test_a_new_account_starts_with_an_empty_pantry(visitor):
     sign_up(visitor, "Me@Example.com ")
 
-    assert visitor.get("/api/account").json() == {"email": "me@example.com"}
+    assert visitor.get("/api/account").json() == {"email": "me@example.com", "is_new": True}
     assert visitor.get("/api/products").json() == []
+
+
+def test_the_first_steps_are_shown_until_they_are_done(client, stranger):
+    assert client.put("/api/account/onboarded").status_code == 204
+
+    assert client.get("/api/account").json()["is_new"] is False
+    assert client.post("/api/session", json=LOGIN).json()["is_new"] is False
+    assert stranger.get("/api/account").json()["is_new"] is True
+
+
+def test_accounts_from_before_the_first_steps_do_not_see_them(client, db):
+    # The database as the version before left it.
+    db.execute("ALTER TABLE account DROP COLUMN is_new")
+    db.execute("DELETE FROM migration WHERE name = '005_onboarding.sql'")
+
+    database.migrate(db)
+
+    assert client.get("/api/account").json()["is_new"] is False
 
 
 def test_sign_out_and_in_again(client):
@@ -117,6 +135,7 @@ def test_accounts_cannot_reach_each_others_products(client, stranger):
         ("GET", "/api/account"),
         ("GET", "/api/account/export"),
         ("POST", "/api/account/delete"),
+        ("PUT", "/api/account/onboarded"),
         ("GET", "/api/products"),
         ("POST", "/api/products"),
         ("PUT", "/api/products/1"),

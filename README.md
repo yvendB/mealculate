@@ -70,7 +70,9 @@ device, only the number is sent. Browsers allow the camera only over HTTPS and o
 localhost, so over the Wi-Fi address the number has to be typed in.
 
 Create an account on the first visit. Every account has its own pantry, which
-starts empty. The solver's own terminal commands use the example data in
+starts empty. The first visit asks for the language, the goal and what is at home. The
+suggestions there ([`web/src/staples.ts`](web/src/staples.ts)) are only food whose values
+hardly depend on the brand. Everything else is scanned or typed in. The solver's own terminal commands use the example data in
 [`solver/data/pantry.json`](solver/data/pantry.json) instead. `docker compose down` stops the database and keeps the
 pantry, `docker compose down --volumes` deletes it. To use another PostgreSQL,
 set `DATABASE_URL`.

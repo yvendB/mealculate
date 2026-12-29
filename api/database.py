@@ -83,6 +83,10 @@ def account_by_session(db: Connection[Row], token_hash: bytes) -> Row | None:
     ).fetchone()
 
 
+def finish_onboarding(db: Connection[Row], account_id: int) -> None:
+    db.execute("UPDATE account SET is_new = false WHERE id = %s", [account_id])
+
+
 def delete_account(db: Connection[Row], account_id: int) -> None:
     """Sessions, products and entries go with it (ON DELETE CASCADE)."""
     db.execute("DELETE FROM account WHERE id = %s", [account_id])

@@ -171,6 +171,8 @@ export const deleteEntry = (id: number) => call<void>('DELETE', `/api/entries/${
 
 export interface Account {
   email: string
+  /** Until the first steps are done. */
+  is_new: boolean
 }
 
 export const fetchAccount = () => call<Account>('GET', '/api/account')
@@ -179,6 +181,8 @@ export const fetchSignUpRules = () => call<{ invite_needed: boolean }>('GET', '/
 
 export const createAccount = (email: string, password: string, inviteCode: string) =>
   call<Account>('POST', '/api/account', { email, password, invite_code: inviteCode })
+
+export const finishOnboarding = () => call<void>('PUT', '/api/account/onboarded')
 
 export const signIn = (email: string, password: string) =>
   call<Account>('POST', '/api/session', { email, password })

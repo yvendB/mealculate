@@ -59,6 +59,8 @@ class SignUpRules(BaseModel):
 
 class AccountOut(BaseModel):
     email: str
+    # Until the first steps are done: language, goal, pantry.
+    is_new: bool
 
 
 class Export(BaseModel):
@@ -100,12 +102,17 @@ def create_account(new: NewAccount, response: Response, db: Database) -> Account
         raise HTTPException(409, "There already is an account with this email.")
     database.adopt_products(db, account_id)
     sessions.start(db, response, account_id)
-    return AccountOut(email=new.email)
+    return AccountOut(email=new.email, is_new=True)
 
 
 @router.get("/account")
 def get_account(account: CurrentAccount) -> AccountOut:
-    return AccountOut(email=account["email"])
+    return AccountOut(**account)
+
+
+@router.put("/account/onboarded", status_code=204)
+def finish_onboarding(account: CurrentAccount, db: Database) -> None:
+    database.finish_onboarding(db, account["id"])
 
 
 @router.get("/account/export")
@@ -135,7 +142,7 @@ def sign_in(credentials: Credentials, response: Response, db: Database) -> Accou
     account = database.account_by_email(db, credentials.email)
     check_password(credentials.email, account, credentials.password)
     sessions.start(db, response, account["id"])
-    return AccountOut(email=account["email"])
+    return AccountOut(**account)
 
 
 @router.delete("/session", status_code=204)
