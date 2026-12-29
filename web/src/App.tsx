@@ -21,7 +21,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
-  // What the user has typed in instead of what is left of the daily goal. Kept
+  // What the user has typed in instead of what is recommended. Kept
   // here so the numbers are still there after a visit to the pantry.
   const [edits, setEdits] = useState<Partial<Fields>>({})
 

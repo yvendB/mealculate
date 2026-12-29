@@ -9,11 +9,12 @@ It's 9 pm and you have 950 kcal left. What fits — from what is actually in you
 Set what is left of the day by turning the ring or typing it in. The meals update
 as you change it.
 
-Or set a daily goal and let the app keep count. Then the ring starts with what is
-left today, "Choose this meal" tracks the selected suggestion, and other food can be
-added from the pantry, by barcode or as plain calories. The ring can still be turned
-to plan a single meal. The API stores the goal and the entries, and the page works out what is
-left ([`web/src/budget.ts`](web/src/budget.ts)). Every food eaten is one
+Or set a daily goal and let the app keep count. Then the ring recommends an amount for
+the next meal: what is left today, shared between the meals still to come (25% breakfast,
+35% lunch, 30% dinner, 10% snack). "Choose this meal" tracks the selected suggestion, and
+other food can be added from the pantry, by barcode or as plain calories. The ring can
+still be turned to another amount. The API stores the goal and the entries, and the page
+works out the rest ([`web/src/budget.ts`](web/src/budget.ts)). Every food eaten is one
 row with its day and meal, and a copy of the values, so changing a product later does
 not change what was eaten.
 

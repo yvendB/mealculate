@@ -1,4 +1,4 @@
-import type { Budget, Day, Food, Goal, Meal, Nutrition } from './api.ts'
+import { type Budget, type Day, type Food, type Goal, type Meal, MEALS, type Nutrition } from './api.ts'
 
 /** What is in the form right now. Text, because a field can be empty. */
 export interface Fields {
@@ -40,21 +40,65 @@ export function toBudget(fields: Fields): Budget | null {
 }
 
 const MACROS = ['carbs_g', 'protein_g', 'fat_g'] as const
+export type Macro = (typeof MACROS)[number]
 
-/** What the goal still allows today, as form fields. Empty without a goal. */
-export function whatIsLeft(day: Day | null): Partial<Fields> {
-  if (!day?.goal) return {}
-  const { goal } = day
-  const eaten = total(day.entries)
+/** How the calories of a day are usually spread, in percent. */
+const SHARES: Record<Meal, number> = { breakfast: 25, lunch: 35, dinner: 30, snack: 10 }
 
-  const kcal = Math.round(goal.kcal) - Math.round(eaten.kcal)
-  const left: Partial<Fields> = { kcal: kcal > 0 ? String(kcal) : '' }
+/** This close to the goal counts as reached. No meal fits into so little. */
+const CLOSE_KCAL = 50
+
+/** The meals still to come today: not eaten yet, and not over by the time of day. */
+function mealsToCome(day: Day | null): Meal[] {
+  const hour = new Date().getHours()
+  const first = hour < 11 ? 0 : hour < 15 ? 1 : 2
+  return MEALS.slice(first).filter((meal) => !day?.entries.some((entry) => entry.meal === meal))
+}
+
+export function nextMeal(day: Day | null): Meal {
+  return mealsToCome(day)[0] ?? 'snack'
+}
+
+/** Which part of what is left today should go to this meal, 0 to 1. The rest is
+    for the other meals still to come. */
+function shareOf(meal: Meal, day: Day): number {
+  const others = mealsToCome(day).filter((other) => other !== meal)
+  return SHARES[meal] / others.reduce((sum, other) => sum + SHARES[other], SHARES[meal])
+}
+
+/** kcal until the goal, negative when over it. null without a goal. */
+export function kcalLeft(day: Day | null): number | null {
+  if (!day?.goal) return null
+  return Math.round(day.goal.kcal) - Math.round(total(day.entries).kcal)
+}
+
+/** Whether the day is done: "reached", "over", or null while there is room. */
+export function goalState(day: Day | null): 'reached' | 'over' | null {
+  const left = kcalLeft(day)
+  if (left === null || left > CLOSE_KCAL) return null
+  return left < -CLOSE_KCAL ? 'over' : 'reached'
+}
+
+/** Grams until the goal of a macro. null if there is no goal for it. */
+export function gramsLeft(day: Day | null, macro: Macro): number | null {
+  const target = day?.goal?.[macro] ?? null
+  return target === null ? null : Math.max(0, target - total(day!.entries)[macro])
+}
+
+/** What the meal should have to end up at the goal, as form fields. Empty without
+    a goal. Once it is reached there are no calories, only the macros still missing. */
+export function recommended(day: Day | null, meal: Meal): Partial<Fields> {
+  const left = kcalLeft(day)
+  if (left === null) return {}
+  const done = goalState(day) !== null
+  const share = done ? 1 : shareOf(meal, day!)
+
+  const fields: Partial<Fields> = { kcal: done ? '' : String(Math.round(left * share)) }
   for (const macro of MACROS) {
-    const target = goal[macro]
-    if (target === null) continue
-    left[macro] = String(Math.max(0, Math.round(target - eaten[macro])))
+    const grams = gramsLeft(day, macro)
+    if (grams !== null) fields[macro] = String(Math.round(grams * share))
   }
-  return left
+  return fields
 }
 
 /** What was eaten, added up. A macro that is not known counts as 0. */

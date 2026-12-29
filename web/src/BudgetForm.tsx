@@ -1,5 +1,5 @@
-import { type Goal, MEALS } from './api.ts'
-import type { Fields } from './budget.ts'
+import { type Day, MEALS } from './api.ts'
+import { type Fields, goalState, gramsLeft, kcalLeft } from './budget.ts'
 import { CalorieRing } from './CalorieRing.tsx'
 import { Icon } from './Icon.tsx'
 
@@ -16,19 +16,22 @@ interface Props {
   fields: Fields
   /** Gets only what has changed. */
   onChange: (change: Partial<Fields>) => void
-  goal: Goal | null
-  /** False until it is known whether there is a goal. */
-  loaded: boolean
-  /** The user has set other numbers than what is left today. */
+  /** null until it has loaded. */
+  day: Day | null
+  /** The user has set other numbers than the recommended ones. */
   changed: boolean
-  /** Go back to what is left today. */
+  /** Go back to the recommended numbers. */
   onReset: () => void
   onEditGoal: () => void
   onAddFood: () => void
 }
 
 export function BudgetForm(props: Props) {
-  const { fields, onChange, goal, loaded, changed, onReset, onEditGoal, onAddFood } = props
+  const { fields, onChange, day, changed, onReset, onEditGoal, onAddFood } = props
+  const goal = day?.goal ?? null
+  const left = kcalLeft(day) ?? 0
+  // Turning the ring still works then, to plan another meal anyway.
+  const state = changed ? null : goalState(day)
 
   return (
     <form className="budget" onSubmit={(event) => event.preventDefault()}>
@@ -38,22 +41,44 @@ export function BudgetForm(props: Props) {
             <button
               type="button"
               className="round"
-              aria-label="Back to what is left today"
+              aria-label="Back to the recommended amount"
               onClick={onReset}
             >
               <Icon path="M4 4v5h5M4.6 9A8 8 0 1 1 4 13" />
             </button>
           )}
-          <button type="button" className="goal" disabled={!loaded} onClick={onEditGoal}>
-            <span>{goal ? 'Goal' : 'Set a'}</span>
-            <strong>{goal ? Math.round(goal.kcal) : 'goal'}</strong>
-          </button>
+          {goal && (
+            <button type="button" className="goal" onClick={onEditGoal}>
+              <span>Goal</span>
+              <strong>{Math.round(goal.kcal)}</strong>
+            </button>
+          )}
         </div>
         <CalorieRing
-          label={changed ? 'For this meal' : 'Calories left'}
+          className={state ?? ''}
+          label={goal ? `For ${fields.meal}` : 'Calories left'}
+          unit={goal ? `of ${Math.max(left, 0)} kcal left` : 'kcal'}
           full={goal?.kcal ?? FULL_TURN_KCAL}
+          left={Math.max(left, 0)}
           value={fields.kcal}
           onChange={(kcal) => onChange({ kcal })}
+          result={
+            state && (
+              <div className="result">
+                {state === 'over' ? (
+                  <>
+                    <strong>{-left}</strong>
+                    <span>kcal over</span>
+                  </>
+                ) : (
+                  <>
+                    <Icon path="M5 12.5l4.5 4.5L19 7.5" />
+                    <span>Goal reached</span>
+                  </>
+                )}
+              </div>
+            )
+          }
         />
         {goal && (
           <div className="side">
@@ -63,6 +88,12 @@ export function BudgetForm(props: Props) {
           </div>
         )}
       </div>
+
+      {day && !goal && (
+        <button type="button" className="button strong" onClick={onEditGoal}>
+          Set a goal
+        </button>
+      )}
 
       <div className="macros">
         {MACROS.map(({ name, label }) => (
@@ -80,6 +111,10 @@ export function BudgetForm(props: Props) {
               />
               <span className="unit">g</span>
             </span>
+            {/* How much of the day is left. */}
+            {goal?.[name] ? (
+              <progress aria-hidden="true" max={goal[name]} value={gramsLeft(day, name)!} />
+            ) : null}
           </label>
         ))}
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addToToday, deleteEntry, deleteMeal, type Meal, type Suggestion } from './api.ts'
-import { EMPTY, type Fields, toBudget, total, whatIsLeft } from './budget.ts'
+import { EMPTY, type Fields, nextMeal, recommended, toBudget } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
 import { GoalDialog } from './GoalDialog.tsx'
@@ -21,9 +21,11 @@ export function Planner({ edits, onEdit }: Props) {
   const { day, error, busy, load, change } = useToday()
   const [dialog, setDialog] = useState<'goal' | 'food' | Meal | null>(null)
 
-  // The form shows what is left of the goal, unless the user typed something else.
-  const left = useMemo(() => whatIsLeft(day), [day])
-  const fields = useMemo(() => ({ ...EMPTY, ...left, ...edits }), [left, edits])
+  // The form shows what is recommended for the meal, unless the user typed
+  // something else.
+  const meal = edits.meal ?? nextMeal(day)
+  const planned = useMemo(() => ({ ...EMPTY, ...recommended(day, meal), meal }), [day, meal])
+  const fields = useMemo(() => ({ ...planned, ...edits }), [planned, edits])
   const budget = useMemo(() => toBudget(fields), [fields])
   const { answer, retry } = useSuggestions(budget)
   const [selected, setSelected] = useState<Suggestion | null>(null)
@@ -46,13 +48,14 @@ export function Planner({ edits, onEdit }: Props) {
   const suggestions = (budget && answer?.suggestions) || []
   // Every answer has new suggestions, so it starts with the best match again.
   const current = suggestions.find((one) => one === selected) ?? suggestions[0]
-  const planned = { ...EMPTY, ...left, meal: fields.meal }
   const changed =
     goal !== null &&
     (Object.keys(EMPTY) as (keyof Fields)[]).some((name) => fields[name] !== planned[name])
 
-  /** Go back to what is left of the day. The meal is not part of that. */
-  const forgetEdits = () => onEdit(edits.meal ? { meal: edits.meal } : {})
+  function edit(change: Partial<Fields>) {
+    // Another meal comes with its own recommendation.
+    onEdit(change.meal && goal ? change : { ...edits, ...change })
+  }
 
   const openMeal = dialog !== 'goal' && dialog !== 'food' ? dialog : null
   const eaten = day?.entries.filter((entry) => entry.meal === openMeal) ?? []
@@ -60,11 +63,8 @@ export function Planner({ edits, onEdit }: Props) {
   let message = ''
   if (error) {
     message = error
-  } else if (goal && left.kcal === '' && fields.kcal === '') {
-    const over = Math.round(total(day!.entries).kcal) - Math.round(goal.kcal)
-    message = `You have reached your goal for today${over > 0 ? `, ${over} kcal over` : ''}.`
   } else if (fields.kcal === '') {
-    message = 'Turn the ring or type in how many calories you have left.'
+    // The ring says it all.
   } else if (!budget) {
     message = 'Calories can go up to 5000, and macros up to 1000 g.'
   } else if (answer && !answer.suggestions) {
@@ -73,10 +73,10 @@ export function Planner({ edits, onEdit }: Props) {
     message = `Nothing in your pantry fits ${answer.budget.kcal} kcal for ${answer.budget.meal}. Try another amount or another meal.`
   }
 
-  /** After something was saved in a dialog. */
+  /** After something was saved in a dialog. The form goes on to the next meal. */
   function saved() {
     setDialog(null)
-    forgetEdits()
+    onEdit({})
     load()
   }
 
@@ -84,11 +84,10 @@ export function Planner({ edits, onEdit }: Props) {
     <>
       <BudgetForm
         fields={fields}
-        onChange={(fieldChange) => onEdit({ ...edits, ...fieldChange })}
-        goal={goal}
-        loaded={day !== null}
+        onChange={edit}
+        day={day}
         changed={changed}
-        onReset={forgetEdits}
+        onReset={() => onEdit({ meal })}
         onEditGoal={() => setDialog('goal')}
         onAddFood={() => setDialog('food')}
       />
@@ -117,7 +116,7 @@ export function Planner({ edits, onEdit }: Props) {
                 goal
                   ? async () => {
                       const { meal } = answer.budget
-                      if (await change(() => addToToday(meal, suggestion.items))) forgetEdits()
+                      if (await change(() => addToToday(meal, suggestion.items))) onEdit({})
                     }
                   : undefined
               }

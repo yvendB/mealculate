@@ -23,6 +23,12 @@
   initial-value: 0;
 }
 
+@property --left {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 * {
   box-sizing: border-box;
   min-width: 0;
@@ -236,13 +242,54 @@ input::placeholder {
   border-radius: 50%;
   background:
     radial-gradient(closest-side, var(--ground) 81.5%, transparent 82%),
-    conic-gradient(var(--accent) calc(var(--fill) * 1turn), var(--well) 0);
+    conic-gradient(
+      var(--accent) calc(var(--fill) * 1turn),
+      color-mix(in srgb, var(--accent) 35%, var(--well)) 0 calc(var(--left) * 1turn),
+      var(--well) 0
+    );
   cursor: grab;
   /* Turning the ring must not scroll the page. */
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
-  transition: --fill var(--move);
+  transition:
+    --fill var(--move),
+    --left var(--move);
+}
+
+/* The day is done: a full ring without a handle. */
+.ring.reached,
+.ring.over {
+  --fill: 1 !important;
+}
+
+.ring.over {
+  --accent: var(--warning);
+}
+
+.ring.reached::after,
+.ring.over::after {
+  display: none;
+}
+
+.result {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--ink);
+  font-weight: 600;
+  /* Turning starts on the ring, also below this. */
+  pointer-events: none;
+}
+
+.result svg {
+  width: 56px;
+  height: 56px;
+  color: var(--accent);
+}
+
+.result strong {
+  font: 800 48px/48px var(--display);
 }
 
 .ring.dragging {
@@ -294,9 +341,10 @@ input::placeholder {
 .macro {
   display: grid;
   align-content: center;
-  height: 56px;
-  padding: 0 12px;
-  border: 1px solid var(--well);
+  position: relative;
+  height: 60px;
+  padding: 0 12px 4px;
+  overflow: hidden;
   border-radius: 14px;
   background: var(--well);
   color: var(--muted);
@@ -305,8 +353,30 @@ input::placeholder {
   cursor: text;
 }
 
-.macro:has(input:not(:placeholder-shown)) {
-  border-color: var(--accent);
+.macro progress {
+  position: absolute;
+  inset: auto 12px 6px;
+  width: calc(100% - 24px);
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ground);
+  overflow: hidden;
+  appearance: none;
+}
+
+/* Every browser has its own name for the filled part. */
+.macro progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.macro progress::-webkit-progress-value {
+  background: var(--accent);
+  transition: inline-size var(--move);
+}
+
+.macro progress::-moz-progress-bar {
+  background: var(--accent);
 }
 
 .macro:focus-within {

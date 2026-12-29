@@ -53,6 +53,7 @@ function startServer(day: Day) {
       const { meal, foods } = body as { meal: Meal; foods: Food[] }
       const added = foods.map((food) => ({ ...food, day: '2026-12-29', meal, id: nextId++ }))
       day = { ...day, entries: [...day.entries, ...added] }
+      return added
     }
     if (method === 'DELETE' && path === '/api/days/2026-12-29/lunch')
       day = { ...day, entries: day.entries.filter(({ meal }) => meal !== 'lunch') }
@@ -71,13 +72,24 @@ function startServer(day: Day) {
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label, { exact: false })
 const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } })
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
-const caloriesLeft = (value: string) =>
-  waitFor(() => expect(field('Calories left').value).toBe(value))
+const caloriesLeft = (value: string) => screen.findByText(`of ${value} kcal left`)
+const openNewGoal = () => click('Set a goal')
 
 beforeEach(() => {
+  // In the evening, so that dinner is next.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 29, 18) })
+  vi.stubGlobal('scrollTo', vi.fn())
   // Browser features that jsdom does not have.
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
-  Element.prototype.animate = vi.fn()
+  // Every animation is over at once.
+  Element.prototype.animate = vi.fn(
+    () =>
+      ({
+        set onfinish(done: () => void) {
+          done()
+        },
+      }) as unknown as Animation,
+  )
   Element.prototype.scrollTo = vi.fn()
   Element.prototype.scrollIntoView = vi.fn()
   HTMLDialogElement.prototype.showModal = function () {
@@ -89,18 +101,18 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 test('without a goal there is nothing to track, and setting one starts it', async () => {
   startServer({ goal: null, entries: [] })
   render(<App />)
-  await caloriesLeft('')
+  await screen.findByRole('button', { name: 'Set a goal' })
   fill('Calories left', '525')
   await screen.findByText('Rice')
   expect(screen.queryByRole('button', { name: 'Choose this meal' })).toBeNull()
 
-  await waitFor(() => expect(screen.getByText('goal').closest('button')!.disabled).toBe(false))
-  fireEvent.click(screen.getByText('goal'))
+  await openNewGoal()
   fill('Calories per day', '2200')
   await click('Save')
 
@@ -108,14 +120,20 @@ test('without a goal there is nothing to track, and setting one starts it', asyn
   expect(screen.getByRole('button', { name: 'Choose this meal' })).toBeTruthy()
 })
 
-test('the form starts with what is left of the goal', async () => {
+test('every meal gets its share of what is left', async () => {
   startServer({ goal: GOAL, entries: [LUNCH] })
   render(<App />)
 
+  // Only a snack can still follow, so dinner gets 30 of 40 parts.
   await caloriesLeft('1200')
-  expect(field('Protein').value).toBe('110')
+  expect(field('For dinner').value).toBe('900')
+  expect(field('Protein').value).toBe('83')
   // No goal for carbs, so any amount is fine.
   expect(field('Carbs').value).toBe('')
+
+  // Breakfast is unusual at that time, but dinner and a snack still follow: 25 of 65.
+  fireEvent.click(screen.getByLabelText('breakfast'))
+  expect(field('For breakfast').value).toBe('462')
 })
 
 test('a chosen meal is tracked, and can be opened and changed', async () => {
@@ -161,12 +179,13 @@ test('other numbers can be tried without changing what is left', async () => {
   startServer({ goal: GOAL, entries: [] })
   render(<App />)
   await caloriesLeft('2000')
+  expect(field('For dinner').value).toBe('1500')
 
-  fill('Calories left', '600')
-  expect(field('For this meal').value).toBe('600')
+  fill('For dinner', '600')
+  expect(field('For dinner').value).toBe('600')
 
-  await click('Back to what is left today')
-  await caloriesLeft('2000')
+  await click('Back to the recommended amount')
+  expect(field('For dinner').value).toBe('1500')
 })
 
 test('food from the pantry is added by weight', async () => {
@@ -200,7 +219,8 @@ test('calories alone are enough, also past the goal', async () => {
   fill('Calories eaten', '1300')
   await click('Add')
 
-  expect(await screen.findByText('You have reached your goal for today, 100 kcal over.')).toBeTruthy()
+  const over = await screen.findByText('kcal over')
+  expect(over.parentElement!.textContent).toBe('100kcal over')
   await click('lunch 2100 kcal')
   // There are more macros than the 40 g that are known.
   expect(screen.getByText('40+ g')).toBeTruthy()
@@ -209,8 +229,7 @@ test('calories alone are enough, also past the goal', async () => {
 test('the goal can be calculated', async () => {
   startServer({ goal: null, entries: [] })
   render(<App />)
-  await waitFor(() => expect(screen.getByText('goal').closest('button')!.disabled).toBe(false))
-  fireEvent.click(screen.getByText('goal'))
+  await openNewGoal()
 
   fill('Weight', '80')
   // Still incomplete, so nothing is filled in.
@@ -231,8 +250,7 @@ test('the goal can be calculated', async () => {
 test('the macros are shares of the calories', async () => {
   startServer({ goal: null, entries: [] })
   render(<App />)
-  await waitFor(() => expect(screen.getByText('goal').closest('button')!.disabled).toBe(false))
-  fireEvent.click(screen.getByText('goal'))
+  await openNewGoal()
   const isChosen = (name: RegExp) => screen.getByRole<HTMLInputElement>('radio', { name }).checked
   const share = (name: RegExp) =>
     within(screen.getByRole('dialog')).getByRole<HTMLInputElement>('spinbutton', { name })
@@ -255,9 +273,10 @@ test('the macros are shares of the calories', async () => {
   fireEvent.change(share(/^Protein/), { target: { value: '30' } })
   await click('Save')
 
+  // Dinner gets three quarters of the 225 g and 150 g.
   await caloriesLeft('2000')
-  expect(field('Carbs').value).toBe('225')
-  expect(field('Protein').value).toBe('150')
+  expect(field('Carbs').value).toBe('169')
+  expect(field('Protein').value).toBe('113')
 
   // The shares are worked out again from the saved grams.
   fireEvent.click(screen.getByText('Goal'))
@@ -270,7 +289,7 @@ test('a whole meal is removed with a second tap', async () => {
   await caloriesLeft('400')
 
   await click('Remove lunch')
-  expect(field('Calories left').value).toBe('400')
+  expect(screen.getByText('of 400 kcal left')).toBeTruthy()
   await click('Really remove lunch?')
 
   await caloriesLeft('1200')
@@ -292,4 +311,23 @@ test('the goal opens with its sections folded, once there is one', async () => {
   // A wrong field has to be visible, or the browser cannot point to it.
   fireEvent.invalid(within(section('Macros')).getAllByRole('spinbutton', { hidden: true })[0])
   expect(section('Macros').open).toBe(true)
+})
+
+test('in the morning the calories are spread over the whole day', async () => {
+  vi.setSystemTime(new Date(2026, 11, 29, 8))
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+
+  await caloriesLeft('2000')
+  expect(field('For breakfast').value).toBe('500')
+  fireEvent.click(screen.getByLabelText('dinner'))
+  expect(field('For dinner').value).toBe('600')
+})
+
+test('close to the goal counts as reached', async () => {
+  startServer({ goal: GOAL, entries: [{ ...LUNCH, kcal: 1960 }] })
+  render(<App />)
+
+  expect(await screen.findByText('Goal reached')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Choose this meal' })).toBeNull()
 })

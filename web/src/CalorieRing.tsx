@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type PointerEvent } from 'react'
+import { type ReactNode, useState, type CSSProperties, type PointerEvent } from 'react'
 
 const STEP_KCAL = 10
 
@@ -15,13 +15,20 @@ function kcalAt(event: PointerEvent<HTMLElement>, full: number): number {
 
 interface Props {
   label: string
+  /** Below the number. */
+  unit: string
   /** One full turn of the ring in kcal. More than this can still be typed in. */
   full: number
   value: string
+  /** Left for the whole day, shown as a paler part of the ring. */
+  left?: number
+  /** Shown in the middle instead of the number. */
+  result?: ReactNode
+  className?: string
   onChange: (value: string) => void
 }
 
-export function CalorieRing({ label, full, value, onChange }: Props) {
+export function CalorieRing({ label, unit, full, value, left = 0, result, className = '', onChange }: Props) {
   const [dragging, setDragging] = useState(false)
   const kcal = Math.min(Math.max(Number(value), 0), full)
 
@@ -51,26 +58,28 @@ export function CalorieRing({ label, full, value, onChange }: Props) {
 
   return (
     <div
-      className={dragging ? 'ring dragging' : 'ring'}
-      style={{ '--fill': kcal / full } as CSSProperties}
+      className={`ring ${className} ${dragging ? 'dragging' : ''}`}
+      style={{ '--fill': kcal / full, '--left': Math.min(left / full, 1) } as CSSProperties}
       onPointerDown={handleDown}
       onPointerMove={handleMove}
       onPointerUp={() => setDragging(false)}
       onPointerCancel={() => setDragging(false)}
     >
-      <label>
-        <span>{label}</span>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={5000}
-          placeholder="0"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        />
-        <span>kcal</span>
-      </label>
+      {result ?? (
+        <label>
+          <span>{label}</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={5000}
+            placeholder="0"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+          <span>{unit}</span>
+        </label>
+      )}
     </div>
   )
 }

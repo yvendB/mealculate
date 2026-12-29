@@ -59,6 +59,8 @@ function fill(fields: Record<string, string>) {
 
 beforeEach(() => {
   mockApi(200, { suggestions: [] })
+  // In the evening, so that dinner is next.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 29, 18) })
   // Browser features that jsdom does not have.
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   Element.prototype.animate = vi.fn()
@@ -69,6 +71,7 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 function sentBudgets(fetchMock: ReturnType<typeof mockApi>) {
