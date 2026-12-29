@@ -462,7 +462,7 @@ dd .diff {
   background-color: var(--third);
 }
 
-/* The items are stops on a line, in the same colours as the bar above. */
+/* A line next to the items, in the same colours as the bar above. */
 .card ul {
   list-style: none;
 }
@@ -472,31 +472,32 @@ dd .diff {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0 8px;
-  padding: 7px 0 7px 26px;
+  padding: 7px 0 7px 18px;
 }
 
 .card li::before {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  width: 14px;
-  background-image: radial-gradient(circle at 7px 18px, var(--surface) 3.5px, transparent 4px);
+  width: 6px;
 }
 
 .card li:first-child::before {
-  border-top-left-radius: 7px;
-  border-top-right-radius: 7px;
+  border-radius: 3px 3px 0 0;
 }
 
 .card li:last-child::before {
-  border-bottom-left-radius: 7px;
-  border-bottom-right-radius: 7px;
+  border-radius: 0 0 3px 3px;
+}
+
+.card li:only-child::before {
+  border-radius: 3px;
 }
 
 .card li + li::after {
   content: '';
   position: absolute;
-  inset: 0 0 auto 26px;
+  inset: 0 0 auto 18px;
   height: 1px;
   background: var(--track);
 }
