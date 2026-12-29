@@ -60,11 +60,17 @@ export interface Product extends ProductInput {
   warnings: string[]
 }
 
+/** Nutrition that may have gaps. */
+export type KnownNutrition = { [Name in keyof Nutrition]: number | null }
+
+export const isComplete = (nutrition: KnownNutrition): nutrition is Nutrition =>
+  Object.values(nutrition).every((value) => value !== null)
+
 export interface BarcodeMatch {
   barcode: string
   name: string
   pack_g: number | null
-  nutrition: Nutrition | null
+  nutrition: KnownNutrition
 }
 
 /** The daily goal. null for a macro means "any amount". */

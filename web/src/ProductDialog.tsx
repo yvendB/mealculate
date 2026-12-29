@@ -4,6 +4,7 @@ import {
   type BarcodeMatch,
   changeProduct,
   deleteProduct,
+  isComplete,
   lookUpBarcode,
   MEALS,
   type Meal,
@@ -11,6 +12,7 @@ import {
   type Product,
   type ProductInput,
 } from './api.ts'
+import { BarcodeField } from './BarcodeField.tsx'
 import { NumberField } from './NumberField.tsx'
 import { Section } from './Section.tsx'
 import { useUnits } from './units.ts'
@@ -73,7 +75,6 @@ function readForm(form: HTMLFormElement, inStock: boolean): ProductInput {
 export function ProductDialog({ product, onClose, onSaved }: Props) {
   const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
-  const barcode = useRef<HTMLInputElement>(null)
 
   const [kind, setKind] = useState<Portions['kind']>(product?.portions.kind ?? 'mass')
   const [found, setFound] = useState<BarcodeMatch | null>(null)
@@ -82,6 +83,11 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
   const [confirming, setConfirming] = useState(false)
 
   useEffect(() => dialog.current!.showModal(), [])
+
+  // After a look-up, continue with the first thing that is still missing.
+  useEffect(() => {
+    if (found) dialog.current!.querySelector<HTMLInputElement>('.fields input:invalid')?.focus()
+  }, [found])
 
   /** Runs one API call at a time and shows its error, if there is one. */
   async function run(action: () => Promise<void>) {
@@ -108,14 +114,15 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
     })
   }
 
-  const lookUp = () =>
+  const lookUp = (code: string) =>
     run(async () => {
-      const match = await lookUpBarcode(barcode.current!.value)
+      setFound(null)
+      const match = await lookUpBarcode(code)
       setFound(match)
       setMessage(
-        match.nutrition
+        isComplete(match.nutrition)
           ? 'Found it. Check the values against the packet.'
-          : 'Found it, but without all nutrition values. Copy them from the packet.',
+          : 'Some values are missing. Copy them from the packet.',
       )
     })
 
@@ -128,25 +135,12 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
       <form onSubmit={save}>
         <h2>{product ? 'Change product' : 'Add product'}</h2>
 
-        <div className="barcode">
-          <label className="input">
-            Barcode (optional)
-            <span>
-              <input
-                ref={barcode}
-                name="barcode"
-                inputMode="numeric"
-                autoComplete="off"
-                defaultValue={product?.barcode ?? ''}
-              />
-            </span>
-          </label>
-          {!product && (
-            <button type="button" className="button" disabled={busy} onClick={lookUp}>
-              Look up
-            </button>
-          )}
-        </div>
+        <BarcodeField
+          label="Barcode (optional)"
+          value={product?.barcode}
+          busy={busy}
+          onLookUp={product ? undefined : lookUp}
+        />
 
         {/* A new key makes React build these fields again, with the values that
             were looked up. */}

@@ -77,6 +77,7 @@ def test_a_missing_macro_makes_the_record_unusable():
     assert match.nutrition is None
     assert "carbohydrates" in match.missing
     assert not match.complete
+    assert match.known == {"kcal": 263, "protein_g": 19, "fat_g": 21}
 
 
 def test_a_missing_pack_size_is_reported_but_keeps_the_nutrition():

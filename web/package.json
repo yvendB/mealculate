@@ -13,7 +13,8 @@
     "@fontsource-variable/red-hat-display": "^6.0.0",
     "@fontsource-variable/red-hat-text": "^6.0.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",

@@ -116,6 +116,7 @@ def test_barcode_lookup(client, monkeypatch):
         pack_g=400,
         nutrition=Nutrition(kcal=62, carbs_g=4, protein_g=11, fat_g=0.2),
         missing=(),
+        known={"kcal": 62, "carbs_g": 4, "protein_g": 11, "fat_g": 0.2},
     )
     monkeypatch.setattr(openfoodfacts, "lookup", {"4006381333931": match}.get)
 
@@ -128,6 +129,28 @@ def test_barcode_lookup(client, monkeypatch):
     }
     assert client.get("/api/barcodes/96385074").status_code == 404
     assert client.get("/api/barcodes/123").status_code == 422
+
+
+def test_barcode_lookup_keeps_the_values_that_are_there(client, monkeypatch):
+    # Common for fresh meat.
+    match = openfoodfacts.Match(
+        barcode="4006381333931",
+        name="Minced beef",
+        brands="",
+        quantity_raw=None,
+        pack_g=None,
+        nutrition=None,
+        missing=("carbohydrates", "protein", "fat", "pack size"),
+        known={"kcal": 220},
+    )
+    monkeypatch.setattr(openfoodfacts, "lookup", lambda code: match)
+
+    assert client.get("/api/barcodes/4006381333931").json()["nutrition"] == {
+        "kcal": 220,
+        "carbs_g": None,
+        "protein_g": None,
+        "fat_g": None,
+    }
 
 
 def test_barcode_lookup_without_open_food_facts(client, monkeypatch):

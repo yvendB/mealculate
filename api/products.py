@@ -97,13 +97,22 @@ class ProductOut(ProductIn):
     warnings: list[str]
 
 
+class KnownNutrition(BaseModel):
+    """Per 100 g. None if Open Food Facts does not have the value."""
+
+    kcal: float | None = None
+    carbs_g: float | None = None
+    protein_g: float | None = None
+    fat_g: float | None = None
+
+
 class LookupOut(BaseModel):
     """What Open Food Facts knows. The portions are up to the user."""
 
     barcode: str
     name: str
     pack_g: float | None
-    nutrition: Nutrition | None
+    nutrition: KnownNutrition
 
 
 def valid_barcode(text: str) -> str:
@@ -222,5 +231,5 @@ def look_up_barcode(code: str, _: CurrentAccount) -> LookupOut:
         barcode=barcode.normalise(code),
         name=match.label if match.name else "",
         pack_g=match.pack_g,
-        nutrition=match.nutrition,
+        nutrition=KnownNutrition(**match.known),
     )

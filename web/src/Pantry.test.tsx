@@ -102,17 +102,18 @@ test('adds a product that is sold in packs', async () => {
 })
 
 test('fills in what is known about a barcode', async () => {
+  const nutrition = { kcal: 62, carbs_g: 4, protein_g: 11, fat_g: 0.2 }
   mockApi({
     'GET /api/products': [200, []],
     'GET /api/barcodes/4006381333931': [
       200,
-      { barcode: '4006381333931', name: 'Skyr (Brand)', pack_g: 400, nutrition: SKYR },
+      { barcode: '4006381333931', name: 'Skyr (Brand)', pack_g: 400, nutrition },
     ],
   })
   render(<Pantry />)
 
   fireEvent.click(screen.getByRole('button', { name: 'Add product' }))
-  fill({ Barcode: '4006381333931' })
+  fill({ 'Barcode (optional)': '4006381333931' })
   fireEvent.click(screen.getByRole('button', { name: 'Look up' }))
 
   expect(await screen.findByDisplayValue('Skyr (Brand)')).toBeTruthy()
