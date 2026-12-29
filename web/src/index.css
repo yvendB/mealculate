@@ -2,6 +2,8 @@
    https://app.subframe.com/104ab18cb2f6. The colours are in designs.css. */
 :root {
   color-scheme: dark;
+  /* The same in every design: at least 3:1 on all of their backgrounds (for lines). */
+  --danger: light-dark(#b3123a, #ff4453);
   --move: 300ms cubic-bezier(0.22, 1, 0.36, 1);
 
   --display: 'Red Hat Display Variable', 'Helvetica Neue', Arial, sans-serif;
@@ -981,6 +983,21 @@ fieldset.two label {
 
 .actions p {
   flex: 1 0 100%;
+}
+
+.actions .warning-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--danger);
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.warning-box svg {
+  flex: none;
+  color: var(--danger);
 }
 
 .actions p:empty {

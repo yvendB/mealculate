@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type Goal, setGoal } from './api.ts'
 import { GoalCalculator } from './GoalCalculator.tsx'
+import { Icon } from './Icon.tsx'
 import { NumberField } from './NumberField.tsx'
 
 interface Props {
@@ -14,6 +15,7 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
   const [kcal, setKcal] = useState(goal ? String(goal.kcal) : '')
   // Someone without a goal probably does not know the number yet.
   const [calculating, setCalculating] = useState(goal === null)
+  const [warning, setWarning] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -56,7 +58,7 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
                 value={kcal}
                 onChange={(event) => {
                   setKcal(event.target.value)
-                  setMessage('')
+                  setWarning('')
                 }}
               />
               kcal
@@ -70,9 +72,9 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
         </div>
         {calculating && (
           <GoalCalculator
-            onResult={(result, warning) => {
+            onResult={(result, resultWarning) => {
               setKcal(String(result))
-              setMessage(warning)
+              setWarning(resultWarning)
             }}
           />
         )}
@@ -82,6 +84,11 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
           <NumberField label="Fat" name="fat_g" value={goal?.fat_g} unit="g" max={1000} optional />
         </div>
         <div className="actions">
+          {/* Always there, so that a screen reader notices when it gets a text. */}
+          <p role="status" className={warning && 'warning-box'}>
+            {warning && <Icon path="M12 4L2.5 20h19L12 4zM12 10v4M12 17v.01" />}
+            {warning}
+          </p>
           <p role="status">{message}</p>
           <button type="button" className="button" onClick={() => dialog.current!.close()}>
             Cancel
