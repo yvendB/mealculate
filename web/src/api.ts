@@ -1,4 +1,4 @@
-// The shapes here mirror the Pydantic models in api/main.py and api/products.py.
+// The shapes here mirror the Pydantic models in api/.
 
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const
 export type Meal = (typeof MEALS)[number]
@@ -68,7 +68,20 @@ export interface BarcodeMatch {
   nutrition: Nutrition | null
 }
 
-/** Calls the API. Throws an Error with a message that can be shown to the user. */
+export const SIGNED_OUT = 'signed-out'
+
+/** The message can be shown to the user. */
+export class ApiError extends Error {
+  /** undefined if there was no answer at all. */
+  status: number | undefined
+
+  constructor(message: string, status: number | undefined) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** Calls the API. Throws an ApiError unless it succeeds. */
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method,
@@ -76,7 +89,9 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => null)
 
-  if (!response?.ok) throw new Error(await errorText(response))
+  // The session has ended, for example after 30 days. App.tsx listens for this.
+  if (response?.status === 401) window.dispatchEvent(new Event(SIGNED_OUT))
+  if (!response?.ok) throw new ApiError(await errorText(response), response?.status)
   // 204 No Content is the answer to a delete.
   return response.status === 204 ? (undefined as T) : response.json()
 }
@@ -106,3 +121,20 @@ export const deleteProduct = (id: number) => call<void>('DELETE', `/api/products
 
 export const lookUpBarcode = (code: string) =>
   call<BarcodeMatch>('GET', `/api/barcodes/${encodeURIComponent(code)}`)
+
+export interface Account {
+  email: string
+}
+
+export const fetchAccount = () => call<Account>('GET', '/api/account')
+
+export const createAccount = (email: string, password: string) =>
+  call<Account>('POST', '/api/account', { email, password })
+
+export const signIn = (email: string, password: string) =>
+  call<Account>('POST', '/api/session', { email, password })
+
+export const signOut = () => call<void>('DELETE', '/api/session')
+
+export const deleteAccount = (password: string) =>
+  call<void>('POST', '/api/account/delete', { password })

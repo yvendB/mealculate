@@ -1,4 +1,4 @@
-"""The connection to PostgreSQL, and all SQL for the pantry."""
+"""The connection to PostgreSQL, and all SQL."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from psycopg_pool import ConnectionPool
 DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql://whatfits:whatfits@127.0.0.1:5432/whatfits"
 )
-SCHEMA = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
+MIGRATIONS = Path(__file__).with_name("migrations")
 
 Row = dict[str, Any]
 
@@ -36,19 +36,86 @@ def get_connection() -> Iterator[Connection[Row]]:
 Database = Annotated[Connection[Row], Depends(get_connection, scope="function")]
 
 
-def create_tables(db: Connection[Row]) -> bool:
-    """Set up an empty database. False if that has already been done."""
-    if db.execute("SELECT to_regclass('product') AS name").fetchone()["name"]:
-        return False
-    db.execute(SCHEMA)
-    return True
+def migrate(db: Connection[Row]) -> None:
+    """Bring the tables up to date: run every file in migrations/ once, in order.
+
+    A file that has been released is never edited. A change is a new file.
+    """
+    # Two servers that start at the same time must not both do this.
+    db.execute("SELECT pg_advisory_xact_lock(1)")
+    db.execute("CREATE TABLE IF NOT EXISTS migration (name text PRIMARY KEY)")
+    done = {row["name"] for row in db.execute("SELECT name FROM migration")}
+
+    # The first version of the app had the product table, but no list of migrations.
+    if not done and db.execute("SELECT to_regclass('product') AS name").fetchone()["name"]:
+        done.add("001_products.sql")
+        db.execute("INSERT INTO migration VALUES ('001_products.sql')")
+
+    for file in sorted(MIGRATIONS.glob("*.sql")):
+        if file.name not in done:
+            db.execute(file.read_text(encoding="utf-8"))
+            db.execute("INSERT INTO migration VALUES (%s)", [file.name])
 
 
-def all_products(db: Connection[Row]) -> list[Row]:
-    return db.execute("SELECT * FROM product ORDER BY lower(name), id").fetchall()
+# --- accounts and sessions ---
 
 
-def insert_product(db: Connection[Row], values: Row) -> Row:
+def insert_account(db: Connection[Row], email: str, password_hash: str) -> int | None:
+    """None if there already is an account with this email."""
+    row = db.execute(
+        "INSERT INTO account (email, password_hash) VALUES (%s, %s)"
+        " ON CONFLICT (email) DO NOTHING RETURNING id",
+        [email, password_hash],
+    ).fetchone()
+    return row["id"] if row else None
+
+
+def account_by_email(db: Connection[Row], email: str) -> Row | None:
+    return db.execute("SELECT * FROM account WHERE email = %s", [email]).fetchone()
+
+
+def account_by_session(db: Connection[Row], token_hash: bytes) -> Row | None:
+    return db.execute(
+        "SELECT account.* FROM session JOIN account ON account.id = session.account_id"
+        " WHERE token_hash = %s AND expires_at > now()",
+        [token_hash],
+    ).fetchone()
+
+
+def delete_account(db: Connection[Row], account_id: int) -> None:
+    """Sessions and products go with it (ON DELETE CASCADE)."""
+    db.execute("DELETE FROM account WHERE id = %s", [account_id])
+
+
+def insert_session(db: Connection[Row], token_hash: bytes, account_id: int, days: int) -> None:
+    db.execute("DELETE FROM session WHERE expires_at < now()")
+    db.execute(
+        "INSERT INTO session VALUES (%s, %s, now() + make_interval(days => %s))",
+        [token_hash, account_id, days],
+    )
+
+
+def delete_session(db: Connection[Row], token_hash: bytes) -> None:
+    db.execute("DELETE FROM session WHERE token_hash = %s", [token_hash])
+
+
+# --- products: every query is limited to one account ---
+
+
+def adopt_products(db: Connection[Row], account_id: int) -> bool:
+    """Take over products from before there were accounts. False if there are none."""
+    query = "UPDATE product SET account_id = %s WHERE account_id IS NULL"
+    return db.execute(query, [account_id]).rowcount > 0
+
+
+def all_products(db: Connection[Row], account_id: int) -> list[Row]:
+    return db.execute(
+        "SELECT * FROM product WHERE account_id = %s ORDER BY lower(name), id", [account_id]
+    ).fetchall()
+
+
+def insert_product(db: Connection[Row], account_id: int, values: Row) -> Row:
+    values = {**values, "account_id": account_id}
     query = sql.SQL("INSERT INTO product ({}) VALUES ({}) RETURNING *").format(
         sql.SQL(", ").join(map(sql.Identifier, values)),
         sql.SQL(", ").join(map(sql.Placeholder, values)),
@@ -56,17 +123,22 @@ def insert_product(db: Connection[Row], values: Row) -> Row:
     return db.execute(query, values).fetchone()
 
 
-def update_product(db: Connection[Row], product_id: int, values: Row) -> Row | None:
-    """None if there is no product with this id."""
-    query = sql.SQL("UPDATE product SET {} WHERE id = %(id)s RETURNING *").format(
+def update_product(
+    db: Connection[Row], account_id: int, product_id: int, values: Row
+) -> Row | None:
+    """None if this account has no product with this id."""
+    query = sql.SQL(
+        "UPDATE product SET {} WHERE id = %(id)s AND account_id = %(account_id)s RETURNING *"
+    ).format(
         sql.SQL(", ").join(
             sql.SQL("{} = {}").format(sql.Identifier(name), sql.Placeholder(name))
             for name in values
         )
     )
-    return db.execute(query, {**values, "id": product_id}).fetchone()
+    return db.execute(query, {**values, "id": product_id, "account_id": account_id}).fetchone()
 
 
-def delete_product(db: Connection[Row], product_id: int) -> bool:
-    """False if there is no product with this id."""
-    return db.execute("DELETE FROM product WHERE id = %s", [product_id]).rowcount == 1
+def delete_product(db: Connection[Row], account_id: int, product_id: int) -> bool:
+    """False if this account has no product with this id."""
+    query = "DELETE FROM product WHERE id = %s AND account_id = %s"
+    return db.execute(query, [product_id, account_id]).rowcount == 1
