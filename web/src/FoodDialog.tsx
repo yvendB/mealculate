@@ -15,11 +15,13 @@ import {
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
 import { gramsAsFood } from './budget.ts'
+import { apiText, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
+import type { Texts } from './texts/en.ts'
 import { foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
 
-const SOURCES = { pantry: 'Pantry', barcode: 'Barcode', calories: 'Calories' }
-type Source = keyof typeof SOURCES
+const SOURCES = ['pantry', 'barcode', 'calories'] as const
+type Source = (typeof SOURCES)[number]
 
 /** A food with known values, from the pantry or from Open Food Facts. */
 interface KnownFood {
@@ -33,11 +35,11 @@ const NOTHING_KNOWN: Pick<BarcodeMatch, 'name' | 'nutrition'> = {
   nutrition: { kcal: null, carbs_g: null, protein_g: null, fat_g: null },
 }
 
-function readFood(form: HTMLFormElement): KnownFood {
+function readFood(form: HTMLFormElement, t: Texts): KnownFood {
   const data = new FormData(form)
   const number = (name: string) => Number(data.get(name))
   return {
-    name: String(data.get('name')).trim() || 'Unnamed product',
+    name: String(data.get('name')).trim() || t.unnamedProduct,
     per100g: {
       kcal: number('kcal'),
       carbs_g: number('carbs_g'),
@@ -56,6 +58,7 @@ interface Props {
 
 /** Adds something that was eaten but not suggested. */
 export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
+  const t = useTexts()
   const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
   const amount = useRef<HTMLInputElement>(null)
@@ -116,14 +119,14 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           throw reason
         })
         if (match && isComplete(match.nutrition)) {
-          choose({ name: match.name || 'Unnamed product', per100g: match.nutrition }, match.pack_g)
+          choose({ name: match.name || t.unnamedProduct, per100g: match.nutrition }, match.pack_g)
         } else {
           choose(null, match?.pack_g ?? null)
           setGaps(match ?? NOTHING_KNOWN)
           setMessage(
             match
-              ? 'Some values are missing. Copy them from the packet.'
-              : 'Open Food Facts does not know it. Copy the values from the packet.',
+              ? t.valuesMissing
+              : t.productUnknown,
           )
           return
         }
@@ -137,7 +140,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     if (source === 'calories') {
       const data = new FormData(event.currentTarget)
       eaten = {
-        name: String(data.get('name')).trim() || 'Something else',
+        name: String(data.get('name')).trim() || t.somethingElse,
         amount: '',
         kcal: Number(data.get('kcal')),
         carbs_g: null,
@@ -145,10 +148,10 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
         fat_g: null,
       }
     } else if (food || gaps) {
-      const { name, per100g } = food ?? readFood(event.currentTarget)
+      const { name, per100g } = food ?? readFood(event.currentTarget, t)
       eaten = gramsAsFood(name, per100g, grams)
     } else {
-      setMessage(source === 'pantry' ? 'Choose a product.' : 'Scan a barcode first.')
+      setMessage(source === 'pantry' ? t.chooseProduct : t.scanFirst)
       return
     }
     run(async () => {
@@ -157,12 +160,12 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   }
 
   return (
-    <dialog ref={dialog} aria-label="Add food" onClose={onClose}>
+    <dialog ref={dialog} aria-label={t.addFood} onClose={onClose}>
       <form onSubmit={save}>
-        <h2>Add food</h2>
+        <h2>{t.addFood}</h2>
 
         <fieldset>
-          <legend>Meal</legend>
+          <legend>{t.meal}</legend>
           {MEALS.map((option) => (
             <label key={option}>
               <input
@@ -171,14 +174,14 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
                 checked={meal === option}
                 onChange={() => setMeal(option)}
               />
-              <span>{option}</span>
+              <span>{t.mealsShort[option]}</span>
             </label>
           ))}
         </fieldset>
 
         <fieldset className="three">
-          <legend>From</legend>
-          {(Object.keys(SOURCES) as Source[]).map((option) => (
+          <legend>{t.from}</legend>
+          {SOURCES.map((option) => (
             <label key={option}>
               <input
                 type="radio"
@@ -189,17 +192,17 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
                   choose(null, null)
                 }}
               />
-              <span>{SOURCES[option]}</span>
+              <span>{t[option]}</span>
             </label>
           ))}
         </fieldset>
 
         {source === 'pantry' && (
           <label className="input">
-            Product
+            {t.product}
             <span>
               <select defaultValue="" onChange={(event) => chooseProduct(event.target.value)}>
-                <option value="">Choose…</option>
+                <option value="">{t.choose}</option>
                 {products.map((product) => (
                   <option key={product.id} value={product.id}>
                     {product.name}
@@ -212,12 +215,12 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
 
         {source === 'barcode' && (
           <>
-            <BarcodeField label="Barcode number" busy={busy} onLookUp={lookUp} />
+            <BarcodeField label={t.barcodeNumber} busy={busy} onLookUp={lookUp} />
             {food && <p className="name">{food.name}</p>}
             {gaps && (
               <>
                 <label className="input">
-                  Name
+                  {t.name}
                   <span>
                     <input
                       name="name"
@@ -227,13 +230,13 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
                     />
                   </span>
                 </label>
-                <div className="group" role="group" aria-label="Per 100 g">
-                  <h3>Per 100 g</h3>
+                <div className="group" role="group" aria-label={t.per100g}>
+                  <h3>{t.per100g}</h3>
                   <div className="columns four">
                     <NumberField label="kcal" name="kcal" value={gaps.nutrition.kcal} max={900} />
-                    <NumberField label="Carbs" name="carbs_g" value={gaps.nutrition.carbs_g} max={100} unit="g" />
-                    <NumberField label="Protein" name="protein_g" value={gaps.nutrition.protein_g} max={100} unit="g" />
-                    <NumberField label="Fat" name="fat_g" value={gaps.nutrition.fat_g} max={100} unit="g" />
+                    <NumberField label={t.carbs} name="carbs_g" value={gaps.nutrition.carbs_g} max={100} unit="g" />
+                    <NumberField label={t.protein} name="protein_g" value={gaps.nutrition.protein_g} max={100} unit="g" />
+                    <NumberField label={t.fat} name="fat_g" value={gaps.nutrition.fat_g} max={100} unit="g" />
                   </div>
                 </div>
               </>
@@ -244,13 +247,13 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
         {source === 'calories' ? (
           <div className="columns two">
             <label className="input">
-              Name (optional)
+              {t.nameOptional}
               <span>
                 <input name="name" maxLength={100} autoComplete="off" />
               </span>
             </label>
             <label className="input">
-              Calories eaten
+              {t.caloriesEaten}
               <span>
                 <input type="number" inputMode="numeric" name="kcal" required min={1} max={5000} />
                 kcal
@@ -259,7 +262,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           </div>
         ) : (
           <label className="input">
-            Amount
+            {t.amount}
             <span>
               <input
                 ref={amount}
@@ -279,16 +282,16 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
 
         <div className="actions">
           <p role="status">
-            {message ||
+            {apiText(message, t) ||
               (food &&
                 grams > 0 &&
                 `${Math.round(gramsAsFood(food.name, food.per100g, grams).kcal)} kcal`)}
           </p>
           <button type="button" className="button" onClick={() => dialog.current!.close()}>
-            Cancel
+            {t.cancel}
           </button>
           <button type="submit" className="button strong" disabled={busy}>
-            Add
+            {t.add}
           </button>
         </div>
       </form>

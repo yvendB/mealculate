@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { type Day, type Entry, type Meal, MEALS } from './api.ts'
 import { total } from './budget.ts'
 import { Icon } from './Icon.tsx'
+import { useTexts } from './language.ts'
 
 interface Props {
   day: Day
@@ -15,6 +16,7 @@ interface Props {
 
 /** The meals of today. Tapping one shows what it consisted of. */
 export function Today({ day, busy, fresh, onOpen, onRemove }: Props) {
+  const t = useTexts()
   // Removing a meal takes a second tap on the same button, within 4 seconds.
   const [confirming, setConfirming] = useState<Meal | null>(null)
   useEffect(() => {
@@ -29,22 +31,22 @@ export function Today({ day, busy, fresh, onOpen, onRemove }: Props) {
   })).filter(({ entries }) => entries.length > 0)
 
   return (
-    <section className="today" aria-label="Eaten today">
+    <section className="today" aria-label={t.eatenToday}>
       <h2>
-        Eaten today <small>{Math.round(total(day.entries).kcal)} kcal</small>
+        {t.eatenToday} <small>{Math.round(total(day.entries).kcal)} kcal</small>
       </h2>
-      {meals.length === 0 && <p>Nothing yet.</p>}
+      {meals.length === 0 && <p>{t.nothingYet}</p>}
       <ul className="products">
         {meals.map(({ meal, entries }) => (
           <li key={meal} className={meal === fresh ? 'fresh' : ''}>
             <button type="button" className="product" onClick={() => onOpen(meal)}>
-              <span className="name">{meal}</span>{' '}
+              <span className="name">{t.meals[meal]}</span>{' '}
               <span>{Math.round(total(entries).kcal)} kcal</span>
             </button>
             <button
               type="button"
               className={confirming === meal ? 'trash confirming' : 'trash'}
-              aria-label={confirming === meal ? `Really remove ${meal}?` : `Remove ${meal}`}
+              aria-label={(confirming === meal ? t.reallyRemove : t.remove)(t.meals[meal])}
               disabled={busy}
               onClick={() => {
                 if (confirming !== meal) return setConfirming(meal)
@@ -53,7 +55,7 @@ export function Today({ day, busy, fresh, onOpen, onRemove }: Props) {
               }}
             >
               {confirming === meal ? (
-                'Remove?'
+                t.removeShort
               ) : (
                 <Icon path="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
               )}

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Icon } from './Icon.tsx'
+import { useTexts } from './language.ts'
 import { Scanner } from './Scanner.tsx'
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 /** The number of a barcode, typed in or read with the camera. */
 export function BarcodeField({ label, value, busy, onLookUp }: Props) {
+  const t = useTexts()
   const input = useRef<HTMLInputElement>(null)
   const [scanning, setScanning] = useState(false)
 
@@ -36,13 +38,13 @@ export function BarcodeField({ label, value, busy, onLookUp }: Props) {
           disabled={busy}
           onClick={() => onLookUp(input.current!.value)}
         >
-          Look up
+          {t.lookUp}
         </button>
       )}
       <button
         type="button"
         className="button strong scan"
-        aria-label="Scan barcode"
+        aria-label={t.scanBarcode}
         disabled={busy}
         onClick={() => setScanning(true)}
       >

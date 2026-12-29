@@ -1,10 +1,12 @@
+import { numberText } from './language.ts'
+import type { Texts } from './texts/en.ts'
 import { KG_PER_POUND, type Units } from './units.ts'
 
 export const ACTIVITIES = [
-  { factor: 1.2, label: 'Mostly sitting' },
-  { factor: 1.375, label: 'Light: sport 1 to 3 times a week' },
-  { factor: 1.55, label: 'Active: sport 3 to 5 times a week' },
-  { factor: 1.725, label: 'Very active: sport 6 to 7 times a week' },
+  { factor: 1.2, name: 'sitting' },
+  { factor: 1.375, name: 'light' },
+  { factor: 1.55, name: 'active' },
+  { factor: 1.725, name: 'veryActive' },
 ] as const
 
 export type Direction = 'lose' | 'keep' | 'gain'
@@ -44,19 +46,18 @@ export function dailyCalories(body: Body): number {
 }
 
 /** A short warning if the plan is not a healthy one, or ''. */
-export function warning(body: Body, units: Units = 'metric'): string {
+export function warning(body: Body, units: Units, t: Texts): string {
   const { weightKg, heightCm, age, direction, kgPerWeek } = body
   const bmi = weightKg / (heightCm / 100) ** 2
   // Per week: up to 1 kg and 1% of the weight to lose, up to 0.5% to gain.
   const most = direction === 'lose' ? Math.min(1, weightKg * 0.01) : weightKg * 0.005
 
-  if (age !== null && age < 18) return 'This formula is only made for adults.'
-  if (direction === 'lose' && bmi < 18.5) return 'You are already underweight. Better not lose more.'
+  if (age !== null && age < 18) return t.onlyAdults
+  if (direction === 'lose' && bmi < 18.5) return t.underweight
   if (direction !== 'keep' && kgPerWeek > most) {
-    const limit =
-      units === 'us' ? `${(most / KG_PER_POUND).toFixed(1)} lb` : `${most.toFixed(1)} kg`
-    return `That is fast. Up to ${limit} a week is healthier.`
+    const [limit, unit] = units === 'us' ? [most / KG_PER_POUND, 'lb'] : [most, 'kg']
+    return t.tooFast(`${numberText(limit.toFixed(1), t)} ${unit}`)
   }
-  if (dailyCalories(body) < 1200) return 'Under 1200 kcal a day only with a doctor.'
+  if (dailyCalories(body) < 1200) return t.tooLittle
   return ''
 }

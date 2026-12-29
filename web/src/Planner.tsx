@@ -12,6 +12,7 @@ import { EMPTY, type Fields, nextMeal, recommended, toBudget } from './budget.ts
 import { BudgetForm } from './BudgetForm.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
 import { GoalDialog } from './GoalDialog.tsx'
+import { apiText, useTexts } from './language.ts'
 import { MealDialog } from './MealDialog.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
 import { Toast } from './Toast.tsx'
@@ -38,6 +39,7 @@ interface Done {
 
 /** The start page: see what is left of the day, get meals that fit, track them. */
 export function Planner({ edits, onEdit }: Props) {
+  const t = useTexts()
   const { day, error, busy, load, change } = useToday()
   const [dialog, setDialog] = useState<'goal' | 'food' | Meal | null>(null)
 
@@ -89,28 +91,27 @@ export function Planner({ edits, onEdit }: Props) {
 
   let message = ''
   if (error) {
-    message = error
+    message = apiText(error, t)
   } else if (fields.kcal === '') {
     // The ring says it all.
   } else if (!budget) {
-    message = 'Calories can go up to 5000, and macros up to 1000 g.'
+    message = t.limits
   } else if (answer && !answer.suggestions) {
-    message = 'Could not get suggestions. Check that the API is running.'
+    message = t.noSuggestions
   } else if (answer && suggestions.length === 0) {
-    message = `Nothing in your pantry fits ${answer.budget.kcal} kcal for ${answer.budget.meal}. Try another amount or another meal.`
+    message = t.nothingFits(answer.budget.kcal, answer.budget.meal)
   }
 
-  /** "lunch" and "removed" become "Lunch removed". */
-  function report(what: string, verb: string, undo: Done['undo'], added?: Meal) {
-    const text = `${what[0].toUpperCase()}${what.slice(1)} ${verb}`
-    setDone({ id: Date.now(), text, undo, added })
+  /** "lunch removed" becomes "Lunch removed". */
+  function report(text: string, undo: Done['undo'], added?: Meal) {
+    setDone({ id: Date.now(), text: text[0].toUpperCase() + text.slice(1), undo, added })
   }
 
   /** After food was added. The form goes on to the next meal. */
   function tracked(entries: Entry[]) {
     const { meal } = entries[0]
     onEdit({})
-    report(meal, 'added', () => Promise.all(entries.map(({ id }) => deleteEntry(id))), meal)
+    report(t.added(t.meals[meal]), () => Promise.all(entries.map(({ id }) => deleteEntry(id))), meal)
     showRing()
   }
 
@@ -126,7 +127,7 @@ export function Planner({ edits, onEdit }: Props) {
 
   async function remove(what: string, entries: Entry[], action: () => Promise<void>) {
     const worked = await change(action)
-    if (worked) report(what, 'removed', () => addToToday(entries[0].meal, entries))
+    if (worked) report(t.removed(what), () => addToToday(entries[0].meal, entries))
     return worked
   }
 
@@ -157,12 +158,12 @@ export function Planner({ edits, onEdit }: Props) {
       </p>
       {budget && answer?.suggestions === null && (
         <button type="button" className="button retry" onClick={retry}>
-          Try again
+          {t.tryAgain}
         </button>
       )}
 
-      {suggestions.length > 0 && <h2 className="results-title">Choose your meal</h2>}
-      <section className="results" aria-label="Suggestions" tabIndex={0} ref={list}>
+      {suggestions.length > 0 && <h2 className="results-title">{t.chooseYourMeal}</h2>}
+      <section className="results" aria-label={t.suggestions} tabIndex={0} ref={list}>
         {answer &&
           suggestions.map((suggestion) => (
             <SuggestionCard
@@ -187,7 +188,7 @@ export function Planner({ edits, onEdit }: Props) {
           onOpen={setDialog}
           onRemove={(entries) => {
             const [{ day, meal }] = entries
-            remove(meal, entries, () => deleteMeal(day, meal))
+            remove(t.meals[meal], entries, () => deleteMeal(day, meal))
           }}
         />
       )}

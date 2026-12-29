@@ -22,7 +22,14 @@ The goal can be calculated from weight and height with the Mifflin-St Jeor formu
 ([`web/src/calories.ts`](web/src/calories.ts)). Weight and height are not saved.
 The macros can follow a split of the calories, such as 50/25/25.
 
-The settings have the goal, the colours and the units: metric, or ounces, pounds and
+The page is in English, German, French or Spanish. All texts are in
+[`web/src/texts/`](web/src/texts), one file per language, and the English file is the
+type of the others, so a missing translation does not compile. To add a language,
+translate that file and list it in [`web/src/language.ts`](web/src/language.ts). The API
+always answers in English, and the page translates its messages. Product names stay
+the way they were typed in.
+
+The settings have the goal, the language, the colours and the units: metric, or ounces, pounds and
 feet. Everything is stored in metric units, and only the page converts
 ([`web/src/units.ts`](web/src/units.ts)).
 

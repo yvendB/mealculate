@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { type Body, dailyCalories, warning } from './calories.ts'
+import { en } from './texts/en.ts'
 
 const BODY: Body = {
   weightKg: 80,
@@ -36,5 +37,5 @@ test.each<[Partial<Body>, string]>([
   [{ weightKg: 60, heightCm: 160, sex: 'female', direction: 'lose', kgPerWeek: 0.5 }, '1200'],
   [{ age: 16 }, 'adults'],
 ])('warns about unhealthy plans: %o', (change, text) => {
-  expect(warning({ ...BODY, ...change })).toMatch(text ? new RegExp(text) : /^$/)
+  expect(warning({ ...BODY, ...change }, 'metric', en)).toMatch(text ? new RegExp(text) : /^$/)
 })

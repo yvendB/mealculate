@@ -13,6 +13,7 @@ import {
   type ProductInput,
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
+import { apiText, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
 import { Section } from './Section.tsx'
 import { useUnits } from './units.ts'
@@ -73,6 +74,7 @@ function readForm(form: HTMLFormElement, inStock: boolean): ProductInput {
 }
 
 export function ProductDialog({ product, onClose, onSaved }: Props) {
+  const t = useTexts()
   const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -105,7 +107,7 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
     event.preventDefault()
     const input = readForm(event.currentTarget, product?.in_stock ?? true)
     if (input.meals.length === 0) {
-      setMessage('Choose at least one meal.')
+      setMessage(t.chooseMeal)
       return
     }
     run(async () => {
@@ -121,8 +123,8 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
       setFound(match)
       setMessage(
         isComplete(match.nutrition)
-          ? 'Found it. Check the values against the packet.'
-          : 'Some values are missing. Copy them from the packet.',
+          ? t.foundIt
+          : t.valuesMissing,
       )
     })
 
@@ -131,12 +133,12 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
   const mass = product?.portions.kind === 'mass' ? product.portions : null
 
   return (
-    <dialog ref={dialog} aria-label={product ? 'Change product' : 'Add product'} onClose={onClose}>
+    <dialog ref={dialog} aria-label={product ? t.changeProduct : t.addProduct} onClose={onClose}>
       <form onSubmit={save}>
-        <h2>{product ? 'Change product' : 'Add product'}</h2>
+        <h2>{product ? t.changeProduct : t.addProduct}</h2>
 
         <BarcodeField
-          label="Barcode (optional)"
+          label={t.barcodeOptional}
           value={product?.barcode}
           busy={busy}
           onLookUp={product ? undefined : lookUp}
@@ -146,7 +148,7 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
             were looked up. */}
         <div className="fields" key={found?.barcode}>
           <label className="input">
-            Name
+            {t.name}
             <span>
               <input
                 name="name"
@@ -158,18 +160,18 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
             </span>
           </label>
 
-          <Group title="Per 100 g">
+          <Group title={t.per100g}>
             <div className="columns four">
               <NumberField label="kcal" name="kcal" value={values?.kcal} max={900} />
-              <NumberField label="Carbs" name="carbs_g" value={values?.carbs_g} max={100} unit="g" />
-              <NumberField label="Protein" name="protein_g" value={values?.protein_g} max={100} unit="g" />
-              <NumberField label="Fat" name="fat_g" value={values?.fat_g} max={100} unit="g" />
+              <NumberField label={t.carbs} name="carbs_g" value={values?.carbs_g} max={100} unit="g" />
+              <NumberField label={t.protein} name="protein_g" value={values?.protein_g} max={100} unit="g" />
+              <NumberField label={t.fat} name="fat_g" value={values?.fat_g} max={100} unit="g" />
             </div>
           </Group>
 
-          <Section title="Amounts to suggest" open={!product}>
+          <Section title={t.amountsToSuggest} open={!product}>
             <fieldset className="two">
-              <legend>Measured</legend>
+              <legend>{t.measured}</legend>
               {(['mass', 'pack'] as const).map((option) => (
                 <label key={option}>
                   <input
@@ -179,46 +181,46 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
                     checked={kind === option}
                     onChange={() => setKind(option)}
                   />
-                  <span>{option === 'mass' ? units === 'us' ? 'In ounces' : 'In grams' : 'In packs or pieces'}</span>
+                  <span>{option === 'pack' ? t.inPacks : units === 'us' ? t.inOunces : t.inGrams}</span>
                 </label>
               ))}
             </fieldset>
 
             {kind === 'mass' ? (
               <div className="columns three">
-                <WeightField label="From" name="min_g" value={mass?.min_g} min={1} max={5000} />
-                <WeightField label="To" name="max_g" value={mass?.max_g} min={1} max={5000} />
-                <WeightField label="In steps of" name="step_g" value={mass?.step_g ?? (units === 'us' ? HALF_OUNCE_G : 10)} min={1} max={1000} />
+                <WeightField label={t.smallest} name="min_g" value={mass?.min_g} min={1} max={5000} />
+                <WeightField label={t.largest} name="max_g" value={mass?.max_g} min={1} max={5000} />
+                <WeightField label={t.inStepsOf} name="step_g" value={mass?.step_g ?? (units === 'us' ? HALF_OUNCE_G : 10)} min={1} max={1000} />
               </div>
             ) : (
               <div className="columns two">
                 <label className="input">
-                  Called
+                  {t.called}
                   <span>
-                    <input name="unit" required maxLength={100} defaultValue={pack?.unit ?? 'pack'} />
+                    <input name="unit" required maxLength={100} defaultValue={pack?.unit ?? t.pack} />
                   </span>
                 </label>
-                <WeightField label="One weighs" name="pack_g" value={pack?.pack_g ?? found?.pack_g} min={1} max={5000} />
+                <WeightField label={t.oneWeighs} name="pack_g" value={pack?.pack_g ?? found?.pack_g} min={1} max={5000} />
                 <label className="input">
-                  Can be split
+                  {t.canBeSplit}
                   <span>
                     <select name="fraction" defaultValue={pack?.fraction ?? 1}>
-                      <option value={1}>No, whole only</option>
-                      <option value={0.5}>Into halves</option>
-                      <option value={0.25}>Into quarters</option>
+                      <option value={1}>{t.wholeOnly}</option>
+                      <option value={0.5}>{t.halves}</option>
+                      <option value={0.25}>{t.quarters}</option>
                     </select>
                   </span>
                 </label>
-                <NumberField label="At most per meal" name="max_packs" value={pack?.max_packs ?? 1} min={0.25} max={10} />
-                <WeightField label="Already open" name="open_g" value={pack?.open_g ?? 0} max={5000} />
+                <NumberField label={t.atMostPerMeal} name="max_packs" value={pack?.max_packs ?? 1} min={0.25} max={10} />
+                <WeightField label={t.alreadyOpen} name="open_g" value={pack?.open_g ?? 0} max={5000} />
               </div>
             )}
           </Section>
         </div>
 
-        <Section title="Good for" open={!product}>
+        <Section title={t.goodFor} open={!product}>
           <fieldset>
-            <legend>Meals</legend>
+            <legend>{t.mealsPage}</legend>
             {MEALS.map((meal) => (
               <label key={meal}>
                 <input
@@ -227,14 +229,14 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
                   value={meal}
                   defaultChecked={product ? product.meals.includes(meal) : meal === 'lunch' || meal === 'dinner'}
                 />
-                <span>{meal}</span>
+                <span>{t.mealsShort[meal]}</span>
               </label>
             ))}
           </fieldset>
         </Section>
 
         <div className="actions">
-          <p role="status">{message}</p>
+          <p role="status">{apiText(message, t)}</p>
           {product && (
             <button
               type="button"
@@ -248,14 +250,14 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
                 })
               }}
             >
-              {confirming ? 'Delete for good?' : 'Delete'}
+              {confirming ? t.deleteForGood : t.delete}
             </button>
           )}
           <button type="button" className="button" onClick={() => dialog.current!.close()}>
-            Cancel
+            {t.cancel}
           </button>
           <button type="submit" className="button strong" disabled={busy}>
-            Save
+            {t.save}
           </button>
         </div>
       </form>
