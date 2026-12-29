@@ -1,10 +1,21 @@
 import type { Budget, Item, Suggestion } from './api.ts'
 
-/** "+4", "−19", "±0": how far a value is from its target. */
-function difference(actual: number, target: number): string {
-  const rounded = Math.round(actual) - target
-  if (rounded === 0) return '±0'
-  return rounded > 0 ? `+${rounded}` : `−${-rounded}`
+/** How far a value is from its target, as a coloured tag. */
+function Difference({ off, children }: { off: number; children: string }) {
+  const direction = off > 0 ? 'over' : off < 0 ? 'under' : ''
+  return <span className={`diff ${direction}`}>{children}</span>
+}
+
+/** "4 kcal over", "19 kcal under", "On target" */
+function kcalText(off: number): string {
+  if (off === 0) return 'On target'
+  return `${Math.abs(off)} kcal ${off > 0 ? 'over' : 'under'}`
+}
+
+/** "+2 g", "−2 g", "±0 g" */
+function gramsText(off: number): string {
+  const sign = off > 0 ? '+' : off < 0 ? '−' : '±'
+  return `${sign}${Math.abs(off)} g`
 }
 
 function packNote(item: Item): string | null {
@@ -30,17 +41,22 @@ export function SuggestionCard({ rank, suggestion, budget }: Props) {
     { label: 'Fat', actual: suggestion.fat_g, target: budget.fat_g },
   ]
 
+  const kcalOff = Math.round(suggestion.kcal) - Math.round(budget.kcal)
+
   // The target sits at 95% of the bar, which leaves room to show going over.
   // For small budgets that is not enough room, so the bar grows to fit.
   const barKcal = Math.max(budget.kcal / 0.95, suggestion.kcal)
   const percent = (kcal: number) => `${(kcal / barKcal) * 100}%`
 
   return (
-    <article className="card">
+    <article
+      className="card"
+      data-key={suggestion.items.map((item) => item.product_id).join('+')}
+    >
       <div className="total">
         <span className="rank">{rank}</span>
         <h2>{Math.round(suggestion.kcal)} kcal</h2>
-        <span>{difference(suggestion.kcal, budget.kcal)}</span>
+        <Difference off={kcalOff}>{kcalText(kcalOff)}</Difference>
       </div>
 
       {/* How much each item adds, with a line where the calorie target is. */}
@@ -65,15 +81,23 @@ export function SuggestionCard({ rank, suggestion, budget }: Props) {
       </ul>
 
       <dl>
-        {macros.map(({ label, actual, target }) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>
-              {Math.round(actual)} g{' '}
-              {target !== null && difference(actual, target)}
-            </dd>
-          </div>
-        ))}
+        {macros.map(({ label, actual, target }) => {
+          const off = target === null ? null : Math.round(actual) - Math.round(target)
+          return (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                {Math.round(actual)} g
+                {off !== null && (
+                  <>
+                    {' '}
+                    <Difference off={off}>{gramsText(off)}</Difference>
+                  </>
+                )}
+              </dd>
+            </div>
+          )
+        })}
       </dl>
     </article>
   )

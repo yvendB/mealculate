@@ -6,7 +6,8 @@ It's 9 pm and you have 950 kcal left. What fits — from what is actually in you
 
 ## Running the app
 
-Type in what is left of the day, get meals from the pantry.
+Set what is left of the day by turning the ring or typing it in. The meals update
+as you change it.
 
 ```
 web/     React + TypeScript page
