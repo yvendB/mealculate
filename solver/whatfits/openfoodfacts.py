@@ -30,7 +30,7 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .model import Nutrition
 
@@ -43,10 +43,10 @@ _FIELDS = "code,product_name,brands,quantity,nutriments"
 
 # Open Food Facts spells protein "proteins" and energy "energy-kcal".
 _NUTRIENT_KEYS = {
-    "energy": "energy-kcal_100g",
-    "carbohydrates": "carbohydrates_100g",
-    "protein": "proteins_100g",
-    "fat": "fat_100g",
+    "energy": ("kcal", "energy-kcal_100g"),
+    "carbohydrates": ("carbs_g", "carbohydrates_100g"),
+    "protein": ("protein_g", "proteins_100g"),
+    "fat": ("fat_g", "fat_100g"),
 }
 
 
@@ -91,6 +91,9 @@ class Match:
     pack_g: float | None
     nutrition: Nutrition | None
     missing: tuple[str, ...]
+    # The values per 100 g that are there, also if others are missing. The names
+    # are the ones in Nutrition.
+    known: dict[str, float] = field(default_factory=dict)
 
     @property
     def complete(self) -> bool:
@@ -111,16 +114,16 @@ def _brands_text(raw) -> str:
 
 def _to_match(entry: dict) -> Match:
     nutriments = entry.get("nutriments") or {}
-    values: dict[str, float] = {}
+    known: dict[str, float] = {}
     missing: list[str] = []
 
-    for label, key in _NUTRIENT_KEYS.items():
+    for label, (name, key) in _NUTRIENT_KEYS.items():
         value = nutriments.get(key)
         if value is None:
             missing.append(label)
         else:
             try:
-                values[label] = float(value)
+                known[name] = float(value)
             except (TypeError, ValueError):
                 missing.append(label)
 
@@ -129,14 +132,7 @@ def _to_match(entry: dict) -> Match:
     if pack_g is None:
         missing.append("pack size")
 
-    nutrition = None
-    if not {"energy", "carbohydrates", "protein", "fat"} & set(missing):
-        nutrition = Nutrition(
-            kcal=values["energy"],
-            carbs_g=values["carbohydrates"],
-            protein_g=values["protein"],
-            fat_g=values["fat"],
-        )
+    nutrition = Nutrition(**known) if len(known) == len(_NUTRIENT_KEYS) else None
 
     return Match(
         barcode=str(entry.get("code") or ""),
@@ -146,6 +142,7 @@ def _to_match(entry: dict) -> Match:
         pack_g=pack_g,
         nutrition=nutrition,
         missing=tuple(missing),
+        known=known,
     )
 
 

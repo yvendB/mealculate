@@ -1,16 +1,21 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import {
   addToToday,
+  ApiError,
+  type BarcodeMatch,
   type Entry,
   fetchProducts,
   type Food,
+  isComplete,
   lookUpBarcode,
   type Meal,
   MEALS,
   type Nutrition,
   type Product,
 } from './api.ts'
+import { BarcodeField } from './BarcodeField.tsx'
 import { gramsAsFood } from './budget.ts'
+import { NumberField } from './NumberField.tsx'
 
 const SOURCES = { pantry: 'Pantry', barcode: 'Barcode', calories: 'Calories' }
 type Source = keyof typeof SOURCES
@@ -19,6 +24,26 @@ type Source = keyof typeof SOURCES
 interface KnownFood {
   name: string
   per100g: Nutrition
+}
+
+/** The start for typing in a food that Open Food Facts does not have. */
+const NOTHING_KNOWN: Pick<BarcodeMatch, 'name' | 'nutrition'> = {
+  name: '',
+  nutrition: { kcal: null, carbs_g: null, protein_g: null, fat_g: null },
+}
+
+function readFood(form: HTMLFormElement): KnownFood {
+  const data = new FormData(form)
+  const number = (name: string) => Number(data.get(name))
+  return {
+    name: String(data.get('name')).trim() || 'Unnamed product',
+    per100g: {
+      kcal: number('kcal'),
+      carbs_g: number('carbs_g'),
+      protein_g: number('protein_g'),
+      fat_g: number('fat_g'),
+    },
+  }
 }
 
 interface Props {
@@ -31,12 +56,14 @@ interface Props {
 /** Adds something that was eaten but not suggested. */
 export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const barcode = useRef<HTMLInputElement>(null)
+  const amount = useRef<HTMLInputElement>(null)
 
   const [meal, setMeal] = useState(firstMeal)
   const [source, setSource] = useState<Source>('pantry')
   const [products, setProducts] = useState<Product[]>([])
   const [food, setFood] = useState<KnownFood | null>(null)
+  /** What is known about a food whose other values have to be typed in. */
+  const [gaps, setGaps] = useState<typeof NOTHING_KNOWN | null>(null)
   const [grams, setGrams] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -48,6 +75,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
 
   function choose(next: KnownFood | null, packGrams: number | null) {
     setFood(next)
+    setGaps(null)
     setGrams(packGrams ? String(packGrams) : '')
     setMessage('')
   }
@@ -71,12 +99,32 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     setBusy(false)
   }
 
-  const lookUp = () =>
+  const lookUp = (code: string) =>
     run(async () => {
       choose(null, null)
-      const { name, nutrition, pack_g } = await lookUpBarcode(barcode.current!.value)
-      if (nutrition) choose({ name: name || 'Unnamed product', per100g: nutrition }, pack_g)
-      else setMessage('Found it, but without nutrition values. Add it to your pantry, or enter only the calories.')
+      // The user's own values come first, they may have been corrected.
+      const own = products.find(({ barcode }) => barcode && barcode === code.replace(/\D/g, ''))
+      if (own) {
+        chooseProduct(String(own.id))
+      } else {
+        const match = await lookUpBarcode(code).catch((reason) => {
+          if (reason instanceof ApiError && reason.status === 404) return null
+          throw reason
+        })
+        if (match && isComplete(match.nutrition)) {
+          choose({ name: match.name || 'Unnamed product', per100g: match.nutrition }, match.pack_g)
+        } else {
+          choose(null, match?.pack_g ?? null)
+          setGaps(match ?? NOTHING_KNOWN)
+          setMessage(
+            match
+              ? 'Some values are missing. Copy them from the packet.'
+              : 'Open Food Facts does not know it. Copy the values from the packet.',
+          )
+          return
+        }
+      }
+      amount.current!.focus()
     })
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -92,10 +140,11 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
         protein_g: null,
         fat_g: null,
       }
-    } else if (food) {
-      eaten = gramsAsFood(food.name, food.per100g, Number(grams))
+    } else if (food || gaps) {
+      const { name, per100g } = food ?? readFood(event.currentTarget)
+      eaten = gramsAsFood(name, per100g, Number(grams))
     } else {
-      setMessage(source === 'pantry' ? 'Choose a product.' : 'Look up a barcode first.')
+      setMessage(source === 'pantry' ? 'Choose a product.' : 'Scan a barcode first.')
       return
     }
     run(async () => {
@@ -159,18 +208,32 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
 
         {source === 'barcode' && (
           <>
-            <div className="barcode">
-              <label className="input">
-                Barcode number
-                <span>
-                  <input ref={barcode} inputMode="numeric" autoComplete="off" />
-                </span>
-              </label>
-              <button type="button" className="button" disabled={busy} onClick={lookUp}>
-                Look up
-              </button>
-            </div>
+            <BarcodeField label="Barcode number" busy={busy} onLookUp={lookUp} />
             {food && <p className="name">{food.name}</p>}
+            {gaps && (
+              <>
+                <label className="input">
+                  Name
+                  <span>
+                    <input
+                      name="name"
+                      maxLength={100}
+                      autoComplete="off"
+                      defaultValue={gaps.name.slice(0, 100)}
+                    />
+                  </span>
+                </label>
+                <div className="group" role="group" aria-label="Per 100 g">
+                  <h3>Per 100 g</h3>
+                  <div className="columns four">
+                    <NumberField label="kcal" name="kcal" value={gaps.nutrition.kcal} max={900} />
+                    <NumberField label="Carbs" name="carbs_g" value={gaps.nutrition.carbs_g} max={100} unit="g" />
+                    <NumberField label="Protein" name="protein_g" value={gaps.nutrition.protein_g} max={100} unit="g" />
+                    <NumberField label="Fat" name="fat_g" value={gaps.nutrition.fat_g} max={100} unit="g" />
+                  </div>
+                </div>
+              </>
+            )}
           </>
         )}
 
@@ -195,6 +258,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
             Amount
             <span>
               <input
+                ref={amount}
                 type="number"
                 inputMode="decimal"
                 step="any"
