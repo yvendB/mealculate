@@ -1,4 +1,5 @@
 import type { Budget, Item, Suggestion } from './api.ts'
+import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
 import { MealContent } from './MealContent.tsx'
 import type { Texts } from './texts/en.ts'
@@ -20,12 +21,14 @@ interface Props {
   onSelect: () => void
   /** Tracks the meal. Without a daily goal there is nothing to track, so no button. */
   onChoose?: () => void
+  /** Opens the selected meal to change its amounts. */
+  onAdjust: () => void
   busy: boolean
 }
 
 export function SuggestionCard(props: Props) {
   const t = useTexts()
-  const { suggestion, budget, selected, onSelect, onChoose, busy } = props
+  const { suggestion, budget, selected, onSelect, onChoose, onAdjust, busy } = props
   const units = useUnits()
 
   return (
@@ -48,13 +51,23 @@ export function SuggestionCard(props: Props) {
         className="select"
         aria-pressed={selected}
         aria-label={t.select(suggestion.items.map((item) => item.name).join(', '))}
-        onClick={onSelect}
+        onClick={selected && onChoose ? onAdjust : onSelect}
       />
 
       {selected && onChoose && (
-        <button type="button" className="button choose" disabled={busy} onClick={onChoose}>
-          {t.chooseThisMeal}
-        </button>
+        <div className="choose-row">
+          <button type="button" className="button choose" disabled={busy} onClick={onChoose}>
+            {t.chooseThisMeal}
+          </button>
+          <button
+            type="button"
+            className="button choose"
+            aria-label={t.changeMeal}
+            onClick={onAdjust}
+          >
+            <Icon path="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
+          </button>
+        </div>
       )}
     </article>
   )

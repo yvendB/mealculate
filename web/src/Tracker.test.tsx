@@ -15,6 +15,9 @@ const RICE = {
       product_id: '1',
       name: 'Rice',
       amount: '150 g',
+      grams: 150,
+      step_g: 10,
+      pack: null,
       kcal: 525,
       carbs_g: 117,
       protein_g: 10.5,
@@ -48,6 +51,33 @@ const SKYR_BOWL = {
   items: [{ ...RICE.items[0], product_id: '7', name: 'Skyr', amount: '800 g', kcal: 500 }],
 }
 
+const EGGS_AND_CORN = {
+  ...RICE,
+  kcal: 325,
+  items: [
+    {
+      ...RICE.items[0],
+      product_id: '3',
+      name: 'Eggs',
+      amount: '3 eggs (156 g)',
+      grams: 156,
+      step_g: 52,
+      pack: { pack_g: 52, unit: 'egg' },
+      kcal: 225,
+    },
+    {
+      ...RICE.items[0],
+      product_id: '5',
+      name: 'Corn',
+      amount: '1 tin (150 g)',
+      grams: 150,
+      step_g: 75,
+      pack: { pack_g: 150, unit: 'tin' },
+      kcal: 100,
+    },
+  ],
+}
+
 /** A small server that remembers the goal and the entries. */
 function startServer(day: Day) {
   let nextId = 100
@@ -55,7 +85,7 @@ function startServer(day: Day) {
     if (path === '/api/account') return { email: 'me@example.com' }
     if (path === '/api/suggestions') {
       const { product_ids = [] } = body as Budget
-      const suggestions = [RICE, SKYR_BOWL].filter(({ items }) =>
+      const suggestions = [RICE, SKYR_BOWL, EGGS_AND_CORN].filter(({ items }) =>
         product_ids.every((id) => items.some((item) => item.product_id === String(id))),
       )
       return { suggestions }
@@ -466,4 +496,62 @@ test('only suggests meals with the chosen food, until something is tracked', asy
   await click('Choose this meal')
   expect(await screen.findByRole('button', { name: 'Filter by food' })).toBeTruthy()
   expect(await screen.findByRole('button', { name: 'Select Skyr' })).toBeTruthy()
+})
+
+/** What was sent to be tracked. */
+const trackedFoods = () =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([path]) => path === '/api/entries')
+    .map(([, init]) => (JSON.parse(init!.body as string) as { foods: Food[] }).foods)
+
+test('a suggestion can be changed before it is tracked', async () => {
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+
+  // The first tap selects a meal, the second one opens it.
+  await click('Select Eggs, Corn')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await click('Select Eggs, Corn')
+  const dialog = within(screen.getByRole('dialog', { name: 'Change this meal' }))
+  const calories = () => dialog.getByRole('heading', { level: 3 }).textContent
+
+  await click('More Eggs')
+  expect(dialog.getByText('4 eggs (208 g)')).toBeTruthy()
+  expect(calories()).toBe('400 kcal')
+
+  await click('Less Corn')
+  expect(dialog.getByText('1/2 tin (75 g)')).toBeTruthy()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Less Corn' }).disabled).toBe(true)
+
+  await click('Remove Corn')
+  expect(dialog.queryByText('Corn')).toBeNull()
+  expect(calories()).toBe('300 kcal')
+  await click('Undo')
+  expect(calories()).toBe('350 kcal')
+  await click('Remove Corn')
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Choose this meal' }))
+  await caloriesLeft('1700')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(trackedFoods()).toMatchObject([[{ name: 'Eggs', amount: '4 eggs (208 g)', kcal: 300 }]])
+})
+
+test('cancelling leaves the suggestion as it was, and nothing cannot be tracked', async () => {
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+
+  await click('Change this meal')
+  await click('More Rice')
+  expect(screen.getByText('160 g')).toBeTruthy()
+  await click('Remove Rice')
+  const dialog = within(screen.getByRole('dialog'))
+  expect(
+    dialog.getByRole<HTMLButtonElement>('button', { name: 'Choose this meal' }).disabled,
+  ).toBe(true)
+
+  await click('Cancel')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByText('150 g')).toBeTruthy()
+  expect(trackedFoods()).toEqual([])
 })

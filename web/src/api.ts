@@ -20,6 +20,11 @@ export interface Item extends Nutrition {
   product_id: string
   name: string
   amount: string
+  grams: number
+  /** The difference to the next larger or smaller amount. */
+  step_g: number
+  /** null for food that is measured in grams. */
+  pack: { pack_g: number; unit: string } | null
   finishes_open_pack: boolean
   leftover_g: number
 }
