@@ -10,3 +10,11 @@ dependencies = []
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Lets the API install the solver as a normal package.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["whatfits"]

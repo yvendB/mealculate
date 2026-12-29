@@ -1,0 +1,4 @@
+# Install from inside api/: pip resolves the solver path from the current folder.
+-e ../solver
+fastapi==0.170.2
+uvicorn==0.58.0
