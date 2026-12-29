@@ -11,7 +11,8 @@ as you change it.
 
 Or set a daily goal and let the app keep count. Then the ring recommends an amount for
 the next meal: what is left today, shared between the meals still to come (25% breakfast,
-35% lunch, 30% dinner, 10% snack). "Choose this meal" tracks the selected suggestion, and
+35% lunch, 30% dinner, 10% snack). On the day of signing up a meal gets at most its
+usual share, because nothing was tracked before. "Choose this meal" tracks the selected suggestion, and
 other food can be added from the pantry, by barcode or as plain calories. The ring can
 still be turned to another amount. The API stores the goal and the entries, and the page
 works out the rest ([`web/src/budget.ts`](web/src/budget.ts)). Every food eaten is one
@@ -20,7 +21,7 @@ not change what was eaten.
 
 The goal can be calculated from weight and height with the Mifflin-St Jeor formula
 ([`web/src/calories.ts`](web/src/calories.ts)). Weight and height are not saved.
-The macros can follow a split of the calories, such as 50/25/25.
+The macros can follow a split of the calories, and start with 50/25/25.
 
 The page is in English, German, French or Spanish. All texts are in
 [`web/src/texts/`](web/src/texts), one file per language, and the English file is the
@@ -69,10 +70,11 @@ because Safari has no barcode reader that is on by default. The picture stays on
 device, only the number is sent. Browsers allow the camera only over HTTPS and on
 localhost, so over the Wi-Fi address the number has to be typed in.
 
-Create an account on the first visit. Every account has its own pantry and starts
-with the example data from [`solver/data/pantry.json`](solver/data/pantry.json).
-After that the database is what counts: change it on the Pantry page. The
-solver's own terminal commands still use the file. `docker compose down` stops the database and keeps the
+Create an account on the first visit. Every account has its own pantry, which
+starts empty. The first visit asks for the language, the goal and what is at home. The
+suggestions there ([`web/src/staples.ts`](web/src/staples.ts)) are only food whose values
+hardly depend on the brand. Everything else is scanned or typed in. The solver's own terminal commands use the example data in
+[`solver/data/pantry.json`](solver/data/pantry.json) instead. `docker compose down` stops the database and keeps the
 pantry, `docker compose down --volumes` deletes it. To use another PostgreSQL,
 set `DATABASE_URL`.
 

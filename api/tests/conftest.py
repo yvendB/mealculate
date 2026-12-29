@@ -42,10 +42,9 @@ def visitor(db):
 
 
 @pytest.fixture
-def client(db, visitor):
-    """A browser that is signed in to an account with an empty pantry."""
+def client(visitor):
+    """A browser that is signed in."""
     sign_up(visitor, "me@example.com")
-    db.execute("DELETE FROM product")
     return visitor
 
 
