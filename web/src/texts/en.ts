@@ -94,6 +94,10 @@ export const en = {
   nameOptional: 'Name (optional)',
   caloriesEaten: 'Calories eaten',
   add: 'Add',
+  /** Keeps the food in a list and goes on with the next one. */
+  addMore: 'Add more',
+  foods: (count: number) => `${count} ${count === 1 ? 'food' : 'foods'}`,
+  addToPantry: 'Add to pantry?',
   unnamedProduct: 'Unnamed product',
   somethingElse: 'Something else',
   chooseProduct: 'Choose a product.',

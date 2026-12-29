@@ -13,7 +13,7 @@ RICE = {
     "carbs_g": 78,
     "protein_g": 7,
     "fat_g": 1,
-    "portions": {"kind": "mass", "step_g": 50, "min_g": 50, "max_g": 150},
+    "portions": {"kind": "mass", "step_g": 50, "min_g": 50, "max_g": 150, "piece_g": None},
     "meals": ["dinner"],
 }
 BEANS = {
@@ -42,7 +42,10 @@ def add(client, product):
     return response.json()
 
 
-@pytest.mark.parametrize("product", [RICE, BEANS])
+CAKE = {**RICE, "portions": {**RICE["portions"], "piece_g": 80}}
+
+
+@pytest.mark.parametrize("product", [RICE, BEANS, CAKE])
 def test_a_product_comes_back_as_it_was_saved(client, product):
     added = add(client, product)
 

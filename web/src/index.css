@@ -878,6 +878,46 @@ dd {
   padding-block: 4px;
 }
 
+/* An amount, and next to it what it is measured in. */
+.measured {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 8px;
+}
+
+.measured fieldset {
+  height: 44px;
+  border-radius: 12px;
+}
+
+/* A question with a switch. */
+.keep {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+/* The foods that will be added together. */
+.list {
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: minmax(40%, 1fr) auto 36px;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-left: 4px;
+}
+
+.list .remove {
+  color: var(--muted);
+}
+
 /* Reaches into the padding of the card, so it is 44px wide. */
 .remove {
   display: grid;
@@ -1489,6 +1529,11 @@ dialog fieldset.two label {
   margin: 0 -16px;
   padding: 12px 16px;
   background: var(--ground);
+}
+
+/* Three buttons have to fit next to each other on a phone, in every language. */
+.actions.three .button {
+  padding: 0 10px;
 }
 
 .actions p {
