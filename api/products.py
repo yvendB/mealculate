@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
+from psycopg import Connection
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 import database
 from database import Database, Row
+from sessions import CurrentAccount
 from whatfits import (
     MassGrid,
     Meal,
@@ -16,9 +19,12 @@ from whatfits import (
     PackGrid,
     Product,
     barcode,
+    load_pantry,
     openfoodfacts,
     plausibility_problems,
 )
+
+EXAMPLE_PANTRY = Path(__file__).resolve().parent.parent / "solver" / "data" / "pantry.json"
 
 router = APIRouter(prefix="/api")
 
@@ -171,32 +177,39 @@ def from_solver(product: Product) -> ProductIn:
     )
 
 
+def add_example_pantry(db: Connection[Row], account_id: int) -> None:
+    for product in load_pantry(EXAMPLE_PANTRY):
+        database.insert_product(db, account_id, to_row(from_solver(product)))
+
+
 @router.get("/products")
-def list_products(db: Database) -> list[ProductOut]:
-    return [to_out(row) for row in database.all_products(db)]
+def list_products(account: CurrentAccount, db: Database) -> list[ProductOut]:
+    return [to_out(row) for row in database.all_products(db, account["id"])]
 
 
 @router.post("/products", status_code=201)
-def add_product(product: ProductIn, db: Database) -> ProductOut:
-    return to_out(database.insert_product(db, to_row(product)))
+def add_product(product: ProductIn, account: CurrentAccount, db: Database) -> ProductOut:
+    return to_out(database.insert_product(db, account["id"], to_row(product)))
 
 
 @router.put("/products/{product_id}")
-def change_product(product_id: int, product: ProductIn, db: Database) -> ProductOut:
-    row = database.update_product(db, product_id, to_row(product))
+def change_product(
+    product_id: int, product: ProductIn, account: CurrentAccount, db: Database
+) -> ProductOut:
+    row = database.update_product(db, account["id"], product_id, to_row(product))
     if row is None:
         raise HTTPException(404, "This product no longer exists.")
     return to_out(row)
 
 
 @router.delete("/products/{product_id}", status_code=204)
-def remove_product(product_id: int, db: Database) -> None:
-    if not database.delete_product(db, product_id):
+def remove_product(product_id: int, account: CurrentAccount, db: Database) -> None:
+    if not database.delete_product(db, account["id"], product_id):
         raise HTTPException(404, "This product no longer exists.")
 
 
 @router.get("/barcodes/{code}")
-def look_up_barcode(code: str) -> LookupOut:
+def look_up_barcode(code: str, _: CurrentAccount) -> LookupOut:
     try:
         match = openfoodfacts.lookup(valid_barcode(code))
     except ValueError as error:

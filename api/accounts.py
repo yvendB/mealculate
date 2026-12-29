@@ -1,0 +1,114 @@
+"""Create an account, sign in and out, download your data, delete the account."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated
+
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel, Field, StringConstraints
+
+import database
+import products
+import sessions
+from database import Database, Row
+from sessions import CurrentAccount, Token
+
+router = APIRouter(prefix="/api")
+
+# Argon2 is slow on purpose, so stolen hashes are expensive to try passwords on.
+hasher = PasswordHasher()
+UNKNOWN_ACCOUNT = hasher.hash("nobody has this password")
+
+Email = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$"
+    ),
+]
+
+
+class Credentials(BaseModel):
+    email: Email
+    password: str = Field(max_length=200)
+
+
+class NewAccount(BaseModel):
+    email: Email
+    password: str = Field(min_length=10, max_length=200)
+
+
+class Password(BaseModel):
+    password: str = Field(max_length=200)
+
+
+class AccountOut(BaseModel):
+    email: str
+
+
+class Export(BaseModel):
+    email: str
+    created_at: datetime
+    products: list[products.ProductOut]
+
+
+def check_password(account: Row | None, password: str) -> None:
+    """Takes equally long without an account, so the time does not tell which
+    emails are registered."""
+    try:
+        hasher.verify(account["password_hash"] if account else UNKNOWN_ACCOUNT, password)
+    except VerifyMismatchError:
+        account = None
+    if account is None:
+        raise HTTPException(403, "Email or password is wrong.")
+
+
+@router.post("/account", status_code=201)
+def create_account(new: NewAccount, response: Response, db: Database) -> AccountOut:
+    account_id = database.insert_account(db, new.email, hasher.hash(new.password))
+    if account_id is None:
+        raise HTTPException(409, "There already is an account with this email.")
+    if not database.adopt_products(db, account_id):
+        products.add_example_pantry(db, account_id)
+    sessions.start(db, response, account_id)
+    return AccountOut(email=new.email)
+
+
+@router.get("/account")
+def get_account(account: CurrentAccount) -> AccountOut:
+    return AccountOut(email=account["email"])
+
+
+@router.get("/account/export")
+def export(account: CurrentAccount, response: Response, db: Database) -> Export:
+    response.headers["Content-Disposition"] = 'attachment; filename="whatfits.json"'
+    return Export(
+        email=account["email"],
+        created_at=account["created_at"],
+        products=products.list_products(account, db),
+    )
+
+
+# POST and not DELETE, because a DELETE request should not have a body.
+@router.post("/account/delete", status_code=204)
+def delete_account(
+    confirm: Password, account: CurrentAccount, response: Response, db: Database
+) -> None:
+    check_password(account, confirm.password)
+    database.delete_account(db, account["id"])
+    response.delete_cookie(sessions.COOKIE)
+
+
+@router.post("/session", status_code=201)
+def sign_in(credentials: Credentials, response: Response, db: Database) -> AccountOut:
+    account = database.account_by_email(db, credentials.email)
+    check_password(account, credentials.password)
+    sessions.start(db, response, account["id"])
+    return AccountOut(email=account["email"])
+
+
+@router.delete("/session", status_code=204)
+def sign_out(response: Response, db: Database, token: Token = None) -> None:
+    sessions.end(db, response, token)

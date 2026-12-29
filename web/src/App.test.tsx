@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
@@ -29,8 +30,22 @@ const RICE_AND_BEANS = {
 
 function mockApi(status: number, body: unknown) {
   const fetchMock = vi.fn<typeof fetch>(async () => Response.json(body, { status }))
-  vi.stubGlobal('fetch', fetchMock)
+  stubFetch(fetchMock)
   return fetchMock
+}
+
+/** Someone is signed in, and all other requests go to the mock. */
+function stubFetch(fetchMock: typeof fetch) {
+  vi.stubGlobal('fetch', ((path, init) =>
+    path === '/api/account'
+      ? Promise.resolve(Response.json({ email: 'me@example.com' }))
+      : fetchMock(path, init)) as typeof fetch)
+}
+
+async function renderApp() {
+  const view = render(<App />)
+  await screen.findByLabelText('Calories left', { exact: false })
+  return view
 }
 
 function fill(fields: Record<string, string>) {
@@ -42,6 +57,7 @@ function fill(fields: Record<string, string>) {
 }
 
 beforeEach(() => {
+  mockApi(200, { suggestions: [] })
   // Browser features that jsdom does not have.
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   Element.prototype.animate = vi.fn()
@@ -60,7 +76,7 @@ function sentBudgets(fetchMock: ReturnType<typeof mockApi>) {
 
 test('shows suggestions while the budget is being filled in', async () => {
   const fetchMock = mockApi(200, { suggestions: [RICE_AND_BEANS] })
-  render(<App />)
+  await renderApp()
   expect(fetchMock).not.toHaveBeenCalled()
 
   fill({ 'Calories left': '620', Protein: '20' })
@@ -91,8 +107,8 @@ test('runs one request at a time and skips to the newest budget', async () => {
         answers.push(() => resolve(Response.json({ suggestions: [] })))
       }),
   )
-  vi.stubGlobal('fetch', fetchMock)
-  render(<App />)
+  stubFetch(fetchMock)
+  await renderApp()
 
   fill({ 'Calories left': '100' })
   fill({ 'Calories left': '200' })
@@ -104,9 +120,9 @@ test('runs one request at a time and skips to the newest budget', async () => {
   expect(sentBudgets(fetchMock).map((b) => b.kcal)).toEqual([100, 300])
 })
 
-test('does not ask the API about numbers it would reject', () => {
+test('does not ask the API about numbers it would reject', async () => {
   const fetchMock = mockApi(200, { suggestions: [] })
-  render(<App />)
+  await renderApp()
 
   fill({ 'Calories left': '5001' })
 
@@ -116,7 +132,7 @@ test('does not ask the API about numbers it would reject', () => {
 
 test('says so when nothing fits', async () => {
   mockApi(200, { suggestions: [] })
-  render(<App />)
+  await renderApp()
 
   fill({ 'Calories left': '4000' })
 
@@ -125,7 +141,7 @@ test('says so when nothing fits', async () => {
 
 test('says so when the API fails, and lets you try again', async () => {
   mockApi(500, {})
-  render(<App />)
+  await renderApp()
 
   fill({ 'Calories left': '600' })
   expect(await screen.findByText(/Could not get suggestions/)).toBeTruthy()
@@ -136,21 +152,21 @@ test('says so when the API fails, and lets you try again', async () => {
   expect(await screen.findByText('Rice')).toBeTruthy()
 })
 
-test('switches to light mode and remembers it', () => {
-  const first = render(<App />)
+test('switches to light mode and remembers it', async () => {
+  const first = await renderApp()
   expect(document.documentElement.dataset.theme).toBe('dark')
 
   fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }))
   expect(document.documentElement.dataset.theme).toBe('light')
 
   first.unmount()
-  render(<App />)
+  await renderApp()
   expect(document.documentElement.dataset.theme).toBe('light')
   expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeTruthy()
 })
 
-test('changes the design and remembers it', () => {
-  const first = render(<App />)
+test('changes the design and remembers it', async () => {
+  const first = await renderApp()
   expect(document.documentElement.dataset.design).toBe('basic')
 
   // The menu is closed, and jsdom counts what is in it as hidden.
@@ -158,6 +174,33 @@ test('changes the design and remembers it', () => {
   expect(document.documentElement.dataset.design).toBe('latte')
 
   first.unmount()
-  render(<App />)
+  await renderApp()
   expect(document.documentElement.dataset.design).toBe('latte')
+})
+
+test('a visitor signs in first, and is asked again when the session ends', async () => {
+  let signedIn = false
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (path, init) => {
+      if (path === '/api/session' && init!.method === 'POST') signedIn = true
+      if (!signedIn) return Response.json({ detail: 'Please sign in.' }, { status: 401 })
+      return Response.json({ email: 'me@example.com' })
+    }),
+  )
+  // Strict mode as in main.tsx: it runs effects twice.
+  render(<App />, { wrapper: StrictMode })
+
+  fireEvent.change(await screen.findByLabelText('Email'), {
+    target: { value: 'me@example.com' },
+  })
+  expect(screen.queryByText('Please sign in.')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'a password' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+  expect(await screen.findByText('Account: me@example.com')).toBeTruthy()
+
+  signedIn = false
+  fill({ 'Calories left': '600' })
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
 })

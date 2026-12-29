@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+import database
+from conftest import PASSWORD, sign_up
+from main import app
+from test_products import RICE, add
+
+LOGIN = {"email": "me@example.com", "password": PASSWORD}
+
+
+@pytest.fixture
+def stranger(client):
+    """A second browser, signed in to another account."""
+    browser = TestClient(app)
+    sign_up(browser, "other@example.com")
+    return browser
+
+
+def test_a_new_account_starts_with_the_example_pantry(visitor):
+    sign_up(visitor, "Me@Example.com ")
+
+    assert visitor.get("/api/account").json() == {"email": "me@example.com"}
+    assert visitor.get("/api/products").json()
+
+
+def test_sign_out_and_in_again(client):
+    old_cookie = client.cookies["session"]
+    add(client, RICE)
+
+    assert client.delete("/api/session").status_code == 204
+    assert client.get("/api/products").status_code == 401
+
+    # The old cookie must be useless, not just gone from this browser.
+    thief = TestClient(app, cookies={"session": old_cookie})
+    assert thief.get("/api/products").status_code == 401
+
+    assert client.post("/api/session", json=LOGIN).status_code == 201
+    assert [p["name"] for p in client.get("/api/products").json()] == ["Rice"]
+
+
+@pytest.mark.parametrize("change", [{"password": "wrong"}, {"email": "nobody@example.com"}])
+def test_wrong_login_does_not_say_what_is_wrong(client, change):
+    response = client.post("/api/session", json={**LOGIN, **change})
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Email or password is wrong."}
+
+
+def test_an_old_session_expires(client, db):
+    db.execute("UPDATE session SET expires_at = now() - interval '1 second'")
+
+    assert client.get("/api/account").status_code == 401
+
+
+def test_the_cookie_is_hidden_from_scripts_and_other_sites(visitor):
+    response = visitor.post("/api/account", json=LOGIN)
+
+    cookie = response.headers["set-cookie"]
+    assert "HttpOnly" in cookie
+    assert "SameSite=lax" in cookie
+
+
+def test_neither_password_nor_token_is_stored(client, db):
+    account = db.execute("SELECT * FROM account").fetchone()
+    session = db.execute("SELECT * FROM session").fetchone()
+
+    assert account["password_hash"].startswith("$argon2id$")
+    assert session["token_hash"] != client.cookies["session"].encode()
+
+
+def test_accounts_cannot_reach_each_others_products(client, stranger):
+    mine = add(client, RICE)
+    path = f"/api/products/{mine['id']}"
+
+    assert mine["id"] not in [p["id"] for p in stranger.get("/api/products").json()]
+    assert stranger.put(path, json={**RICE, "name": "Stolen"}).status_code == 404
+    assert stranger.delete(path).status_code == 404
+    assert client.get("/api/products").json() == [mine]
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/api/account"),
+        ("GET", "/api/account/export"),
+        ("POST", "/api/account/delete"),
+        ("GET", "/api/products"),
+        ("POST", "/api/products"),
+        ("PUT", "/api/products/1"),
+        ("DELETE", "/api/products/1"),
+        ("GET", "/api/barcodes/96385074"),
+        ("POST", "/api/suggestions"),
+    ],
+)
+def test_visitors_have_to_sign_in(visitor, method, path):
+    body = {**RICE, "password": PASSWORD}
+    assert visitor.request(method, path, json=body).status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("change", "status"),
+    [
+        ({}, 409),
+        ({"email": "ME@example.com"}, 409),
+        ({"email": "no-at-sign"}, 422),
+        ({"email": "new@example.com", "password": "too short"}, 422),
+    ],
+)
+def test_bad_new_accounts_are_rejected(client, change, status):
+    assert client.post("/api/account", json={**LOGIN, **change}).status_code == status
+
+
+def test_export_has_everything(client):
+    mine = add(client, RICE)
+
+    response = client.get("/api/account/export")
+
+    assert "attachment" in response.headers["content-disposition"]
+    assert response.json()["email"] == "me@example.com"
+    assert response.json()["products"] == [mine]
+
+
+def test_deleting_the_account_deletes_everything_of_it(client, stranger, db):
+    add(client, RICE)
+    others = stranger.get("/api/products").json()
+
+    wrong = client.post("/api/account/delete", json={"password": "wrong"})
+    assert wrong.status_code == 403
+    right = client.post("/api/account/delete", json={"password": PASSWORD})
+    assert right.status_code == 204
+
+    assert client.post("/api/session", json=LOGIN).status_code == 403
+    assert stranger.get("/api/products").json() == others
+    assert db.execute("SELECT count(*) AS n FROM product").fetchone()["n"] == len(others)
+    assert db.execute("SELECT count(*) AS n FROM session").fetchone()["n"] == 1
+
+
+def test_products_from_before_accounts_go_to_the_first_account(visitor, db):
+    # The database as the first version of the app left it.
+    db.execute("DROP TABLE migration, product, session, account")
+    db.execute((database.MIGRATIONS / "001_products.sql").read_text(encoding="utf-8"))
+    db.execute(
+        "INSERT INTO product (name, kcal, carbs_g, protein_g, fat_g, step_g, min_g, max_g, meals)"
+        " VALUES ('Old rice', 350, 78, 7, 1, 10, 50, 150, '{dinner}')"
+    )
+
+    database.migrate(db)
+    database.migrate(db)  # A second start changes nothing.
+
+    sign_up(visitor, "me@example.com")
+    assert [p["name"] for p in visitor.get("/api/products").json()] == ["Old rice"]
+    sign_up(visitor, "other@example.com")
+    assert "Old rice" not in [p["name"] for p in visitor.get("/api/products").json()]

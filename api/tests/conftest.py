@@ -13,10 +13,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import database  # noqa: E402
 from main import app  # noqa: E402
 
+PASSWORD = "correct horse battery"
+
 
 @pytest.fixture
 def db():
-    """An empty pantry in a real PostgreSQL.
+    """Empty tables in a real PostgreSQL.
 
     The tables go into a schema of their own, and nothing is ever committed.
     So the tests can use the same database as the app without touching it.
@@ -24,13 +26,27 @@ def db():
     with psycopg.connect(database.DATABASE_URL, row_factory=dict_row) as connection:
         connection.execute("CREATE SCHEMA test")
         connection.execute("SET LOCAL search_path TO test")
-        database.create_tables(connection)
+        database.migrate(connection)
         yield connection
         connection.rollback()
 
 
 @pytest.fixture
-def client(db):
+def visitor(db):
+    """A browser that is not signed in."""
     app.dependency_overrides[database.get_connection] = lambda: db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(db, visitor):
+    """A browser that is signed in to an account with an empty pantry."""
+    sign_up(visitor, "me@example.com")
+    db.execute("DELETE FROM product")
+    return visitor
+
+
+def sign_up(browser, email):
+    response = browser.post("/api/account", json={"email": email, "password": PASSWORD})
+    assert response.status_code == 201

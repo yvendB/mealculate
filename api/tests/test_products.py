@@ -3,7 +3,6 @@ from __future__ import annotations
 import psycopg
 import pytest
 
-from main import prepare
 from whatfits import Nutrition, openfoodfacts
 
 RICE = {
@@ -106,19 +105,6 @@ def test_the_database_itself_refuses_a_product_without_portions(db):
             "INSERT INTO product (name, kcal, carbs_g, protein_g, fat_g, meals)"
             " VALUES ('Rice', 350, 78, 7, 1, '{dinner}')"
         )
-
-
-def test_the_example_pantry_is_only_added_once(client, db):
-    db.execute("DROP TABLE product")
-
-    prepare(db)
-    products = client.get("/api/products").json()
-    assert products
-
-    # A second start must not bring back what was deleted.
-    client.delete(f"/api/products/{products[0]['id']}")
-    prepare(db)
-    assert client.get("/api/products").json() == products[1:]
 
 
 def test_barcode_lookup(client, monkeypatch):

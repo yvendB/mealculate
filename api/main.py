@@ -2,7 +2,8 @@
 
 This file only translates: JSON in, solver call, JSON out. Everything about
 which meal is a good one stays in the solver package. The pantry is in
-products.py, its SQL in database.py.
+products.py, signing in is in accounts.py and sessions.py, and
+all SQL is in database.py.
 
     python -m uvicorn main:app --reload
 """
@@ -15,24 +16,16 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from psycopg import Connection
 from pydantic import BaseModel, Field
 
+import accounts
 import database
 import products
-from database import Database, Row
-from whatfits import Budget, Meal, Suggestion, load_pantry, solve
+from database import Database
+from sessions import CurrentAccount
+from whatfits import Budget, Meal, Suggestion, solve
 
-ROOT = Path(__file__).resolve().parent.parent
-EXAMPLE_PANTRY = ROOT / "solver" / "data" / "pantry.json"
-WEB_PAGE = ROOT / "web" / "dist"
-
-
-def prepare(db: Connection[Row]) -> None:
-    """The very first start creates the table and fills in the example pantry."""
-    if database.create_tables(db):
-        for product in load_pantry(EXAMPLE_PANTRY):
-            database.insert_product(db, products.to_row(products.from_solver(product)))
+WEB_PAGE = Path(__file__).resolve().parent.parent / "web" / "dist"
 
 
 @asynccontextmanager
@@ -42,11 +35,12 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         # Without a database this stops the start with an error.
         database.pool.wait(timeout=10)
         with database.pool.connection() as db:
-            prepare(db)
+            database.migrate(db)
         yield
 
 
 app = FastAPI(title="WhatFits API", lifespan=lifespan)
+app.include_router(accounts.router)
 app.include_router(products.router)
 
 
@@ -106,8 +100,11 @@ def to_out(suggestion: Suggestion) -> SuggestionOut:
 # A plain `def`, not `async def`: the solver is CPU work, so FastAPI should run
 # it in a worker thread instead of blocking the event loop.
 @app.post("/api/suggestions")
-def suggest(request: SuggestionRequest, db: Database) -> SuggestionResponse:
-    pantry = [products.to_solver(row) for row in database.all_products(db) if row["in_stock"]]
+def suggest(
+    request: SuggestionRequest, account: CurrentAccount, db: Database
+) -> SuggestionResponse:
+    rows = database.all_products(db, account["id"])
+    pantry = [products.to_solver(row) for row in rows if row["in_stock"]]
     budget = Budget(
         kcal=request.kcal,
         carbs_g=request.carbs_g,

@@ -558,6 +558,49 @@ dl div {
   gap: 4px;
 }
 
+/* ---------- signing in and account ---------- */
+
+.narrow {
+  display: grid;
+  gap: 16px;
+  max-width: 360px;
+  margin: 24px auto 0;
+}
+
+.narrow p {
+  overflow-wrap: anywhere;
+}
+
+.narrow p:empty {
+  display: none;
+}
+
+.narrow .narrow {
+  width: 100%;
+  padding-top: 24px;
+  border-top: 1px solid var(--well);
+}
+
+a.button {
+  line-height: 44px;
+  text-align: center;
+  text-decoration: none;
+}
+
+footer {
+  margin-top: 24px;
+  overflow: hidden;
+  font-size: 14px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+footer a {
+  color: var(--muted);
+  line-height: 44px;
+}
+
 /* ---------- pantry ---------- */
 
 .pantry {
@@ -699,7 +742,8 @@ dialog form {
   gap: 8px;
 }
 
-dialog h2 {
+dialog h2,
+.narrow h2 {
   font-size: 24px;
   line-height: 32px;
 }
