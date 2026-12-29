@@ -19,12 +19,13 @@ export function GoalForm({ goal, submitText, cancelText, onCancel, onSaved }: Pr
   const firstShare = useRef<HTMLInputElement>(null)
   const [kcal, setKcal] = useState(goal ? String(goal.kcal) : '')
   // The shares of carbs, protein and fat in percent. Empty means no goal.
+  // Someone who has not chosen yet starts with the balanced ones.
   const [shares, setShares] = useState(() =>
     goal
       ? toPercent([goal.carbs_g, goal.protein_g, goal.fat_g], goal.kcal).map((share) =>
           String(share ?? ''),
         )
-      : ['', '', ''],
+      : SPLITS[0].percent.map(String),
   )
   const [custom, setCustom] = useState(false)
   const [bodyWarning, setBodyWarning] = useState('')
@@ -88,18 +89,6 @@ export function GoalForm({ goal, submitText, cancelText, onCancel, onSaved }: Pr
       <Section title={t.macros} summary={summary} open={problem !== ''}>
         <fieldset className="splits">
           <legend>{t.macros}</legend>
-          <label>
-            <input
-              type="radio"
-              name="split"
-              checked={!split}
-              onChange={() => {
-                setCustom(true)
-                firstShare.current!.select()
-              }}
-            />
-            <span>{t.custom}</span>
-          </label>
           {SPLITS.map((option) => (
             <label key={option.name}>
               <input
@@ -115,6 +104,18 @@ export function GoalForm({ goal, submitText, cancelText, onCancel, onSaved }: Pr
               <small>{option.percent.join('/')}</small>
             </label>
           ))}
+          <label>
+            <input
+              type="radio"
+              name="split"
+              checked={!split}
+              onChange={() => {
+                setCustom(true)
+                firstShare.current!.select()
+              }}
+            />
+            <span>{t.custom}</span>
+          </label>
         </fieldset>
         <div className="columns three">
           {[t.carbs, t.protein, t.fat].map((label, index) => (

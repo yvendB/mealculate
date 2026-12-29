@@ -21,7 +21,7 @@ not change what was eaten.
 
 The goal can be calculated from weight and height with the Mifflin-St Jeor formula
 ([`web/src/calories.ts`](web/src/calories.ts)). Weight and height are not saved.
-The macros can follow a split of the calories, such as 50/25/25.
+The macros can follow a split of the calories, and start with 50/25/25.
 
 The page is in English, German, French or Spanish. All texts are in
 [`web/src/texts/`](web/src/texts), one file per language, and the English file is the

@@ -262,13 +262,16 @@ test('the macros are shares of the calories', async () => {
   const canSave = () => !screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled
 
   fill('Calories per day', '2000')
-  // Without shares there is no goal for the macros, which is fine.
-  expect(isChosen(/Custom/)).toBe(true)
-  expect(canSave()).toBe(true)
-
-  fireEvent.click(screen.getByRole('radio', { name: /Balanced/ }))
+  // The start for someone who has not chosen yet.
+  expect(isChosen(/Balanced/)).toBe(true)
   expect(share(/^Carbs/).value).toBe('50')
   expect(screen.getByText('250 g')).toBeTruthy()
+
+  // Without shares there is no goal for the macros, which is fine.
+  for (const name of [/^Carbs/, /^Protein/, /^Fat/]) fireEvent.change(share(name), { target: { value: '' } })
+  expect(isChosen(/Custom/)).toBe(true)
+  expect(canSave()).toBe(true)
+  fireEvent.click(screen.getByRole('radio', { name: /Balanced/ }))
 
   // Changing a number makes it a custom split.
   fireEvent.change(share(/^Carbs/), { target: { value: '45' } })
