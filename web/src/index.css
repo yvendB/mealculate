@@ -372,8 +372,6 @@ fieldset label:has(:focus-visible) {
   --soft: var(--best-ink);
   --surface: var(--best);
   --text: var(--best-ink);
-
-  box-shadow: inset 0 0 0 2px var(--best-frame);
 }
 
 .total {
