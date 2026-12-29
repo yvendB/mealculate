@@ -22,9 +22,9 @@
 
   /* The card of the best match: a middle shade, so it is lighter than the
      other cards in dark mode and darker in light mode. */
-  --best: #586175;
+  --best: light-dark(#6c758c, #586175);
   --best-ink: #ffffff;
-  --best-track: #798194;
+  --best-track: light-dark(#8b93a6, #798194);
   --best-1: #eaeaea;
   --best-2: #08d9d6;
   --best-3: #ff2e63;
