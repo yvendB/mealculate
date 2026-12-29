@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { ACTIVITIES, type Body, dailyCalories, type Direction, warning } from './calories.ts'
+import { useTexts } from './language.ts'
 import { CM_PER_INCH, KG_PER_POUND, type Units, useUnits } from './units.ts'
 
 /** With a usual change per week, in kg or in pounds. */
-const DIRECTIONS: { value: Direction; label: string; perWeek: Record<Units, string> }[] = [
-  { value: 'lose', label: 'Lose', perWeek: { metric: '0.5', us: '1' } },
-  { value: 'keep', label: 'Keep', perWeek: { metric: '0', us: '0' } },
-  { value: 'gain', label: 'Gain', perWeek: { metric: '0.2', us: '0.5' } },
+const DIRECTIONS: { value: Direction; perWeek: Record<Units, string> }[] = [
+  { value: 'lose', perWeek: { metric: '0.5', us: '1' } },
+  { value: 'keep', perWeek: { metric: '0', us: '0' } },
+  { value: 'gain', perWeek: { metric: '0.2', us: '0.5' } },
 ]
 
 /** As typed in: kg and cm, or pounds, feet and inches. */
@@ -48,6 +49,7 @@ interface Props {
 
 /** Works out the calories per day. What is typed in here is not saved anywhere. */
 export function GoalCalculator({ onResult }: Props) {
+  const t = useTexts()
   const units = useUnits()
   const [fields, setFields] = useState(EMPTY)
 
@@ -55,7 +57,7 @@ export function GoalCalculator({ onResult }: Props) {
     const next = { ...fields, ...part }
     setFields(next)
     const body = toBody(next, units)
-    if (body) onResult(dailyCalories(body), warning(body, units))
+    if (body) onResult(dailyCalories(body), warning(body, units, t))
   }
 
   const bodyUnit = units === 'us' ? 'lb' : 'kg'
@@ -83,47 +85,47 @@ export function GoalCalculator({ onResult }: Props) {
   )
 
   return (
-    <div className="group" role="group" aria-label="Calculator">
+    <div className="group" role="group" aria-label={t.calculator}>
       <div className="columns two">
-        {number('weight', 'Weight', bodyUnit)}
+        {number('weight', t.weight, bodyUnit)}
         {units === 'us' ? (
           <div className="columns two">
-            {number('height', 'Height', 'ft')}
-            {number('inches', 'Inches', 'in')}
+            {number('height', t.height, 'ft')}
+            {number('inches', t.inches, 'in')}
           </div>
         ) : (
-          number('height', 'Height', 'cm')
+          number('height', t.height, 'cm')
         )}
-        {number('age', 'Age', '', 'optional')}
+        {number('age', t.age, '', t.optional)}
         <label className="input">
-          Sex
+          {t.sex}
           <span>
             <select value={fields.sex} onChange={(event) => change({ sex: event.target.value })}>
-              <option value="">optional</option>
-              <option value="female">Female</option>
-              <option value="male">Male</option>
+              <option value="">{t.optional}</option>
+              <option value="female">{t.female}</option>
+              <option value="male">{t.male}</option>
             </select>
           </span>
         </label>
       </div>
       <label className="input">
-        Activity
+        {t.activity}
         <span>
           <select
             value={fields.activity}
             onChange={(event) => change({ activity: event.target.value })}
           >
-            {ACTIVITIES.map(({ factor, label }) => (
+            {ACTIVITIES.map(({ factor, name }) => (
               <option key={factor} value={factor}>
-                {label}
+                {t.activities[name]}
               </option>
             ))}
           </select>
         </span>
       </label>
       <fieldset className="three">
-        <legend>Weight goal</legend>
-        {DIRECTIONS.map(({ value, label, perWeek }) => (
+        <legend>{t.weightGoal}</legend>
+        {DIRECTIONS.map(({ value, perWeek }) => (
           <label key={value}>
             <input
               type="radio"
@@ -131,11 +133,11 @@ export function GoalCalculator({ onResult }: Props) {
               checked={fields.direction === value}
               onChange={() => change({ direction: value, perWeek: perWeek[units] })}
             />
-            <span>{label}</span>
+            <span>{t.directions[value]}</span>
           </label>
         ))}
       </fieldset>
-      {fields.direction !== 'keep' && number('perWeek', 'Per week', bodyUnit)}
+      {fields.direction !== 'keep' && number('perWeek', t.perWeek, bodyUnit)}
     </div>
   )
 }

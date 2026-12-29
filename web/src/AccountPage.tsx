@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { type Account, deleteAccount, signOut } from './api.ts'
+import { apiText, useTexts } from './language.ts'
 import { Section } from './Section.tsx'
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function AccountPage({ account, onLeave }: Props) {
+  const t = useTexts()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -31,21 +33,21 @@ export function AccountPage({ account, onLeave }: Props) {
   }
 
   return (
-    <section className="narrow" aria-label="Account">
-      <h2>Account</h2>
+    <section className="narrow" aria-label={t.account}>
+      <h2>{t.account}</h2>
       <p>{account.email}</p>
       <button type="button" className="button strong" disabled={busy} onClick={() => run(signOut)}>
-        Sign out
+        {t.signOut}
       </button>
       <a className="button" href="/api/account/export" download>
-        Download my data
+        {t.downloadData}
       </a>
 
-      <Section title="Delete account" open={false}>
+      <Section title={t.deleteAccount} open={false}>
         <form className="group" onSubmit={remove}>
-          <p>This deletes your account, your pantry and everything you tracked for good.</p>
+          <p>{t.deleteAccountHelp}</p>
           <label className="input">
-            Your password
+            {t.yourPassword}
             <span>
               <input
                 type="password"
@@ -56,9 +58,9 @@ export function AccountPage({ account, onLeave }: Props) {
               />
             </span>
           </label>
-          <p role="status">{message}</p>
+          <p role="status">{apiText(message, t)}</p>
           <button type="submit" className="button" disabled={busy}>
-            Delete account
+            {t.deleteAccount}
           </button>
         </form>
       </Section>

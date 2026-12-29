@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type Goal, setGoal } from './api.ts'
 import { GoalCalculator } from './GoalCalculator.tsx'
 import { Icon } from './Icon.tsx'
+import { apiText, useTexts } from './language.ts'
 import { Section } from './Section.tsx'
 import { splitProblem, SPLITS, toGrams, toPercent } from './macros.ts'
 
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function GoalDialog({ goal, onClose, onSaved }: Props) {
+  const t = useTexts()
   const dialog = useRef<HTMLDialogElement>(null)
   const firstShare = useRef<HTMLInputElement>(null)
   const [kcal, setKcal] = useState(goal ? String(goal.kcal) : '')
@@ -32,12 +34,12 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
 
   const percent = shares.map((text) => (text === '' ? null : Number(text)))
   const grams = toGrams(percent, Number(kcal))
-  const problem = splitProblem(percent)
+  const problem = splitProblem(percent, t)
   const warning = problem || bodyWarning
   const split = custom ? undefined : SPLITS.find((one) => one.percent.join() === shares.join())
 
-  let summary = 'No goal'
-  if (split) summary = split.name
+  let summary = t.noGoal
+  if (split) summary = t.splits[split.name]
   else if (shares.some((share) => share !== '')) summary = shares.map((share) => share || '–').join('/')
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -54,11 +56,11 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
   }
 
   return (
-    <dialog ref={dialog} aria-label="Daily goal" onClose={onClose}>
+    <dialog ref={dialog} aria-label={t.dailyGoal} onClose={onClose}>
       <form onSubmit={save}>
-        <h2>Daily goal</h2>
+        <h2>{t.dailyGoal}</h2>
         <label className="input">
-          Calories per day
+          {t.caloriesPerDay}
           <span>
             <input
               type="number"
@@ -77,7 +79,7 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
           </span>
         </label>
         {/* Someone without a goal probably does not know the number yet. */}
-        <Section title="Calculator" open={goal === null}>
+        <Section title={t.calculator} open={goal === null}>
           <GoalCalculator
             onResult={(result, warning) => {
               setKcal(String(result))
@@ -85,9 +87,9 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
             }}
           />
         </Section>
-        <Section title="Macros" summary={summary} open={problem !== ''}>
+        <Section title={t.macros} summary={summary} open={problem !== ''}>
           <fieldset className="splits">
-            <legend>Macros</legend>
+            <legend>{t.macros}</legend>
             <label>
               <input
                 type="radio"
@@ -98,7 +100,7 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
                   firstShare.current!.select()
                 }}
               />
-              <span>Custom</span>
+              <span>{t.custom}</span>
             </label>
             {SPLITS.map((option) => (
               <label key={option.name}>
@@ -111,13 +113,13 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
                     setShares(option.percent.map(String))
                   }}
                 />
-                <span>{option.name}</span>
+                <span>{t.splits[option.name]}</span>
                 <small>{option.percent.join('/')}</small>
               </label>
             ))}
           </fieldset>
           <div className="columns three">
-            {['Carbs', 'Protein', 'Fat'].map((label, index) => (
+            {[t.carbs, t.protein, t.fat].map((label, index) => (
               <label className="input" key={label}>
                 {label}
                 <span>
@@ -127,7 +129,7 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
                     inputMode="numeric"
                     min={0}
                     max={100}
-                    placeholder="any"
+                    placeholder={t.any}
                     value={shares[index]}
                     onChange={(event) => {
                       setCustom(true)
@@ -147,12 +149,12 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
             {warning && <Icon path="M12 4L2.5 20h19L12 4zM12 10v4M12 17v.01" />}
             {warning}
           </p>
-          <p role="status">{message}</p>
+          <p role="status">{apiText(message, t)}</p>
           <button type="button" className="button" onClick={() => dialog.current!.close()}>
-            Cancel
+            {t.cancel}
           </button>
           <button type="submit" className="button strong" disabled={busy || problem !== ''}>
-            Save
+            {t.save}
           </button>
         </div>
       </form>

@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import { changeProduct, fetchProducts, type Product } from './api.ts'
+import { apiText, numberText, packUnit, useTexts } from './language.ts'
 import { ProductDialog } from './ProductDialog.tsx'
+import type { Texts } from './texts/en.ts'
 import { foodWeight, fromGrams, type Units, useUnits } from './units.ts'
 
-function portionText({ portions }: Product, units: Units): string {
+function portionText({ portions }: Product, units: Units, t: Texts): string {
   if (portions.kind === 'mass')
-    return `${fromGrams(portions.min_g, units)} to ${foodWeight(portions.max_g, units)}`
-  const open = portions.open_g > 0 ? `, ${foodWeight(portions.open_g, units)} open` : ''
-  return `${foodWeight(portions.pack_g, units)} per ${portions.unit}${open}`
+    return t.range(numberText(fromGrams(portions.min_g, units), t), foodWeight(portions.max_g, units, t))
+  const pack = t.packWeight(foodWeight(portions.pack_g, units, t), packUnit(portions.unit, t))
+  return portions.open_g > 0 ? `${pack}, ${t.open(foodWeight(portions.open_g, units, t))}` : pack
 }
 
 /** Everything the suggestions are made from. */
 export function Pantry() {
+  const t = useTexts()
   const units = useUnits()
   const [products, setProducts] = useState<Product[] | null>(null)
   const [error, setError] = useState('')
@@ -42,16 +45,16 @@ export function Pantry() {
   }
 
   return (
-    <section className="pantry" aria-label="Pantry">
+    <section className="pantry" aria-label={t.pantry}>
       <div className="pantry-head">
-        <p>Switch off what you have run out of. Tap a product to change it.</p>
+        <p>{t.pantryHelp}</p>
         <button type="button" className="button strong" onClick={() => setEditing('new')}>
-          Add product
+          {t.addProduct}
         </button>
       </div>
 
       <p className="notice" role="status">
-        {error || (products?.length === 0 && 'Your pantry is empty.')}
+        {apiText(error, t) || (products?.length === 0 && t.pantryEmpty)}
       </p>
 
       <ul className="products">
@@ -60,11 +63,11 @@ export function Pantry() {
             <button type="button" className="product" onClick={() => setEditing(product)}>
               <span className="name">{product.name}</span>
               <span className="detail">
-                {product.kcal} kcal per 100 g · {portionText(product, units)}
+                {numberText(product.kcal, t)} kcal {t.per100g.toLowerCase()} · {portionText(product, units, t)}
               </span>
               {product.warnings.map((warning) => (
                 <span className="detail warning" key={warning}>
-                  Check the values: {warning}
+                  {t.checkValues(apiText(warning, t))}
                 </span>
               ))}
             </button>
@@ -72,7 +75,7 @@ export function Pantry() {
               type="checkbox"
               role="switch"
               className="toggle"
-              aria-label={`${product.name} in stock`}
+              aria-label={t.inStock(product.name)}
               checked={product.in_stock}
               onChange={(event) => setInStock(product, event.target.checked)}
             />

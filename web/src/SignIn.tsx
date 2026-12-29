@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { type Account, createAccount, fetchSignUpRules, signIn } from './api.ts'
+import { apiText, useTexts } from './language.ts'
 
 interface Props {
   /** Shown until the first try, for example when the API is not running. */
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function SignIn({ error, onSignedIn }: Props) {
+  const t = useTexts()
   const [isNew, setIsNew] = useState(false)
   const [inviteNeeded, setInviteNeeded] = useState(false)
   const [message, setMessage] = useState(error)
@@ -43,15 +45,15 @@ export function SignIn({ error, onSignedIn }: Props) {
 
   return (
     <form className="narrow" onSubmit={submit}>
-      <h2>{isNew ? 'Create account' : 'Sign in'}</h2>
+      <h2>{isNew ? t.createAccount : t.signIn}</h2>
       <label className="input">
-        Email
+        {t.email}
         <span>
           <input type="email" name="email" required maxLength={254} autoComplete="username" />
         </span>
       </label>
       <label className="input">
-        {isNew ? 'Password (at least 10 characters)' : 'Password'}
+        {isNew ? t.newPassword : t.password}
         <span>
           {/* The names in autoComplete let password managers fill in the right thing. */}
           <input
@@ -67,20 +69,20 @@ export function SignIn({ error, onSignedIn }: Props) {
 
       {isNew && inviteNeeded && (
         <label className="input">
-          Invite code
+          {t.inviteCode}
           <span>
             <input name="invite" required maxLength={200} autoComplete="off" />
           </span>
         </label>
       )}
 
-      <p role="status">{message}</p>
+      <p role="status">{apiText(message, t)}</p>
 
       <button type="submit" className="button strong" disabled={busy}>
-        {isNew ? 'Create account' : 'Sign in'}
+        {isNew ? t.createAccount : t.signIn}
       </button>
       <button type="button" className="button" onClick={switchForm}>
-        {isNew ? 'I already have an account' : 'I am new here'}
+        {isNew ? t.haveAccount : t.newHere}
       </button>
     </form>
   )

@@ -1,16 +1,16 @@
 import type { Budget, Item, Suggestion } from './api.ts'
+import { useTexts } from './language.ts'
 import { MealContent } from './MealContent.tsx'
+import type { Texts } from './texts/en.ts'
 import { foodWeight, type Units, useUnits } from './units.ts'
 
-function packNote(item: Item, units: Units): string | null {
+function packNote(item: Item, units: Units, t: Texts): string | null {
   const grams = Math.round(item.leftover_g)
-  const leftover = foodWeight(grams, units)
+  const leftover = foodWeight(grams, units, t)
   if (item.finishes_open_pack) {
-    return grams > 0
-      ? `Uses up the open pack and opens a new one, ${leftover} left`
-      : 'Uses up the open pack'
+    return grams > 0 ? t.finishesAndOpensPack(leftover) : t.finishesPack
   }
-  return grams > 0 ? `${leftover} left open` : null
+  return grams > 0 ? t.leftOpen(leftover) : null
 }
 
 interface Props {
@@ -24,6 +24,7 @@ interface Props {
 }
 
 export function SuggestionCard(props: Props) {
+  const t = useTexts()
   const { suggestion, budget, selected, onSelect, onChoose, busy } = props
   const units = useUnits()
 
@@ -38,7 +39,7 @@ export function SuggestionCard(props: Props) {
         items={suggestion.items.map((item) => ({
           ...item,
           id: item.product_id,
-          note: packNote(item, units),
+          note: packNote(item, units, t),
         }))}
       />
 
@@ -46,13 +47,13 @@ export function SuggestionCard(props: Props) {
         type="button"
         className="select"
         aria-pressed={selected}
-        aria-label={`Select ${suggestion.items.map((item) => item.name).join(', ')}`}
+        aria-label={t.select(suggestion.items.map((item) => item.name).join(', '))}
         onClick={onSelect}
       />
 
       {selected && onChoose && (
         <button type="button" className="button choose" disabled={busy} onClick={onChoose}>
-          Choose this meal
+          {t.chooseThisMeal}
         </button>
       )}
     </article>

@@ -1,4 +1,6 @@
 import { createContext, useContext } from 'react'
+import { numberText, packsText } from './language.ts'
+import type { Texts } from './texts/en.ts'
 
 export const UNITS = ['metric', 'us'] as const
 export type Units = (typeof UNITS)[number]
@@ -26,13 +28,14 @@ export function toGrams(amount: number, units: Units): number {
   return units === 'us' ? oneDecimal(amount * GRAMS_PER_OUNCE) : amount
 }
 
-export function foodWeight(grams: number, units: Units): string {
-  return `${fromGrams(grams, units)} ${foodUnit(units)}`
+export function foodWeight(grams: number, units: Units, t: Texts): string {
+  return `${numberText(fromGrams(grams, units), t)} ${foodUnit(units)}`
 }
 
 /** The solver writes amounts as text, like "1/2 tin (128 g)", and that is also how
     they are saved with what was eaten. */
-export function amountText(amount: string, units: Units): string {
-  if (units === 'metric') return amount
-  return amount.replace(/(\d+(?:\.\d+)?) g\b/g, (_, grams) => foodWeight(Number(grams), units))
+export function amountText(amount: string, units: Units, t: Texts): string {
+  return packsText(amount, t).replace(/(\d+(?:\.\d+)?) g\b/g, (_, grams) =>
+    foodWeight(Number(grams), units, t),
+  )
 }

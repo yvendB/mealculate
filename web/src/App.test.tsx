@@ -190,6 +190,25 @@ test('changes the design and remembers it', async () => {
   expect(document.documentElement.dataset.design).toBe('latte')
 })
 
+test('switches to German and remembers it', async () => {
+  mockApi(200, { suggestions: [RICE_AND_BEANS] })
+  const first = await renderApp()
+  await openSettings()
+  fireEvent.click(screen.getByRole('radio', { name: 'Deutsch' }))
+  expect(screen.getByRole('heading', { name: 'Einstellungen' })).toBeTruthy()
+  expect(document.documentElement.lang).toBe('de')
+
+  first.unmount()
+  location.hash = ''
+  render(<App />)
+  fireEvent.change(await screen.findByLabelText('Kalorien übrig', { exact: false }), {
+    target: { value: '620' },
+  })
+  expect(await screen.findByText('5 kcal drüber')).toBeTruthy()
+  expect(screen.getByText('1/2 Dose (100 g)')).toBeTruthy()
+  expect(screen.getByText('Braucht die offene Packung auf')).toBeTruthy()
+})
+
 test('a visitor can change the look, but has no goal yet', async () => {
   vi.stubGlobal('fetch', async () => Response.json({ detail: 'Please sign in.' }, { status: 401 }))
   render(<App />)

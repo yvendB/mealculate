@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import type { Entry, Meal } from './api.ts'
 import { total } from './budget.ts'
 import { Icon } from './Icon.tsx'
+import { apiText, useTexts } from './language.ts'
 import { MealContent } from './MealContent.tsx'
 
 interface Props {
@@ -17,12 +18,13 @@ interface Props {
 
 /** An eaten meal, looking like the suggestion it may have been. */
 export function MealDialog({ meal, entries, error, busy, toast, onRemove, onClose }: Props) {
+  const t = useTexts()
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => dialog.current!.showModal(), [])
 
   return (
-    <dialog ref={dialog} className="meal" aria-label={meal} onClose={onClose}>
-      <h2>{meal}</h2>
+    <dialog ref={dialog} className="meal" aria-label={t.meals[meal]} onClose={onClose}>
+      <h2>{t.meals[meal]}</h2>
       <article className="card selected">
         <MealContent
           total={total(entries)}
@@ -39,7 +41,7 @@ export function MealDialog({ meal, entries, error, busy, toast, onRemove, onClos
               <button
                 type="button"
                 className="remove"
-                aria-label={`Remove ${entry.name}`}
+                aria-label={t.remove(entry.name)}
                 disabled={busy}
                 onClick={() => onRemove(entry)}
               >
@@ -50,9 +52,9 @@ export function MealDialog({ meal, entries, error, busy, toast, onRemove, onClos
         />
       </article>
       <div className="actions">
-        <p role="status">{error}</p>
+        <p role="status">{apiText(error, t)}</p>
         <button type="button" className="button strong" onClick={() => dialog.current!.close()}>
-          Close
+          {t.close}
         </button>
       </div>
       {toast}

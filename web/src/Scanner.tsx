@@ -1,15 +1,19 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Icon } from './Icon.tsx'
+import { useTexts } from './language.ts'
+
+/** The names of the texts. */
+type Problem = 'cameraBlocked' | 'cameraFailed' | 'cameraNeedsHttps'
 
 interface Props {
   onClose: () => void
   onFound: (code: string) => void
 }
 
-function cameraProblem(reason: unknown): string {
+function cameraProblem(reason: unknown): Problem {
   const name = reason instanceof DOMException ? reason.name : ''
-  if (name === 'NotAllowedError') return 'The camera is blocked. Allow it, or type the number.'
-  return 'The camera did not start. Type the number instead.'
+  if (name === 'NotAllowedError') return 'cameraBlocked'
+  return 'cameraFailed'
 }
 
 // TypeScript does not know about the light of a camera yet.
@@ -20,11 +24,12 @@ const hasLight = (track: MediaStreamTrack) =>
 
 /** Shows the camera until it sees a barcode. */
 export function Scanner({ onClose, onFound }: Props) {
+  const t = useTexts()
   const dialog = useRef<HTMLDialogElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   // Browsers hide the camera from pages without HTTPS, except on localhost.
-  const [problem, setProblem] = useState(() =>
-    navigator.mediaDevices ? '' : 'The camera needs HTTPS. Type the number instead.',
+  const [problem, setProblem] = useState<Problem | null>(() =>
+    navigator.mediaDevices ? null : 'cameraNeedsHttps',
   )
   /** null as long as there is no camera with a light. */
   const [lamp, setLamp] = useState<MediaStreamTrack | null>(null)
@@ -99,7 +104,7 @@ export function Scanner({ onClose, onFound }: Props) {
     <dialog
       ref={dialog}
       className="scanner"
-      aria-label="Scan barcode"
+      aria-label={t.scanBarcode}
       onClose={(event) => {
         // React would also tell the dialog around this one.
         event.stopPropagation()
@@ -109,16 +114,16 @@ export function Scanner({ onClose, onFound }: Props) {
       {/* Without playsInline an iPhone opens its own video player. */}
       <video ref={video} muted playsInline />
       {!problem && <div className="frame" />}
-      <p role="status">{problem}</p>
+      <p role="status">{problem && t[problem]}</p>
       <div className="controls">
         <button type="button" className="button strong" onClick={() => dialog.current!.close()}>
-          {problem ? 'Back' : 'Cancel'}
+          {problem ? t.back : t.cancel}
         </button>
         {lamp && !problem && (
           <button
             type="button"
             className="button light"
-            aria-label="Light"
+            aria-label={t.light}
             aria-pressed={lit}
             onClick={switchLight}
           >

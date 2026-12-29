@@ -2,11 +2,12 @@ import { type Day, MEALS } from './api.ts'
 import { type Fields, goalState, gramsLeft, kcalLeft } from './budget.ts'
 import { CalorieRing } from './CalorieRing.tsx'
 import { Icon } from './Icon.tsx'
+import { useTexts } from './language.ts'
 
 const MACROS = [
-  { name: 'carbs_g', label: 'Carbs' },
-  { name: 'protein_g', label: 'Protein' },
-  { name: 'fat_g', label: 'Fat' },
+  { name: 'carbs_g', label: 'carbs' },
+  { name: 'protein_g', label: 'protein' },
+  { name: 'fat_g', label: 'fat' },
 ] as const
 
 /** One full turn of the ring while there is no goal. */
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export function BudgetForm(props: Props) {
+  const t = useTexts()
   const { fields, onChange, day, changed, onReset, onEditGoal, onAddFood } = props
   const goal = day?.goal ?? null
   const left = kcalLeft(day) ?? 0
@@ -41,7 +43,7 @@ export function BudgetForm(props: Props) {
             <button
               type="button"
               className="round"
-              aria-label="Back to the recommended amount"
+              aria-label={t.backToRecommended}
               onClick={onReset}
             >
               <Icon path="M4 4v5h5M4.6 9A8 8 0 1 1 4 13" />
@@ -50,8 +52,8 @@ export function BudgetForm(props: Props) {
         </div>
         <CalorieRing
           className={state ?? ''}
-          label={goal ? `For ${fields.meal}` : 'Calories left'}
-          unit={goal ? `of ${Math.max(left, 0)} kcal left` : 'kcal'}
+          label={goal ? t.forMeal(fields.meal) : t.caloriesLeft}
+          unit={goal ? t.ofKcalLeft(Math.max(left, 0)) : 'kcal'}
           full={goal?.kcal ?? FULL_TURN_KCAL}
           left={Math.max(left, 0)}
           value={fields.kcal}
@@ -62,12 +64,12 @@ export function BudgetForm(props: Props) {
                 {state === 'over' ? (
                   <>
                     <strong>{-left}</strong>
-                    <span>kcal over</span>
+                    <span>{t.kcalOver}</span>
                   </>
                 ) : (
                   <>
                     <Icon path="M5 12.5l4.5 4.5L19 7.5" />
-                    <span>Goal reached</span>
+                    <span>{t.goalReached}</span>
                   </>
                 )}
               </div>
@@ -76,7 +78,7 @@ export function BudgetForm(props: Props) {
         />
         {goal && (
           <div className="side">
-            <button type="button" className="round" aria-label="Add food" onClick={onAddFood}>
+            <button type="button" className="round" aria-label={t.addFood} onClick={onAddFood}>
               <Icon path="M12 5v14M5 12h14" />
             </button>
           </div>
@@ -85,21 +87,21 @@ export function BudgetForm(props: Props) {
 
       {day && !goal && (
         <button type="button" className="button strong" onClick={onEditGoal}>
-          Set a goal
+          {t.setGoal}
         </button>
       )}
 
       <div className="macros">
         {MACROS.map(({ name, label }) => (
           <label className="macro" key={name}>
-            <span>{label}</span>
+            <span>{t[label]}</span>
             <span className="field">
               <input
                 type="number"
                 inputMode="numeric"
                 min={0}
                 max={1000}
-                placeholder="any"
+                placeholder={t.any}
                 value={fields[name]}
                 onChange={(event) => onChange({ [name]: event.target.value })}
               />
@@ -114,7 +116,7 @@ export function BudgetForm(props: Props) {
       </div>
 
       <fieldset>
-        <legend>Meal</legend>
+        <legend>{t.meal}</legend>
         {MEALS.map((meal) => (
           <label key={meal}>
             <input
@@ -123,7 +125,7 @@ export function BudgetForm(props: Props) {
               checked={fields.meal === meal}
               onChange={() => onChange({ meal })}
             />
-            <span>{meal}</span>
+            <span>{t.mealsShort[meal]}</span>
           </label>
         ))}
       </fieldset>
