@@ -865,6 +865,15 @@ dd {
   border-radius: 12px;
 }
 
+/* A question with a switch. */
+.keep {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
 /* The foods that will be added together. */
 .list {
   list-style: none;

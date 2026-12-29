@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import {
+  addProduct,
   addToToday,
   ApiError,
   type BarcodeMatch,
@@ -12,6 +13,7 @@ import {
   type Meal,
   MEALS,
   type Nutrition,
+  type Portions,
   type Product,
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
@@ -56,6 +58,23 @@ function readFood(form: HTMLFormElement, t: Texts): KnownFood {
   }
 }
 
+/** How the pantry should suggest a food, going by how it was just tracked. */
+function portionsFor(grams: number, pieces: number | null): Portions {
+  if (pieces !== null) {
+    return {
+      kind: 'pack',
+      pack_g: Math.round((grams / pieces) * 10) / 10,
+      unit: 'piece',
+      fraction: 1,
+      max_packs: Math.min(10, Math.max(1, Math.ceil(pieces))),
+      open_g: 0,
+    }
+  }
+  // The API allows 100 steps.
+  const step_g = grams > 1000 ? 20 : 10
+  return { kind: 'mass', step_g, min_g: 20, max_g: Math.max(200, Math.ceil(grams / step_g) * step_g) }
+}
+
 interface Props {
   /** Selected at the start. */
   meal: Meal
@@ -75,6 +94,9 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [products, setProducts] = useState<Product[]>([])
   /** Set if the food is from the pantry. */
   const [product, setProduct] = useState<Product | null>(null)
+  /** The barcode of a food that is not in the pantry, and whether it should be. */
+  const [newCode, setNewCode] = useState<string | null>(null)
+  const [keep, setKeep] = useState(false)
   const [food, setFood] = useState<KnownFood | null>(null)
   /** What is known about a food whose other values have to be typed in. */
   const [gaps, setGaps] = useState<typeof NOTHING_KNOWN | null>(null)
@@ -104,6 +126,8 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
 
   function choose(next: KnownFood | null, packGrams: number | null) {
     setProduct(null)
+    setNewCode(null)
+    setKeep(false)
     setFood(next)
     setGaps(null)
     setMeasure('weight')
@@ -160,7 +184,8 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     run(async () => {
       choose(null, null)
       // The user's own values come first, they may have been corrected.
-      const own = products.find(({ barcode }) => barcode && barcode === code.replace(/\D/g, ''))
+      const digits = code.replace(/\D/g, '')
+      const own = products.find(({ barcode }) => barcode && barcode === digits)
       if (own) {
         chooseProduct(String(own.id))
       } else {
@@ -170,9 +195,11 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
         })
         if (match && isComplete(match.nutrition)) {
           choose({ name: match.name || t.unnamedProduct, per100g: match.nutrition }, match.pack_g)
+          setNewCode(digits)
         } else {
           choose(null, match?.pack_g ?? null)
           setGaps(match ?? NOTHING_KNOWN)
+          setNewCode(digits)
           setMessage(
             match
               ? t.valuesMissing
@@ -206,14 +233,33 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     const next = readForm(form)
     if (!next) return
     run(async () => {
-      await rememberPiece()
+      await updatePantry(form)
       setList([...list, next])
       choose(null, null)
     })
   }
 
-  /** Saves what one piece weighs in the pantry, so it is only asked once. */
-  async function rememberPiece() {
+  /** Puts a scanned food into the pantry if the user wants that. For one that is
+      already there it saves what a piece weighs, so that is only asked once. */
+  async function updatePantry(form: HTMLFormElement) {
+    if (newCode && keep) {
+      const { name, per100g } = food ?? readFood(form, t)
+      const pieces = measure === 'pieces' ? Number(typed) : null
+      const grams = pieces === null ? toGrams(Number(typed), units) : pieces * piece.grams
+      const added = await addProduct({
+        name: name.slice(0, 100),
+        barcode: newCode,
+        in_stock: true,
+        ...per100g,
+        portions: portionsFor(grams, pieces),
+        meals: [meal],
+      })
+      // Trying again after an error must not add it twice.
+      setProducts((all) => [...all, added])
+      setProduct(added)
+      setNewCode(null)
+      return
+    }
     if (!product || product.portions.kind !== 'mass' || counted || measure !== 'pieces') return
     const portions = { ...product.portions, piece_g: piece.grams }
     const changed = await changeProduct(product.id, { ...product, portions })
@@ -229,7 +275,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     if (!last && !listOnly) return
     run(async () => {
       // First, because after an error here nothing must have been added yet.
-      await rememberPiece()
+      await updatePantry(form)
       onSaved(await addToToday(meal, last ? [...list, last] : list))
     })
   }
@@ -405,6 +451,17 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
                   />
                   {foodUnit(units)}
                 </span>
+              </label>
+            )}
+            {newCode && (
+              <label className="keep">
+                {t.addToPantry}
+                <input
+                  type="checkbox"
+                  className="toggle"
+                  checked={keep}
+                  onChange={(event) => setKeep(event.target.checked)}
+                />
               </label>
             )}
           </>

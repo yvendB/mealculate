@@ -87,6 +87,7 @@ export const fr: Texts = {
   add: 'Ajouter',
   addMore: 'Encore un',
   foods: (count) => `${count} ${count === 1 ? 'aliment' : 'aliments'}`,
+  addToPantry: 'Ajouter au placard\u00a0?',
   unnamedProduct: 'Produit sans nom',
   somethingElse: 'Autre chose',
   chooseProduct: 'Choisis un produit.',

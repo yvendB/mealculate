@@ -86,6 +86,7 @@ export const de: Texts = {
   add: 'Eintragen',
   addMore: 'Mehr',
   foods: (count) => `${count} Lebensmittel`,
+  addToPantry: 'In den Vorrat aufnehmen?',
   unnamedProduct: 'Produkt ohne Namen',
   somethingElse: 'Etwas anderes',
   chooseProduct: 'Wähle ein Produkt.',
