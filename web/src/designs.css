@@ -14,8 +14,9 @@
   --ink: light-dark(#252a34, #eaeaea);
   --muted: light-dark(#4f5663, #c3c7ce);
 
-  /* The ring, and the three colours of the bar. */
-  --accent: #08d9d6;
+  /* The ring, and the three colours of the bar. The accent has at least 3:1 on
+     the empty part of the ring (WCAG 1.4.11), so it is darker in light mode. */
+  --accent: light-dark(#058483, #08d9d6);
   --bar-1: var(--accent);
   --bar-2: #ff2e63;
   --bar-3: var(--ink);
@@ -40,7 +41,7 @@
   --ink: light-dark(#3a281e, #fffbe9);
   --muted: light-dark(#654a3a, #e3caa5);
 
-  --accent: light-dark(#ad8b73, #ceab93);
+  --accent: light-dark(#856b59, #ceab93);
   --bar-2: var(--ink);
   --bar-3: light-dark(#ceab93, #ad8b73);
 
@@ -62,7 +63,7 @@
   --ink: light-dark(#12363a, #e3fdfd);
   --muted: light-dark(#3b6468, #cbf1f5);
 
-  --accent: light-dark(#71c9ce, #a6e3e9);
+  --accent: light-dark(#4f8d90, #a6e3e9);
   --bar-2: var(--ink);
   --bar-3: light-dark(#a6e3e9, #71c9ce);
 
@@ -84,7 +85,7 @@
   --ink: light-dark(#262f25, #f8ede3);
   --muted: light-dark(#465144, #bdd2b6);
 
-  --accent: light-dark(#798777, #a2b29f);
+  --accent: light-dark(#667164, #a2b29f);
   --bar-2: var(--ink);
   --bar-3: light-dark(#a2b29f, #798777);
 
@@ -106,7 +107,7 @@
   --ink: light-dark(#23244f, #eef1ff);
   --muted: light-dark(#4d4f80, #d2daff);
 
-  --accent: light-dark(#8587ee, #b1b2ff);
+  --accent: light-dark(#7071c8, #b1b2ff);
   --bar-2: var(--ink);
   --bar-3: light-dark(#aac4ff, #6d70d6);
 
