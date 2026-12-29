@@ -43,29 +43,31 @@ export function BudgetForm({ busy, onSubmit }: Props) {
             inputMode="numeric"
             min={1}
             max={5000}
-            placeholder="950"
+            placeholder="0"
             required
           />
           kcal
         </span>
       </label>
 
-      {MACROS.map(({ name, label }) => (
-        <label className="macro" key={name}>
-          <span>{label}</span>
-          <span className="field">
-            <input
-              name={name}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={1000}
-              placeholder="any"
-            />
-            g
-          </span>
-        </label>
-      ))}
+      <div className="macros">
+        {MACROS.map(({ name, label }) => (
+          <label className="macro" key={name}>
+            <span>{label}</span>
+            <span className="field">
+              <input
+                name={name}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={1000}
+                placeholder="any"
+              />
+              g
+            </span>
+          </label>
+        ))}
+      </div>
 
       <fieldset>
         <legend>Meal</legend>

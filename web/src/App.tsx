@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { fetchSuggestions, type Budget, type Suggestion } from './api.ts'
 import { BudgetForm } from './BudgetForm.tsx'
+import { Shelf } from './Shelf.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
 
 // Exactly one of these is true at any time, so one value describes them all.
@@ -25,13 +26,18 @@ export default function App() {
 
   return (
     <main>
-      <h1>
-        WhatFits<span className="q">?</span>
-      </h1>
-
-      <BudgetForm busy={state.status === 'loading'} onSubmit={findMeals} />
+      <header>
+        <h1>WhatFits?</h1>
+        <BudgetForm busy={state.status === 'loading'} onSubmit={findMeals} />
+      </header>
 
       <section className="results" aria-live="polite">
+        {state.status === 'idle' && (
+          <div className="intro">
+            <Shelf />
+            <p>Enter what is left for today and get meals from your own pantry.</p>
+          </div>
+        )}
         {state.status === 'error' && (
           <p className="notice">
             Could not get suggestions. Check that the API is running, then try again.

@@ -29,12 +29,25 @@ export function SuggestionCard({ suggestion, budget }: Props) {
     { label: 'Fat', actual: suggestion.fat_g, target: budget.fat_g },
   ]
 
+  const barTotal = Math.max(suggestion.kcal, budget.kcal)
+
   return (
     <article className="card">
       <h2>
         {Math.round(suggestion.kcal)} kcal{' '}
         <span className="diff">{difference(suggestion.kcal, budget.kcal)}</span>
       </h2>
+
+      {/* How much of the calorie target each item fills. Empty space on the
+          right is what stays unused. */}
+      <div className="bar" aria-hidden="true">
+        {suggestion.items.map((item) => (
+          <span
+            key={item.product_id}
+            style={{ width: `${(item.kcal / barTotal) * 100}%` }}
+          />
+        ))}
+      </div>
 
       <ul>
         {suggestion.items.map((item) => {
