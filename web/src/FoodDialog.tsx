@@ -16,6 +16,7 @@ import {
 import { BarcodeField } from './BarcodeField.tsx'
 import { gramsAsFood } from './budget.ts'
 import { NumberField } from './NumberField.tsx'
+import { foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
 
 const SOURCES = { pantry: 'Pantry', barcode: 'Barcode', calories: 'Calories' }
 type Source = keyof typeof SOURCES
@@ -55,6 +56,7 @@ interface Props {
 
 /** Adds something that was eaten but not suggested. */
 export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
+  const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
   const amount = useRef<HTMLInputElement>(null)
 
@@ -64,7 +66,9 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [food, setFood] = useState<KnownFood | null>(null)
   /** What is known about a food whose other values have to be typed in. */
   const [gaps, setGaps] = useState<typeof NOTHING_KNOWN | null>(null)
-  const [grams, setGrams] = useState('')
+  // As typed in, so in ounces with US units.
+  const [typed, setTyped] = useState('')
+  const grams = toGrams(Number(typed), units)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -76,7 +80,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   function choose(next: KnownFood | null, packGrams: number | null) {
     setFood(next)
     setGaps(null)
-    setGrams(packGrams ? String(packGrams) : '')
+    setTyped(packGrams ? String(fromGrams(packGrams, units)) : '')
     setMessage('')
   }
 
@@ -142,7 +146,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
       }
     } else if (food || gaps) {
       const { name, per100g } = food ?? readFood(event.currentTarget)
-      eaten = gramsAsFood(name, per100g, Number(grams))
+      eaten = gramsAsFood(name, per100g, grams)
     } else {
       setMessage(source === 'pantry' ? 'Choose a product.' : 'Scan a barcode first.')
       return
@@ -263,12 +267,12 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
                 inputMode="decimal"
                 step="any"
                 required
-                min={1}
-                max={2000}
-                value={grams}
-                onChange={(event) => setGrams(event.target.value)}
+                min={fromGrams(1, units)}
+                max={fromGrams(2000, units)}
+                value={typed}
+                onChange={(event) => setTyped(event.target.value)}
               />
-              g
+              {foodUnit(units)}
             </span>
           </label>
         )}
@@ -277,8 +281,8 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           <p role="status">
             {message ||
               (food &&
-                Number(grams) > 0 &&
-                `${Math.round(gramsAsFood(food.name, food.per100g, Number(grams)).kcal)} kcal`)}
+                grams > 0 &&
+                `${Math.round(gramsAsFood(food.name, food.per100g, grams).kcal)} kcal`)}
           </p>
           <button type="button" className="button" onClick={() => dialog.current!.close()}>
             Cancel

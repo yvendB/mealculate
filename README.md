@@ -22,6 +22,10 @@ The goal can be calculated from weight and height with the Mifflin-St Jeor formu
 ([`web/src/calories.ts`](web/src/calories.ts)). Weight and height are not saved.
 The macros can follow a split of the calories, such as 50/25/25.
 
+The settings have the goal, the colours and the units: metric, or ounces, pounds and
+feet. Everything is stored in metric units, and only the page converts
+([`web/src/units.ts`](web/src/units.ts)).
+
 ```
 web/     React + TypeScript page
   |  JSON over HTTP

@@ -49,6 +49,11 @@ async function renderApp() {
   return view
 }
 
+async function openSettings() {
+  fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+  await screen.findByRole('heading', { name: 'Settings' })
+}
+
 function fill(fields: Record<string, string>) {
   for (const [label, value] of Object.entries(fields)) {
     fireEvent.change(screen.getByLabelText(label, { exact: false }), {
@@ -69,6 +74,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  location.hash = ''
   localStorage.clear()
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -160,26 +166,41 @@ test('switches to light mode and remembers it', async () => {
   const first = await renderApp()
   expect(document.documentElement.dataset.theme).toBe('dark')
 
-  fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+  await openSettings()
+  fireEvent.click(screen.getByRole('radio', { name: 'light' }))
   expect(document.documentElement.dataset.theme).toBe('light')
 
   first.unmount()
+  location.hash = ''
   await renderApp()
   expect(document.documentElement.dataset.theme).toBe('light')
-  expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeTruthy()
 })
 
 test('changes the design and remembers it', async () => {
   const first = await renderApp()
   expect(document.documentElement.dataset.design).toBe('basic')
 
-  // The menu is closed, and jsdom counts what is in it as hidden.
-  fireEvent.click(screen.getByLabelText('latte'))
+  await openSettings()
+  fireEvent.click(screen.getByRole('radio', { name: 'latte' }))
   expect(document.documentElement.dataset.design).toBe('latte')
 
   first.unmount()
+  location.hash = ''
   await renderApp()
   expect(document.documentElement.dataset.design).toBe('latte')
+})
+
+test('a visitor can change the look, but has no goal yet', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ detail: 'Please sign in.' }, { status: 401 }))
+  render(<App />)
+  await screen.findByRole('button', { name: 'Sign in' })
+
+  await openSettings()
+  expect(screen.getByRole('radio', { name: 'light' })).toBeTruthy()
+  expect(screen.queryByText('Daily goal')).toBeNull()
+
+  fireEvent.click(screen.getByRole('link', { name: 'Sign in' }))
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
 })
 
 test('a visitor signs in first, and is asked again when the session ends', async () => {

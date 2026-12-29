@@ -74,6 +74,10 @@ const fill = (label: string, value: string) => fireEvent.change(field(label), { 
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
 const caloriesLeft = (value: string) => screen.findByText(`of ${value} kcal left`)
 const openNewGoal = () => click('Set a goal')
+async function openGoal() {
+  fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+  fireEvent.click(await screen.findByRole('button', { name: /^Daily goal \d+ kcal/ }))
+}
 
 beforeEach(() => {
   // In the evening, so that dinner is next.
@@ -99,6 +103,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  location.hash = ''
   localStorage.clear()
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -279,7 +284,7 @@ test('the macros are shares of the calories', async () => {
   expect(field('Protein').value).toBe('113')
 
   // The shares are worked out again from the saved grams.
-  fireEvent.click(screen.getByText('Goal'))
+  await openGoal()
   expect([/^Carbs/, /^Protein/, /^Fat/].map((name) => share(name).value)).toEqual(['45', '30', '25'])
 })
 
@@ -300,7 +305,7 @@ test('the goal opens with its sections folded, once there is one', async () => {
   startServer({ goal: { ...GOAL, carbs_g: 250, protein_g: 125, fat_g: 56 }, entries: [] })
   render(<App />)
   await caloriesLeft('2000')
-  fireEvent.click(screen.getByText('Goal'))
+  await openGoal()
 
   const section = (title: string) =>
     screen.getByRole('heading', { name: title }).closest('details')!
@@ -353,4 +358,60 @@ test('close to the goal counts as reached', async () => {
 
   expect(await screen.findByText('Goal reached')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Choose this meal' })).toBeNull()
+})
+
+test('a goal changed in the settings counts right away', async () => {
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+  await caloriesLeft('2000')
+  // An amount tried for the old goal must not stay.
+  fill('For dinner', '600')
+
+  await openGoal()
+  fill('Calories per day', '2400')
+  await click('Save')
+  expect(await screen.findByText('2400 kcal')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('link', { name: 'Meals' }))
+  await caloriesLeft('2400')
+  expect(field('For dinner').value).toBe('1800')
+})
+
+test('with US units weights are ounces, pounds and feet, and are saved in metric ones', async () => {
+  startServer({ goal: GOAL, entries: [LUNCH] })
+  render(<App />)
+  await caloriesLeft('1200')
+  expect(screen.getByText('150 g')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+  fireEvent.click(await screen.findByRole('radio', { name: /^US/ }))
+  await click('Daily goal 2000 kcal')
+  fill('Weight', '176.4')
+  fill('Height', '5')
+  fill('Inches', '10.87')
+  // The same as 80 kg and 180 cm.
+  expect(field('Calories per day').value).toBe('2330')
+  fireEvent.click(screen.getByLabelText('Lose'))
+  expect(field('Per week').value).toBe('1')
+  fill('Per week', '3')
+  expect(screen.getByText('That is fast. Up to 1.8 lb a week is healthier.')).toBeTruthy()
+  // jsdom has no form method for it, so no Cancel button here.
+  fireEvent(screen.getByRole('dialog'), new Event('close'))
+
+  fireEvent.click(screen.getByRole('link', { name: 'Meals' }))
+  // Something that was eaten before the switch.
+  await click('lunch 800 kcal')
+  expect(screen.getByText('14.1 oz')).toBeTruthy()
+  fireEvent(screen.getByRole('dialog'), new Event('close'))
+
+  await click('Add food')
+  await screen.findByRole('option', { name: 'Skyr' })
+  fill('Product', '7')
+  expect(field('Amount').value).toBe('17.6')
+  fill('Amount', '5')
+  await click('Add')
+  await click('dinner 85 kcal')
+  expect(screen.getByText('5 oz')).toBeTruthy()
+  const sent = vi.mocked(fetch).mock.calls.find(([path]) => path === '/api/entries')!
+  expect(JSON.parse(sent[1]!.body as string).foods[0].amount).toBe('141.7 g')
 })

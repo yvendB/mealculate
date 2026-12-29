@@ -15,6 +15,10 @@ import {
 import { BarcodeField } from './BarcodeField.tsx'
 import { NumberField } from './NumberField.tsx'
 import { Section } from './Section.tsx'
+import { useUnits } from './units.ts'
+import { WeightField } from './WeightField.tsx'
+
+const HALF_OUNCE_G = 14.2
 
 interface Props {
   /** null adds a new product. */
@@ -69,6 +73,7 @@ function readForm(form: HTMLFormElement, inStock: boolean): ProductInput {
 }
 
 export function ProductDialog({ product, onClose, onSaved }: Props) {
+  const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
 
   const [kind, setKind] = useState<Portions['kind']>(product?.portions.kind ?? 'mass')
@@ -174,16 +179,16 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
                     checked={kind === option}
                     onChange={() => setKind(option)}
                   />
-                  <span>{option === 'mass' ? 'In grams' : 'In packs or pieces'}</span>
+                  <span>{option === 'mass' ? units === 'us' ? 'In ounces' : 'In grams' : 'In packs or pieces'}</span>
                 </label>
               ))}
             </fieldset>
 
             {kind === 'mass' ? (
               <div className="columns three">
-                <NumberField label="From" name="min_g" value={mass?.min_g} min={1} max={5000} unit="g" />
-                <NumberField label="To" name="max_g" value={mass?.max_g} min={1} max={5000} unit="g" />
-                <NumberField label="In steps of" name="step_g" value={mass?.step_g ?? 10} min={1} max={1000} unit="g" />
+                <WeightField label="From" name="min_g" value={mass?.min_g} min={1} max={5000} />
+                <WeightField label="To" name="max_g" value={mass?.max_g} min={1} max={5000} />
+                <WeightField label="In steps of" name="step_g" value={mass?.step_g ?? (units === 'us' ? HALF_OUNCE_G : 10)} min={1} max={1000} />
               </div>
             ) : (
               <div className="columns two">
@@ -193,7 +198,7 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
                     <input name="unit" required maxLength={100} defaultValue={pack?.unit ?? 'pack'} />
                   </span>
                 </label>
-                <NumberField label="One weighs" name="pack_g" value={pack?.pack_g ?? found?.pack_g} min={1} max={5000} unit="g" />
+                <WeightField label="One weighs" name="pack_g" value={pack?.pack_g ?? found?.pack_g} min={1} max={5000} />
                 <label className="input">
                   Can be split
                   <span>
@@ -205,7 +210,7 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
                   </span>
                 </label>
                 <NumberField label="At most per meal" name="max_packs" value={pack?.max_packs ?? 1} min={0.25} max={10} />
-                <NumberField label="Already open" name="open_g" value={pack?.open_g ?? 0} max={5000} unit="g" />
+                <WeightField label="Already open" name="open_g" value={pack?.open_g ?? 0} max={5000} />
               </div>
             )}
           </Section>

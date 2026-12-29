@@ -1,3 +1,5 @@
+import { KG_PER_POUND, type Units } from './units.ts'
+
 export const ACTIVITIES = [
   { factor: 1.2, label: 'Mostly sitting' },
   { factor: 1.375, label: 'Light: sport 1 to 3 times a week' },
@@ -42,7 +44,7 @@ export function dailyCalories(body: Body): number {
 }
 
 /** A short warning if the plan is not a healthy one, or ''. */
-export function warning(body: Body): string {
+export function warning(body: Body, units: Units = 'metric'): string {
   const { weightKg, heightCm, age, direction, kgPerWeek } = body
   const bmi = weightKg / (heightCm / 100) ** 2
   // Per week: up to 1 kg and 1% of the weight to lose, up to 0.5% to gain.
@@ -51,7 +53,9 @@ export function warning(body: Body): string {
   if (age !== null && age < 18) return 'This formula is only made for adults.'
   if (direction === 'lose' && bmi < 18.5) return 'You are already underweight. Better not lose more.'
   if (direction !== 'keep' && kgPerWeek > most) {
-    return `That is fast. Up to ${most.toFixed(1)} kg a week is healthier.`
+    const limit =
+      units === 'us' ? `${(most / KG_PER_POUND).toFixed(1)} lb` : `${most.toFixed(1)} kg`
+    return `That is fast. Up to ${limit} a week is healthier.`
   }
   if (dailyCalories(body) < 1200) return 'Under 1200 kcal a day only with a doctor.'
   return ''

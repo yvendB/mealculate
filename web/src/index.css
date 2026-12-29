@@ -96,39 +96,6 @@ h1 {
   font: 800 20px/44px var(--display);
 }
 
-/* Opens below the buttons, at the right edge of the page content. */
-.designs {
-  position: absolute;
-  inset: 60px max(16px, 50vw - 564px) auto auto;
-  width: 180px;
-  margin: 0;
-  padding: 6px;
-  border: 1px solid var(--raised);
-  border-radius: 16px;
-  background: var(--well);
-  color: var(--ink);
-}
-
-.designs label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 44px;
-  padding: 0 10px;
-  border-radius: 10px;
-  text-transform: capitalize;
-  cursor: pointer;
-}
-
-.designs label:has(:checked) {
-  background: var(--raised);
-  font-weight: 600;
-}
-
-.designs label:has(:focus-visible) {
-  outline: 2px solid var(--ink);
-}
-
 .switch-page {
   margin-right: 4px;
   padding: 0 14px;
@@ -181,7 +148,7 @@ input::placeholder {
   opacity: 1;
 }
 
-/* The goal on the left of the ring, adding food on the right. */
+/* Going back to the recommendation on the left of the ring, adding food on the right. */
 .ring-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -198,29 +165,12 @@ input::placeholder {
   justify-items: end;
 }
 
-.goal,
 .round {
   height: 56px;
   border: 0;
   background: var(--well);
   color: var(--ink);
   cursor: pointer;
-}
-
-.goal {
-  display: grid;
-  align-content: center;
-  padding: 0 12px;
-  border-radius: 14px;
-  font: 600 16px/20px var(--body);
-  text-align: left;
-}
-
-.goal span {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 18px;
 }
 
 .round {
@@ -423,8 +373,7 @@ fieldset {
 }
 
 legend,
-fieldset input,
-.designs input {
+fieldset input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -904,6 +853,51 @@ dd {
   display: none;
 }
 
+/* One line that opens something. */
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.setting strong {
+  flex: 1;
+  font-weight: 600;
+}
+
+.setting span,
+.setting::after {
+  color: var(--muted);
+}
+
+.setting::after {
+  content: '›';
+}
+
+fieldset.designs {
+  grid-template-columns: repeat(5, 1fr);
+  height: 72px;
+}
+
+.designs label {
+  align-content: center;
+  gap: 4px;
+}
+
+.designs small {
+  font-size: 12px;
+  line-height: 16px;
+}
+
 a.button {
   line-height: 44px;
   text-align: center;
@@ -1157,6 +1151,7 @@ fieldset.splits {
 
 .splits small {
   font-size: 12px;
+  text-transform: none;
   line-height: 16px;
 }
 
@@ -1165,7 +1160,7 @@ fieldset.splits {
   text-align: center;
 }
 
-fieldset.two label {
+dialog fieldset.two label {
   text-transform: none;
 }
 

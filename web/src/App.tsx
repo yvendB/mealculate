@@ -2,11 +2,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { type Account, type ApiError, fetchAccount, SIGNED_OUT } from './api.ts'
 import { AccountPage } from './AccountPage.tsx'
 import type { Fields } from './budget.ts'
-import { DesignPicker } from './DesignPicker.tsx'
+import { Icon } from './Icon.tsx'
+import { useLook } from './look.ts'
 import { Pantry } from './Pantry.tsx'
 import { Planner } from './Planner.tsx'
+import { Settings } from './Settings.tsx'
 import { SignIn } from './SignIn.tsx'
-import { ThemeButton } from './ThemeButton.tsx'
+import { UNITS, UnitsContext } from './units.ts'
+import { useRemembered } from './useRemembered.ts'
 
 function onHashChange(callback: () => void) {
   window.addEventListener('hashchange', callback)
@@ -16,6 +19,9 @@ function onHashChange(callback: () => void) {
 export default function App() {
   // The page is in the address (#pantry), so the back button works.
   const page = useSyncExternalStore(onHashChange, () => location.hash)
+
+  const look = useLook()
+  const [units, setUnits] = useRemembered('units', UNITS)
 
   const [account, setAccount] = useState<Account | null>(null)
   const [error, setError] = useState('')
@@ -48,7 +54,17 @@ export default function App() {
   }, [])
 
   let content = null
-  if (account) {
+  if (page === '#settings' && !loading) {
+    content = (
+      <Settings
+        look={look}
+        units={units}
+        onUnits={setUnits}
+        signedIn={account !== null}
+        onGoalSaved={() => setEdits({})}
+      />
+    )
+  } else if (account) {
     if (page === '#pantry') content = <Pantry />
     else if (page === '#account')
       content = <AccountPage account={account} onLeave={() => changeAccount(null)} />
@@ -66,11 +82,17 @@ export default function App() {
             {page ? 'Meals' : 'Pantry'}
           </a>
         )}
-        <DesignPicker />
-        <ThemeButton />
+        {!account && page === '#settings' && (
+          <a className="switch-page" href="#">
+            Sign in
+          </a>
+        )}
+        <a className="icon-button" href="#settings" aria-label="Settings">
+          <Icon path="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </a>
       </header>
 
-      {content}
+      <UnitsContext value={units}>{content}</UnitsContext>
 
       {account && page !== '#account' && (
         <footer>
