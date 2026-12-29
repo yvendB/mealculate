@@ -1,8 +1,10 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import {
+  addProduct,
   addToToday,
   ApiError,
   type BarcodeMatch,
+  changeProduct,
   type Entry,
   fetchProducts,
   type Food,
@@ -11,17 +13,25 @@ import {
   type Meal,
   MEALS,
   type Nutrition,
+  type Portions,
   type Product,
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
-import { gramsAsFood } from './budget.ts'
-import { apiText, useTexts } from './language.ts'
+import { gramsAsFood, total } from './budget.ts'
+import { Icon } from './Icon.tsx'
+import { apiText, packUnit, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
+import { type Pack, piecesAsFood } from './portions.ts'
+import { Section } from './Section.tsx'
 import type { Texts } from './texts/en.ts'
-import { foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
+import { amountText, foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
 
 const SOURCES = ['pantry', 'barcode', 'calories'] as const
 type Source = (typeof SOURCES)[number]
+
+/** The most that can be added at once, and the most grams of one food. */
+const MAX_FOODS = 20
+const MAX_GRAMS = 2000
 
 /** A food with known values, from the pantry or from Open Food Facts. */
 interface KnownFood {
@@ -49,6 +59,23 @@ function readFood(form: HTMLFormElement, t: Texts): KnownFood {
   }
 }
 
+/** How the pantry should suggest a food, going by how it was just tracked. */
+function portionsFor(grams: number, pieces: number | null): Portions {
+  if (pieces !== null) {
+    return {
+      kind: 'pack',
+      pack_g: Math.round((grams / pieces) * 10) / 10,
+      unit: 'piece',
+      fraction: 1,
+      max_packs: Math.min(10, Math.max(1, Math.ceil(pieces))),
+      open_g: 0,
+    }
+  }
+  // The API allows 100 steps.
+  const step_g = grams > 1000 ? 20 : 10
+  return { kind: 'mass', step_g, min_g: 20, max_g: Math.max(200, Math.ceil(grams / step_g) * step_g) }
+}
+
 interface Props {
   /** Selected at the start. */
   meal: Meal
@@ -66,12 +93,30 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [meal, setMeal] = useState(firstMeal)
   const [source, setSource] = useState<Source>('pantry')
   const [products, setProducts] = useState<Product[]>([])
+  /** Set if the food is from the pantry. */
+  const [product, setProduct] = useState<Product | null>(null)
+  /** The barcode of a food that is not in the pantry, and whether it should be. */
+  const [newCode, setNewCode] = useState<string | null>(null)
+  const [keep, setKeep] = useState(false)
   const [food, setFood] = useState<KnownFood | null>(null)
   /** What is known about a food whose other values have to be typed in. */
   const [gaps, setGaps] = useState<typeof NOTHING_KNOWN | null>(null)
-  // As typed in, so in ounces with US units.
+  /** The amount as typed in: a weight (in ounces with US units), or a number of pieces. */
   const [typed, setTyped] = useState('')
-  const grams = toGrams(Number(typed), units)
+  const [measure, setMeasure] = useState<'weight' | 'pieces'>('weight')
+  /** Set if the pantry knows what one piece weighs. */
+  const [counted, setCounted] = useState<Pack | null>(null)
+  /** What one piece of anything else weighs, as typed in. */
+  const [pieceWeight, setPieceWeight] = useState('')
+  const piece = counted ?? { unit: 'piece', pack_g: toGrams(Number(pieceWeight), units) }
+
+  /** Only for a food of which nothing but the calories is known. */
+  const [name, setName] = useState('')
+  const [kcal, setKcal] = useState('')
+
+  /** Foods that are done, but not saved yet. */
+  const [list, setList] = useState<Food[]>([])
+  const empty = !food && !gaps && typed === '' && name === '' && kcal === ''
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -81,9 +126,17 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   }, [])
 
   function choose(next: KnownFood | null, packGrams: number | null) {
+    setProduct(null)
+    setNewCode(null)
+    setKeep(false)
     setFood(next)
     setGaps(null)
+    setMeasure('weight')
     setTyped(packGrams ? String(fromGrams(packGrams, units)) : '')
+    setCounted(null)
+    setPieceWeight(packGrams ? String(fromGrams(packGrams, units)) : '')
+    setName('')
+    setKcal('')
     setMessage('')
   }
 
@@ -91,8 +144,30 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     const product = products.find((one) => String(one.id) === id)
     if (!product) return choose(null, null)
     const { name, portions } = product
-    choose({ name, per100g: product }, portions.kind === 'pack' ? portions.pack_g : null)
+    choose({ name, per100g: product }, null)
+    setProduct(product)
+    const known =
+      portions.kind === 'pack'
+        ? portions
+        : portions.piece_g && { unit: 'piece', pack_g: portions.piece_g }
+    if (known) {
+      setCounted(known)
+      setMeasure('pieces')
+      setTyped('1')
+    }
   }
+
+  function changeMeasure(next: typeof measure) {
+    setMeasure(next)
+    if (next === 'pieces') return setTyped('1')
+    const grams = Math.round(Number(typed) * piece.pack_g * 10) / 10
+    setTyped(grams ? String(fromGrams(grams, units)) : '')
+  }
+
+  const measured = ({ name, per100g }: KnownFood) =>
+    measure === 'pieces'
+      ? piecesAsFood(name, per100g, Number(typed), piece)
+      : gramsAsFood(name, per100g, toGrams(Number(typed), units))
 
   /** Runs one API call at a time and shows its error, if there is one. */
   async function run(action: () => Promise<void>) {
@@ -110,7 +185,8 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     run(async () => {
       choose(null, null)
       // The user's own values come first, they may have been corrected.
-      const own = products.find(({ barcode }) => barcode && barcode === code.replace(/\D/g, ''))
+      const digits = code.replace(/\D/g, '')
+      const own = products.find(({ barcode }) => barcode && barcode === digits)
       if (own) {
         chooseProduct(String(own.id))
       } else {
@@ -120,9 +196,11 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
         })
         if (match && isComplete(match.nutrition)) {
           choose({ name: match.name || t.unnamedProduct, per100g: match.nutrition }, match.pack_g)
+          setNewCode(digits)
         } else {
           choose(null, match?.pack_g ?? null)
           setGaps(match ?? NOTHING_KNOWN)
+          setNewCode(digits)
           setMessage(
             match
               ? t.valuesMissing
@@ -134,34 +212,79 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
       amount.current!.focus()
     })
 
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    let eaten: Food
+  /** The food in the form. Without one, a message says what is missing. */
+  function readForm(form: HTMLFormElement): Food | null {
     if (source === 'calories') {
-      const data = new FormData(event.currentTarget)
-      eaten = {
-        name: String(data.get('name')).trim() || t.somethingElse,
+      return {
+        name: name.trim() || t.somethingElse,
         amount: '',
-        kcal: Number(data.get('kcal')),
+        kcal: Number(kcal),
         carbs_g: null,
         protein_g: null,
         fat_g: null,
       }
-    } else if (food || gaps) {
-      const { name, per100g } = food ?? readFood(event.currentTarget, t)
-      eaten = gramsAsFood(name, per100g, grams)
-    } else {
-      setMessage(source === 'pantry' ? t.chooseProduct : t.scanFirst)
+    }
+    if (food || gaps) return measured(food ?? readFood(form, t))
+    setMessage(source === 'pantry' ? t.chooseProduct : t.scanFirst)
+    return null
+  }
+
+  function addMore(form: HTMLFormElement) {
+    if (!form.reportValidity()) return
+    const next = readForm(form)
+    if (!next) return
+    run(async () => {
+      await updatePantry(form)
+      setList([...list, next])
+      choose(null, null)
+    })
+  }
+
+  /** Puts a scanned food into the pantry if the user wants that. For one that is
+      already there it saves what a piece weighs, so that is only asked once. */
+  async function updatePantry(form: HTMLFormElement) {
+    if (newCode && keep) {
+      const { name, per100g } = food ?? readFood(form, t)
+      const pieces = measure === 'pieces' ? Number(typed) : null
+      const grams = pieces === null ? toGrams(Number(typed), units) : pieces * piece.pack_g
+      const added = await addProduct({
+        name: name.slice(0, 100),
+        barcode: newCode,
+        in_stock: true,
+        ...per100g,
+        portions: portionsFor(grams, pieces),
+        meals: [meal],
+      })
+      // Trying again after an error must not add it twice.
+      setProducts((all) => [...all, added])
+      setProduct(added)
+      setNewCode(null)
       return
     }
+    if (!product || product.portions.kind !== 'mass' || counted || measure !== 'pieces') return
+    const portions = { ...product.portions, piece_g: piece.pack_g }
+    const changed = await changeProduct(product.id, { ...product, portions })
+    setProducts((all) => all.map((one) => (one.id === changed.id ? changed : one)))
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    // A number that was typed in but not looked up must not get lost silently.
+    const listOnly = list.length > 0 && empty && !new FormData(form).get('barcode')
+    const last = listOnly ? null : readForm(form)
+    if (!last && !listOnly) return
     run(async () => {
-      onSaved(await addToToday(meal, [eaten]))
+      // First, because after an error here nothing must have been added yet.
+      await updatePantry(form)
+      onSaved(await addToToday(meal, last ? [...list, last] : list))
     })
   }
 
   return (
     <dialog ref={dialog} aria-label={t.addFood} onClose={onClose}>
-      <form onSubmit={save}>
+      {/* With a list, the fields for the next food can stay empty. */}
+      <form onSubmit={save} noValidate={list.length > 0 && empty}>
         <h2>{t.addFood}</h2>
 
         <fieldset>
@@ -197,8 +320,9 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           ))}
         </fieldset>
 
+        {/* A new key empties the field for the next food. */}
         {source === 'pantry' && (
-          <label className="input">
+          <label className="input" key={list.length}>
             {t.product}
             <span>
               <select defaultValue="" onChange={(event) => chooseProduct(event.target.value)}>
@@ -215,7 +339,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
 
         {source === 'barcode' && (
           <>
-            <BarcodeField label={t.barcodeNumber} busy={busy} onLookUp={lookUp} />
+            <BarcodeField key={list.length} label={t.barcodeNumber} busy={busy} onLookUp={lookUp} />
             {food && <p className="name">{food.name}</p>}
             {gaps && (
               <>
@@ -249,49 +373,153 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
             <label className="input">
               {t.nameOptional}
               <span>
-                <input name="name" maxLength={100} autoComplete="off" />
+                <input
+                  maxLength={100}
+                  autoComplete="off"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
               </span>
             </label>
             <label className="input">
               {t.caloriesEaten}
               <span>
-                <input type="number" inputMode="numeric" name="kcal" required min={1} max={5000} />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  required
+                  min={1}
+                  max={5000}
+                  value={kcal}
+                  onChange={(event) => setKcal(event.target.value)}
+                />
                 kcal
               </span>
             </label>
           </div>
         ) : (
-          <label className="input">
-            {t.amount}
-            <span>
-              <input
-                ref={amount}
-                type="number"
-                inputMode="decimal"
-                step="any"
-                required
-                min={fromGrams(1, units)}
-                max={fromGrams(2000, units)}
-                value={typed}
-                onChange={(event) => setTyped(event.target.value)}
-              />
-              {foodUnit(units)}
-            </span>
-          </label>
+          <>
+            <div className="measured">
+              <label className="input">
+                {t.amount}
+                <span>
+                  <input
+                    ref={amount}
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    required
+                    min={measure === 'pieces' ? 0.1 : fromGrams(1, units)}
+                    max={
+                      measure === 'weight'
+                        ? fromGrams(MAX_GRAMS, units)
+                        : // At least one, however heavy it is.
+                          Math.max(1, Math.floor(MAX_GRAMS / (piece.pack_g || 1)))
+                    }
+                    value={typed}
+                    onChange={(event) => setTyped(event.target.value)}
+                  />
+                </span>
+              </label>
+              <fieldset className="two">
+                <legend>{t.measured}</legend>
+                {(['weight', 'pieces'] as const).map((option) => (
+                  <label key={option}>
+                    <input
+                      type="radio"
+                      name="measure"
+                      checked={measure === option}
+                      onChange={() => changeMeasure(option)}
+                    />
+                    <span>{option === 'weight' ? foodUnit(units) : packUnit('piece', t)}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+            {measure === 'pieces' && !counted && (
+              <label className="input">
+                {t.oneWeighs}
+                <span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    required
+                    min={fromGrams(1, units)}
+                    max={fromGrams(MAX_GRAMS, units)}
+                    value={pieceWeight}
+                    onChange={(event) => setPieceWeight(event.target.value)}
+                  />
+                  {foodUnit(units)}
+                </span>
+              </label>
+            )}
+            {newCode && (
+              <label className="keep">
+                {t.addToPantry}
+                <input
+                  type="checkbox"
+                  className="toggle"
+                  checked={keep}
+                  onChange={(event) => setKeep(event.target.checked)}
+                />
+              </label>
+            )}
+          </>
         )}
 
-        <div className="actions">
+        {list.length > 0 && (
+          <Section
+            title={t.foods(list.length)}
+            summary={`${Math.round(total(list).kcal)} kcal`}
+            open={false}
+          >
+            <ul className="list">
+              {list.map((one, index) => (
+                <li key={index}>
+                  <span className="name">{one.name}</span>
+                  <span>
+                    {one.amount ? amountText(one.amount, units, t) : `${Math.round(one.kcal)} kcal`}
+                  </span>
+                  <button
+                    type="button"
+                    className="remove"
+                    aria-label={t.remove(one.name)}
+                    disabled={busy}
+                    onClick={() => setList(list.filter((other) => other !== one))}
+                  >
+                    <Icon path="M7 7l10 10M17 7L7 17" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        <div className="actions three">
           <p role="status">
             {apiText(message, t) ||
-              (food &&
-                grams > 0 &&
-                `${Math.round(gramsAsFood(food.name, food.per100g, grams).kcal)} kcal`)}
+              (food && measured(food).kcal > 0 && `${Math.round(measured(food).kcal)} kcal`)}
           </p>
           <button type="button" className="button" onClick={() => dialog.current!.close()}>
             {t.cancel}
           </button>
-          <button type="submit" className="button strong" disabled={busy}>
+          <button
+            type="button"
+            className="button"
+            // One place is left for the food added with the last button.
+            disabled={busy || list.length >= MAX_FOODS - 1}
+            onClick={(event) => addMore(event.currentTarget.form!)}
+          >
+            {t.addMore}
+          </button>
+          <button
+            type="submit"
+            className="button strong"
+            disabled={busy}
+          >
             {t.add}
+            {list.length > 0 && ` (${list.length + (empty ? 0 : 1)})`}
           </button>
         </div>
       </form>

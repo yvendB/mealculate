@@ -60,6 +60,7 @@ function readForm(form: HTMLFormElement, inStock: boolean): ProductInput {
           step_g: number('step_g'),
           min_g: number('min_g'),
           max_g: number('max_g'),
+          piece_g: number('piece_g') || null,
         }
 
   return {
@@ -193,11 +194,14 @@ export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
             </fieldset>
 
             {kind === 'mass' ? (
-              <div className="columns three">
-                <WeightField label={t.smallest} name="min_g" value={mass?.min_g} min={1} max={5000} />
-                <WeightField label={t.largest} name="max_g" value={mass?.max_g} min={1} max={5000} />
-                <WeightField label={t.inStepsOf} name="step_g" value={mass?.step_g ?? (units === 'us' ? HALF_OUNCE_G : 10)} min={1} max={1000} />
-              </div>
+              <>
+                <div className="columns three">
+                  <WeightField label={t.smallest} name="min_g" value={mass?.min_g} min={1} max={5000} />
+                  <WeightField label={t.largest} name="max_g" value={mass?.max_g} min={1} max={5000} />
+                  <WeightField label={t.inStepsOf} name="step_g" value={mass?.step_g ?? (units === 'us' ? HALF_OUNCE_G : 10)} min={1} max={1000} />
+                </div>
+                <WeightField label={t.oneWeighs} name="piece_g" value={mass?.piece_g} min={1} max={5000} optional />
+              </>
             ) : (
               <div className="columns two">
                 <label className="input">

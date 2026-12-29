@@ -18,7 +18,7 @@ const QUARK = {
   carbs_g: 4,
   protein_g: 12,
   fat_g: 0.2,
-  portions: { kind: 'pack', pack_g: 250 },
+  portions: { kind: 'pack', pack_g: 250, unit: 'pack' },
 }
 
 const readBarcode = vi.hoisted(() => vi.fn())
@@ -28,7 +28,9 @@ const track = { stop: vi.fn(), getCapabilities: vi.fn(() => ({})), applyConstrai
 const getUserMedia = vi.fn<(constraints: object) => Promise<object>>()
 
 function mockApi(products: object[], [status, answer]: [number, object]) {
-  const mock = vi.fn<typeof fetch>(async (path) => {
+  const mock = vi.fn<typeof fetch>(async (path, init) => {
+    if (path === '/api/products' && init!.method === 'POST')
+      return Response.json({ ...JSON.parse(init!.body as string), id: 9 })
     if (path === '/api/products') return Response.json(products)
     if (path === `/api/barcodes/${CODE}`) return Response.json(answer, { status })
     return Response.json([])
@@ -155,6 +157,47 @@ test('an unknown food can be tracked with the values from the packet', async () 
   ])
 })
 
+test('a scanned food goes into the pantry only if the user wants that', async () => {
+  const complete = { ...MINCE, nutrition: { kcal: 220, carbs_g: 0, protein_g: 20, fat_g: 15 } }
+  const api = mockApi([], [200, complete])
+  render(<FoodDialog meal="lunch" onClose={() => {}} onSaved={() => {}} />)
+  const added = () =>
+    api.mock.calls
+      .filter(([path, init]) => path === '/api/products' && init!.method === 'POST')
+      .map(([, init]) => JSON.parse(init!.body as string))
+
+  fireEvent.click(field('Barcode'))
+  click('Scan barcode')
+  await screen.findByText('Minced beef')
+  expect(field('Add to pantry?').checked).toBe(false)
+  click('Add more')
+  await screen.findByText('1 food')
+  expect(added()).toEqual([])
+
+  click('Scan barcode')
+  fireEvent.click(await screen.findByLabelText('Add to pantry?'))
+  fireEvent.click(field('piece'))
+  fill(/^Amount/, '2')
+  fill(/^One weighs/, '125')
+  click('Add more')
+  await screen.findByText('2 foods')
+  expect(added()).toEqual([
+    {
+      name: 'Minced beef',
+      barcode: CODE,
+      in_stock: true,
+      ...complete.nutrition,
+      portions: { kind: 'pack', pack_g: 125, unit: 'piece', fraction: 1, max_packs: 2, open_g: 0 },
+      meals: ['lunch'],
+    },
+  ])
+
+  // Now it is known, so the question is gone.
+  click('Scan barcode')
+  await waitFor(() => expect(field(/^Amount/).value).toBe('1'))
+  expect(screen.queryByLabelText('Add to pantry?')).toBeNull()
+})
+
 test('a food from the pantry is recognised, with the values saved there', async () => {
   const api = mockApi([QUARK], [200, MINCE])
   render(<FoodDialog meal="lunch" onClose={() => {}} onSaved={() => {}} />)
@@ -163,7 +206,8 @@ test('a food from the pantry is recognised, with the values saved there', async 
   fireEvent.click(field('Barcode'))
   click('Scan barcode')
 
-  await waitFor(() => expect(field(/^Amount/).value).toBe('250'))
+  // One pack of 250 g.
+  await waitFor(() => expect(field(/^Amount/).value).toBe('1'))
   expect(screen.getByText('My quark')).toBeTruthy()
   expect(api.mock.calls.map(([path]) => path)).toEqual(['/api/products'])
 })

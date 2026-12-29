@@ -52,6 +52,8 @@ class MassPortions(BaseModel):
     step_g: float = Field(gt=0, le=1000)
     min_g: float = Field(gt=0, le=5000)
     max_g: float = Field(gt=0, le=5000)
+    # Only for tracking. The suggestions stay in grams.
+    piece_g: float | None = Field(default=None, gt=0, le=5000)
 
     @model_validator(mode="after")
     def check(self) -> MassPortions:
@@ -120,7 +122,7 @@ def to_row(product: ProductIn) -> Row:
     """One column per value, with NULL for the kind of portions not used."""
     row = {
         **dict.fromkeys(["pack_g", "unit", "fraction", "max_packs"]),
-        **dict.fromkeys(["step_g", "min_g", "max_g"]),
+        **dict.fromkeys(["step_g", "min_g", "max_g", "piece_g"]),
         "open_g": 0,
         **product.model_dump(exclude={"portions", "meals"}),
         **product.portions.model_dump(exclude={"kind"}),

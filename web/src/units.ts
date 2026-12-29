@@ -28,8 +28,9 @@ export function toGrams(amount: number, units: Units): number {
   return units === 'us' ? oneDecimal(amount * GRAMS_PER_OUNCE) : amount
 }
 
+/** With a space that never breaks the line. */
 export function foodWeight(grams: number, units: Units, t: Texts): string {
-  return `${numberText(fromGrams(grams, units), t)} ${foodUnit(units)}`
+  return `${numberText(fromGrams(grams, units), t)}\u00a0${foodUnit(units)}`
 }
 
 /** The solver writes amounts as text, like "1/2 tin (128 g)", and that is also how
