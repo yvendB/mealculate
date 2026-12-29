@@ -34,6 +34,20 @@ body {
   color: var(--ink);
   font: 400 16px/22px var(--body);
   font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Buttons give in a little when they are pressed. */
+button:not(.select),
+a.button,
+.switch-page {
+  transition: scale 120ms ease-out;
+}
+
+button:not(.select):active,
+a.button:active,
+.switch-page:active {
+  scale: 0.96;
 }
 
 h1,
@@ -112,11 +126,11 @@ h1 {
 .switch-page {
   margin-right: 4px;
   padding: 0 14px;
-  border-radius: 18px;
+  border-radius: 22px;
   background: var(--card);
   color: var(--ink);
   font-weight: 600;
-  line-height: 36px;
+  line-height: 44px;
   text-decoration: none;
 }
 
@@ -330,7 +344,7 @@ fieldset {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2px;
-  height: 44px;
+  height: 52px;
   margin: 0;
   padding: 4px;
   border: 0;
