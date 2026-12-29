@@ -173,6 +173,7 @@ export interface Account {
   email: string
   /** Until the first steps are done. */
   is_new: boolean
+  created_at: string
 }
 
 export const fetchAccount = () => call<Account>('GET', '/api/account')

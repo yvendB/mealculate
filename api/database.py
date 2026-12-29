@@ -61,14 +61,13 @@ def migrate(db: Connection[Row]) -> None:
 # --- accounts and sessions ---
 
 
-def insert_account(db: Connection[Row], email: str, password_hash: str) -> int | None:
+def insert_account(db: Connection[Row], email: str, password_hash: str) -> Row | None:
     """None if there already is an account with this email."""
-    row = db.execute(
+    return db.execute(
         "INSERT INTO account (email, password_hash) VALUES (%s, %s)"
-        " ON CONFLICT (email) DO NOTHING RETURNING id",
+        " ON CONFLICT (email) DO NOTHING RETURNING *",
         [email, password_hash],
     ).fetchone()
-    return row["id"] if row else None
 
 
 def account_by_email(db: Connection[Row], email: str) -> Row | None:

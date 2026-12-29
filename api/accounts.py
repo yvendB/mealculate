@@ -61,6 +61,7 @@ class AccountOut(BaseModel):
     email: str
     # Until the first steps are done: language, goal, pantry.
     is_new: bool
+    created_at: datetime
 
 
 class Export(BaseModel):
@@ -97,12 +98,12 @@ def create_account(new: NewAccount, response: Response, db: Database) -> Account
         new.invite_code.strip().encode(), INVITE_CODE.encode()
     ):
         raise HTTPException(403, "This invite code is not valid.")
-    account_id = database.insert_account(db, new.email, hasher.hash(new.password))
-    if account_id is None:
+    account = database.insert_account(db, new.email, hasher.hash(new.password))
+    if account is None:
         raise HTTPException(409, "There already is an account with this email.")
-    database.adopt_products(db, account_id)
-    sessions.start(db, response, account_id)
-    return AccountOut(email=new.email, is_new=True)
+    database.adopt_products(db, account["id"])
+    sessions.start(db, response, account["id"])
+    return AccountOut(**account)
 
 
 @router.get("/account")

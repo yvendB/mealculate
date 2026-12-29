@@ -18,6 +18,8 @@ function onHashChange(callback: () => void) {
   return () => window.removeEventListener('hashchange', callback)
 }
 
+const isToday = (time: string) => new Date(time).toDateString() === new Date().toDateString()
+
 export default function App() {
   // The page is in the address (#pantry), so the back button works.
   const page = useSyncExternalStore(onHashChange, () => location.hash)
@@ -88,7 +90,9 @@ export default function App() {
     if (page === '#pantry') content = <Pantry />
     else if (page === '#account')
       content = <AccountPage account={account} onLeave={() => changeAccount(null)} />
-    else content = <Planner edits={edits} onEdit={setEdits} />
+    else content = (
+        <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
+      )
   } else if (!loading) {
     content = <SignIn error={error} onSignedIn={changeAccount} />
   }

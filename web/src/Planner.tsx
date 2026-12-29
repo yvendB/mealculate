@@ -25,6 +25,8 @@ import { useToday } from './useToday.ts'
 interface Props {
   edits: Partial<Fields>
   onEdit: (edits: Partial<Fields>) => void
+  /** The account was created today. */
+  firstDay: boolean
 }
 
 /** What has just happened. */
@@ -38,7 +40,7 @@ interface Done {
 }
 
 /** The start page: see what is left of the day, get meals that fit, track them. */
-export function Planner({ edits, onEdit }: Props) {
+export function Planner({ edits, onEdit, firstDay }: Props) {
   const t = useTexts()
   const { day, error, busy, load, change } = useToday()
   const [dialog, setDialog] = useState<'goal' | 'food' | Meal | null>(null)
@@ -53,7 +55,10 @@ export function Planner({ edits, onEdit }: Props) {
   // The form shows what is recommended for the meal, unless the user typed
   // something else.
   const meal = edits.meal ?? nextMeal(day)
-  const planned = useMemo(() => ({ ...EMPTY, ...recommended(day, meal), meal }), [day, meal])
+  const planned = useMemo(
+    () => ({ ...EMPTY, ...recommended(day, meal, firstDay), meal }),
+    [day, meal, firstDay],
+  )
   const fields = useMemo(() => ({ ...planned, ...edits }), [planned, edits])
   const budget = useMemo(() => toBudget(fields), [fields])
   const { answer, retry } = useSuggestions(budget)

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -17,7 +19,10 @@ LOGIN = {"email": "me@example.com", "password": PASSWORD}
 def test_a_new_account_starts_with_an_empty_pantry(visitor):
     sign_up(visitor, "Me@Example.com ")
 
-    assert visitor.get("/api/account").json() == {"email": "me@example.com", "is_new": True}
+    account = visitor.get("/api/account").json()
+    assert account["email"] == "me@example.com"
+    # The page works out from this whether it is the first day.
+    assert datetime.fromisoformat(account["created_at"]).tzinfo
     assert visitor.get("/api/products").json() == []
 
 
