@@ -18,35 +18,37 @@ function packNote(item: Item): string | null {
 }
 
 interface Props {
+  rank: number
   suggestion: Suggestion
   budget: Budget
 }
 
-export function SuggestionCard({ suggestion, budget }: Props) {
+export function SuggestionCard({ rank, suggestion, budget }: Props) {
   const macros = [
     { label: 'Carbs', actual: suggestion.carbs_g, target: budget.carbs_g },
     { label: 'Protein', actual: suggestion.protein_g, target: budget.protein_g },
     { label: 'Fat', actual: suggestion.fat_g, target: budget.fat_g },
   ]
 
-  const barTotal = Math.max(suggestion.kcal, budget.kcal)
+  // The target sits at 95% of the bar, which leaves room to show going over.
+  // For small budgets that is not enough room, so the bar grows to fit.
+  const barKcal = Math.max(budget.kcal / 0.95, suggestion.kcal)
+  const percent = (kcal: number) => `${(kcal / barKcal) * 100}%`
 
   return (
     <article className="card">
-      <h2>
-        {Math.round(suggestion.kcal)} kcal{' '}
-        <span className="diff">{difference(suggestion.kcal, budget.kcal)}</span>
-      </h2>
+      <div className="total">
+        <span className="rank">{rank}</span>
+        <h2>{Math.round(suggestion.kcal)} kcal</h2>
+        <span>{difference(suggestion.kcal, budget.kcal)}</span>
+      </div>
 
-      {/* How much of the calorie target each item fills. Empty space on the
-          right is what stays unused. */}
+      {/* How much each item adds, with a line where the calorie target is. */}
       <div className="bar" aria-hidden="true">
         {suggestion.items.map((item) => (
-          <span
-            key={item.product_id}
-            style={{ width: `${(item.kcal / barTotal) * 100}%` }}
-          />
+          <span key={item.product_id} style={{ width: percent(item.kcal) }} />
         ))}
+        <i style={{ left: percent(budget.kcal) }} />
       </div>
 
       <ul>
@@ -68,9 +70,7 @@ export function SuggestionCard({ suggestion, budget }: Props) {
             <dt>{label}</dt>
             <dd>
               {Math.round(actual)} g{' '}
-              {target !== null && (
-                <span className="diff">{difference(actual, target)}</span>
-              )}
+              {target !== null && difference(actual, target)}
             </dd>
           </div>
         ))}

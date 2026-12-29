@@ -1,40 +1,29 @@
+/* The design lives in Subframe, page "B – Dunkel mit Ring":
+   https://app.subframe.com/104ab18cb2f6 */
 :root {
-  color-scheme: light dark;
-  --ground: #ffffff;
-  --ink: #14241a;
-  --muted: #56645a;
-  --line: #dde3dc;
-  --field: #174a2f;
-  --field-deep: #0f3822;
-  --on-field: #ffffff;
-  --on-field-muted: #b9d2c1;
+  color-scheme: dark;
+  --ground: #141517;
+  --card: #202225;
+  --well: #2c2f33;
+  --raised: #3a3e43;
+  --ink: #f3f5f6;
+  --muted: #a9aeb3;
 
-  /* Food colours: the bar, the dots and the drawing share them. */
-  --leaf: #2f7d4b;
-  --maize: #f5b82e;
-  --tomato: #d9472b;
-  --paper: #fff6e0;
-  --steel: #b9c2bd;
-  --wood: #b57a45;
-  --shade: rgb(0 0 0 / 0.14);
+  /* Accent, and the three colours of the bar. */
+  --aqua: #4fd6e0;
+  --aqua-pressed: #38bac5;
+  --ice: #d3f4f8;
+  --teal: #3a8fa3;
 
-  --display: 'Archivo Narrow Variable', 'Arial Narrow', Arial, sans-serif;
-  --body: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --display: 'Red Hat Display Variable', 'Helvetica Neue', Arial, sans-serif;
+  --body: 'Red Hat Text Variable', 'Helvetica Neue', Arial, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #0e1511;
-    --ink: #eaf1ec;
-    --muted: #9eada3;
-    --line: #27332b;
-    --field: #143d27;
-    --field-deep: #0c2b1a;
-    --leaf: #55a873;
-    --tomato: #e8654b;
-    --paper: #f0e4c8;
-    --shade: rgb(0 0 0 / 0.24);
-  }
+/* Declared as a percentage so the browser can animate the ring. */
+@property --fill {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
 }
 
 * {
@@ -46,7 +35,7 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font: 16px/1.5 var(--body);
+  font: 400 16px/22px var(--body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -57,50 +46,38 @@ ul,
 dl,
 dd {
   margin: 0;
+  padding: 0;
 }
 
-/* ---------- budget: a solid green field ---------- */
-
-header {
-  padding: 24px max(20px, 5vw) 28px;
-  padding-top: max(24px, env(safe-area-inset-top));
-  background: var(--field);
-  color: var(--on-field);
+main {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px 32px;
 }
 
 h1 {
-  font: 700 26px/1 var(--display);
-}
-
-form {
-  max-width: 460px;
+  font: 600 20px/44px var(--display);
 }
 
 :focus-visible {
-  outline: 3px solid var(--maize);
+  outline: 2px solid var(--ice);
   outline-offset: 2px;
 }
 
-.kcal {
-  display: block;
-  margin: 28px 0 20px;
-  color: var(--on-field-muted);
+/* ---------- budget form ---------- */
+
+form {
+  display: grid;
+  gap: 16px;
+  max-width: 420px;
+  margin: 16px auto 0;
 }
 
-.field {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-/* Inputs stay at 16px or more, otherwise iOS zooms in on focus. */
 input[type='number'] {
-  width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 0;
   background: transparent;
-  color: var(--on-field);
+  color: var(--ink);
   appearance: textfield;
 }
 
@@ -111,18 +88,34 @@ input::-webkit-outer-spin-button {
 }
 
 input::placeholder {
-  color: var(--on-field-muted);
-  opacity: 0.55;
+  color: var(--muted);
+  opacity: 1;
 }
 
-.kcal .field {
-  border-bottom: 3px solid var(--maize);
-  font: 600 24px/1 var(--display);
+/* A filled circle with a smaller one in the ground colour on top. */
+.ring {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  justify-self: center;
+  width: 184px;
+  height: 184px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--ground) 84.5%, transparent 85%),
+    conic-gradient(var(--aqua) var(--fill), var(--well) 0);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 18px;
+  cursor: text;
+  transition: --fill 250ms ease-out;
 }
 
-.kcal input {
-  font: 700 104px/1.05 var(--display);
-  letter-spacing: -0.02em;
+.ring input {
+  width: 128px;
+  border-radius: 10px;
+  font: 600 44px/48px var(--display);
+  text-align: center;
 }
 
 .macros {
@@ -132,26 +125,63 @@ input::placeholder {
 }
 
 .macro {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--field-deep);
-  color: var(--on-field-muted);
-  font-size: 14px;
+  display: grid;
+  align-content: center;
+  height: 56px;
+  padding: 0 12px;
+  border: 1px solid var(--well);
+  border-radius: 14px;
+  background: var(--well);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  cursor: text;
 }
 
-.macro input {
-  height: 30px;
-  font: 600 20px/1 var(--body);
+.macro:has(input:not(:placeholder-shown)) {
+  border-color: var(--aqua);
+}
+
+.macro:focus-within {
+  outline: 2px solid var(--ice);
+}
+
+.field {
+  display: flex;
+  gap: 4px;
+  color: var(--ink);
+  font: 500 16px/20px var(--body);
+}
+
+/* 16px or more, otherwise iOS zooms in on focus. */
+.field input {
+  width: 100%;
+  outline: 0;
+  font: inherit;
+}
+
+/* The unit follows the number directly where the browser can do that. */
+@supports (field-sizing: content) {
+  .field input {
+    width: auto;
+    max-width: 100%;
+    field-sizing: content;
+  }
+}
+
+input:placeholder-shown + .unit {
+  display: none;
 }
 
 fieldset {
   display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr 1fr;
-  margin: 8px 0 20px;
+  grid-template-columns: repeat(4, 1fr);
+  height: 44px;
+  margin: 0;
   padding: 4px;
   border: 0;
-  border-radius: 8px;
-  background: var(--field-deep);
+  border-radius: 14px;
+  background: var(--card);
 }
 
 legend,
@@ -165,41 +195,35 @@ fieldset label {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 44px;
-  border-radius: 5px;
-  color: var(--on-field-muted);
-  font-size: 15px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 14px;
   text-transform: capitalize;
   cursor: pointer;
 }
 
 fieldset label:has(:checked) {
-  background: var(--on-field);
-  color: #0f3822;
-  font-weight: 600;
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 500;
 }
 
 fieldset label:has(:focus-visible) {
-  outline: 3px solid var(--maize);
+  outline: 2px solid var(--ice);
 }
 
 button {
-  width: 100%;
-  min-height: 56px;
+  height: 52px;
   border: 0;
-  border-radius: 8px;
-  background: var(--maize);
-  color: #1d1600;
-  font: 700 18px/1 var(--body);
+  border-radius: 16px;
+  background: var(--aqua);
+  color: #0e1719;
+  font: 600 17px/22px var(--body);
   cursor: pointer;
 }
 
-button:hover {
-  background: #ffc94d;
-}
-
-button:focus-visible {
-  outline-color: var(--on-field);
+button:active {
+  background: var(--aqua-pressed);
 }
 
 button:disabled {
@@ -207,154 +231,144 @@ button:disabled {
   cursor: default;
 }
 
-/* ---------- suggestions ---------- */
+/* ---------- suggestions: one column on a phone, up to three on a PC ---------- */
 
 .results {
-  padding: 28px max(20px, 5vw) 56px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 12px;
+  margin-top: 16px;
 }
 
-.intro {
-  max-width: 560px;
+.notice {
+  max-width: 420px;
   margin: 0 auto;
-  text-align: center;
-}
-
-.intro p {
-  max-width: 30ch;
-  margin: 24px auto 0;
   color: var(--muted);
-  font-size: 18px;
-}
-
-.shelf {
-  display: block;
-  width: 100%;
 }
 
 .card {
-  max-width: 640px;
-  padding-bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
 }
 
-.card + .card {
-  padding-top: 28px;
-  border-top: 1px solid var(--line);
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.rank {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
 }
 
 h2 {
-  font: 700 32px/1.1 var(--display);
-}
-
-/* The solver ranks by score, so the first card is the best one. */
-.card:first-child h2 {
-  font-size: 52px;
-}
-
-.diff {
-  color: var(--muted);
-  font: 400 15px/1 var(--body);
+  flex: 1;
+  font: 600 28px/34px var(--display);
 }
 
 .bar {
+  position: relative;
   display: flex;
-  gap: 2px;
   height: 14px;
-  margin: 12px 0 8px;
-  border-radius: 4px;
-  background: var(--line);
+  border-radius: 7px;
+  background: var(--well);
   overflow: hidden;
 }
 
-.card:first-child .bar {
-  height: 28px;
+.bar span {
+  border-right: 2px solid var(--card);
+}
+
+.bar i {
+  position: absolute;
+  width: 2px;
+  height: 100%;
+  background: var(--ink);
 }
 
 .bar span,
 .card li::before {
-  background: var(--leaf);
+  background: var(--aqua);
 }
 
 .bar span:nth-child(2),
 .card li:nth-child(2)::before {
-  background: var(--maize);
+  background: var(--ice);
 }
 
 .bar span:nth-child(3),
 .card li:nth-child(3)::before {
-  background: var(--tomato);
+  background: var(--teal);
 }
 
 .card ul {
-  padding: 0;
+  display: grid;
+  gap: 6px;
   list-style: none;
 }
 
 .card li {
   display: grid;
-  grid-template-columns: 12px 1fr auto;
-  align-items: baseline;
-  gap: 0 10px;
-  padding: 7px 0;
+  grid-template-columns: 8px 1fr auto;
+  gap: 0 8px;
 }
 
 .card li::before {
   content: '';
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
 }
 
-.name {
-  font-weight: 600;
+.amount {
+  font-weight: 500;
 }
 
 .note {
   grid-column: 2 / -1;
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--ice);
+  font-size: 13px;
+  line-height: 18px;
 }
 
 dl {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  margin-top: 8px;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--well);
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 dl div {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
-
-dd {
-  color: var(--ink);
-}
-
-/* ---------- wide screens: form left, results right ---------- */
 
 @media (min-width: 900px) {
-  main {
-    display: grid;
-    grid-template-columns: minmax(400px, 2fr) 3fr;
-    min-height: 100vh;
-  }
-
-  header {
-    padding: 40px;
-  }
-
   form {
-    position: sticky;
-    top: 40px;
+    margin-top: 24px;
   }
 
   .results {
-    padding: 48px 56px;
+    gap: 16px;
+    margin-top: 40px;
   }
+}
 
-  .intro {
-    margin-top: 12vh;
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    transition: none;
   }
 }

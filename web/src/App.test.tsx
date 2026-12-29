@@ -54,7 +54,8 @@ test('sends the budget and shows what comes back', async () => {
   fillAndSubmit({ 'Calories left': '620', Protein: '20' })
 
   expect(await screen.findByText('Rice')).toBeTruthy()
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('625 kcal +5')
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('625 kcal')
+  expect(screen.getByText('+5')).toBeTruthy()
   expect(screen.getByText('Uses up the open pack')).toBeTruthy()
 
   // Empty macro fields must go out as null, not as a target of 0.
