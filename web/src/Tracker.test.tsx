@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { Day, Food, Goal, Meal } from './api.ts'
+import type { Budget, Day, Food, Goal, Meal } from './api.ts'
 import App from './App.tsx'
 
 const GOAL: Goal = { kcal: 2000, carbs_g: null, protein_g: 150, fat_g: null }
@@ -27,12 +27,20 @@ const RICE = {
 const SKYR = {
   id: 7,
   name: 'Skyr',
+  in_stock: true,
   kcal: 60,
   carbs_g: 4,
   protein_g: 11,
   fat_g: 0.2,
   portions: { kind: 'pack', pack_g: 500 },
 }
+
+const OTHER_PRODUCTS = [
+  { ...SKYR, id: 1, name: 'Rice' },
+  { ...SKYR, id: 2, name: 'Beans' },
+  { ...SKYR, id: 3, name: 'Eggs' },
+  { ...SKYR, id: 4, name: 'Oats', in_stock: false },
+]
 
 const SKYR_BOWL = {
   ...RICE,
@@ -45,8 +53,14 @@ function startServer(day: Day) {
   let nextId = 100
   const answer = (method: string, path: string, body: unknown): unknown => {
     if (path === '/api/account') return { email: 'me@example.com' }
-    if (path === '/api/suggestions') return { suggestions: [RICE, SKYR_BOWL] }
-    if (path === '/api/products') return [SKYR]
+    if (path === '/api/suggestions') {
+      const { product_ids = [] } = body as Budget
+      const suggestions = [RICE, SKYR_BOWL].filter(({ items }) =>
+        product_ids.every((id) => items.some((item) => item.product_id === String(id))),
+      )
+      return { suggestions }
+    }
+    if (path === '/api/products') return [SKYR, ...OTHER_PRODUCTS]
     if (method === 'GET' && path.startsWith('/api/days/')) return day
     if (path === '/api/goal') day = { ...day, goal: body as Goal }
     if (method === 'POST' && path === '/api/entries') {
@@ -98,6 +112,10 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
   }
 })
 
@@ -442,4 +460,35 @@ test('with US units weights are ounces, pounds and feet, and are saved in metric
   expect(screen.getByText('5 oz')).toBeTruthy()
   const sent = vi.mocked(fetch).mock.calls.find(([path]) => path === '/api/entries')!
   expect(JSON.parse(sent[1]!.body as string).foods[0].amount).toBe('141.7 g')
+})
+
+test('only suggests meals with the chosen food, until something is tracked', async () => {
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+  await screen.findByRole('button', { name: 'Select Rice' })
+  await click('Filter by food')
+  const food = (name: string) => screen.findByRole<HTMLInputElement>('checkbox', { name })
+
+  fireEvent.click(await food('Skyr'))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Select Rice' })).toBeNull())
+  expect(screen.getByRole('button', { name: 'Select Skyr' })).toBeTruthy()
+  // What has run out cannot be chosen.
+  expect(screen.queryByRole('checkbox', { name: 'Oats' })).toBeNull()
+
+  // No meal has both, and the filter is still there to change that.
+  fireEvent.click(await food('Rice'))
+  expect(await screen.findByText(/^No meal with Skyr \+ Rice fits 1500 kcal/)).toBeTruthy()
+  expect((await food('Eggs')).disabled).toBe(false)
+  fireEvent.click(await food('Beans'))
+  expect((await food('Eggs')).disabled).toBe(true)
+
+  await click('Clear')
+  fireEvent.click(await food('Rice'))
+  await click('Done')
+  await screen.findByRole('button', { name: 'Filter by food: Rice' })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Select Skyr' })).toBeNull())
+
+  await click('Choose this meal')
+  expect(await screen.findByRole('button', { name: 'Filter by food' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Select Skyr' })).toBeTruthy()
 })

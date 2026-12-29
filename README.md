@@ -14,7 +14,8 @@ the next meal: what is left today, shared between the meals still to come (25% b
 35% lunch, 30% dinner, 10% snack). On the day of signing up a meal gets at most its
 usual share, because nothing was tracked before. "Choose this meal" tracks the selected suggestion, and
 other food can be added from the pantry, by barcode or as plain calories. The ring can
-still be turned to another amount. The API stores the goal and the entries, and the page
+still be turned to another amount. The filter above the suggestions asks for up to three
+foods that every meal has to contain, until the next meal is tracked. The API stores the goal and the entries, and the page
 works out the rest ([`web/src/budget.ts`](web/src/budget.ts)). Every food eaten is one
 row with its day and meal, and a copy of the values, so changing a product later does
 not change what was eaten.

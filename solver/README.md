@@ -124,7 +124,9 @@ upper bound exact rather than merely valid: the k best remaining products are
 simply the next k in the list. The search is **exhaustive**, not heuristic —
 `test_branch_and_bound_finds_the_same_optimum_as_brute_force` pins it to a
 brute-force enumeration. That matters: if a suggestion looks wrong, the score
-function is wrong, and that is a far easier thing to debug.
+function is wrong, and that is a far easier thing to debug. `required` lists
+products that every suggestion has to contain. They come first in that order and
+are never skipped, so asking for rice makes the search smaller, not slower.
 
 ## Results
 

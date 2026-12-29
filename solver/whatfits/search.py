@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Mapping, Sequence
+from typing import Collection, Mapping, Sequence
 
 from .model import Budget, Meal, Nutrition, Portion, Product, Suggestion
 from .scoring import DEFAULT_WEIGHTS, Weights, fit_cost, portion_cost, score
@@ -37,8 +37,14 @@ def solve(
     max_components: int = 3,
     top_k: int = 5,
     history: Mapping[str, int] | None = None,
+    required: Collection[str] = (),
     node_limit: int = 5_000_000,
 ) -> SolveResult:
+    """The best meals from the pantry for this budget.
+
+    `required` holds product ids that every suggestion has to contain. Asking
+    for a product by name also overrules the meals it is meant for.
+    """
     started = time.perf_counter()
 
     # --- prepare candidates -------------------------------------------------
@@ -53,8 +59,12 @@ def solve(
     Candidate = tuple[Portion, float, float, float, float, float]
     candidates: list[list[Candidate]] = []
 
+    required = set(required)
+    found = 0
+
     for product in pantry:
-        if meal is not None and meal not in product.meals:
+        wanted = product.id in required
+        if meal is not None and meal not in product.meals and not wanted:
             continue
         viable: list[Candidate] = []
         for portion in product.portions():
@@ -73,11 +83,23 @@ def solve(
             )
         if viable:
             candidates.append(viable)
+            found += wanted
+
+    # Something required is not in the pantry, or too big for the budget.
+    if found < len(required):
+        candidates = []
 
     # Sorting by the largest portion each product can contribute, descending,
     # makes the bound below exact rather than merely valid: the k best
-    # remaining products are simply the next k in the list.
-    candidates.sort(key=lambda entries: max(e[1] for e in entries), reverse=True)
+    # remaining products are simply the next k in the list. Required products
+    # come before all others, and the search takes them one after the other.
+    candidates.sort(
+        key=lambda entries: (
+            entries[0][0].product.id in required,
+            max(e[1] for e in entries),
+        ),
+        reverse=True,
+    )
     max_kcal = [max(e[1] for e in entries) for entries in candidates]
 
     # suffix_bound[i][k] = most kcal obtainable from candidates[i:] with k slots
@@ -119,7 +141,8 @@ def solve(
             return
         nodes += 1
 
-        if chosen and floor <= kcal <= ceiling:
+        complete = len(chosen) >= len(required)
+        if chosen and complete and floor <= kcal <= ceiling:
             evaluated += 1
             value = fixed + fit_cost(kcal, carbs, protein, fat, budget, weights)
             key = tuple(indices)
@@ -131,7 +154,8 @@ def solve(
         if remaining == 0:
             return
 
-        for index in range(start, n):
+        # Until everything required is on the plate, nothing may be skipped.
+        for index in range(start, n if complete else min(start + 1, n)):
             # Products are sorted by descending contribution, so once the best
             # possible remainder from here cannot reach the floor, no later
             # product can either.
