@@ -744,12 +744,6 @@ dd {
   display: none;
 }
 
-.narrow .narrow {
-  width: 100%;
-  padding-top: 24px;
-  border-top: 1px solid var(--well);
-}
-
 a.button {
   line-height: 44px;
   text-align: center;
@@ -904,6 +898,54 @@ dialog form,
 
 dialog form {
   padding: 16px 16px 0;
+}
+
+.section {
+  border: 1px solid var(--well);
+  border-radius: 14px;
+}
+
+.section summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.section summary::-webkit-details-marker {
+  display: none;
+}
+
+.section summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--move);
+}
+
+.section[open] summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.section h3 {
+  flex: 1;
+}
+
+.section summary span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.section > .group {
+  padding: 4px 10px 12px;
 }
 
 .group {

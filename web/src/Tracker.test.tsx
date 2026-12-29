@@ -276,3 +276,20 @@ test('a whole meal is removed with a second tap', async () => {
   await caloriesLeft('1200')
   expect(screen.getByRole('button', { name: 'snack 800 kcal' })).toBeTruthy()
 })
+
+test('the goal opens with its sections folded, once there is one', async () => {
+  startServer({ goal: { ...GOAL, carbs_g: 250, protein_g: 125, fat_g: 56 }, entries: [] })
+  render(<App />)
+  await caloriesLeft('2000')
+  fireEvent.click(screen.getByText('Goal'))
+
+  const section = (title: string) =>
+    screen.getByRole('heading', { name: title }).closest('details')!
+  expect([section('Calculator').open, section('Macros').open]).toEqual([false, false])
+  // What is set is still visible.
+  expect(within(section('Macros')).getAllByText('Balanced')[0].closest('summary')).toBeTruthy()
+
+  // A wrong field has to be visible, or the browser cannot point to it.
+  fireEvent.invalid(within(section('Macros')).getAllByRole('spinbutton', { hidden: true })[0])
+  expect(section('Macros').open).toBe(true)
+})
