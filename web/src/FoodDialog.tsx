@@ -10,6 +10,7 @@ import {
   type Nutrition,
   type Product,
 } from './api.ts'
+import { BarcodeField } from './BarcodeField.tsx'
 import { gramsAsFood } from './budget.ts'
 
 const SOURCES = { pantry: 'Pantry', barcode: 'Barcode', calories: 'Calories' }
@@ -31,7 +32,6 @@ interface Props {
 /** Adds something that was eaten but not suggested. */
 export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const barcode = useRef<HTMLInputElement>(null)
 
   const [meal, setMeal] = useState(firstMeal)
   const [source, setSource] = useState<Source>('pantry')
@@ -71,10 +71,10 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     setBusy(false)
   }
 
-  const lookUp = () =>
+  const lookUp = (code: string) =>
     run(async () => {
       choose(null, null)
-      const { name, nutrition, pack_g } = await lookUpBarcode(barcode.current!.value)
+      const { name, nutrition, pack_g } = await lookUpBarcode(code)
       if (nutrition) choose({ name: name || 'Unnamed product', per100g: nutrition }, pack_g)
       else setMessage('Found it, but without nutrition values. Add it to your pantry, or enter only the calories.')
     })
@@ -159,17 +159,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
 
         {source === 'barcode' && (
           <>
-            <div className="barcode">
-              <label className="input">
-                Barcode number
-                <span>
-                  <input ref={barcode} inputMode="numeric" autoComplete="off" />
-                </span>
-              </label>
-              <button type="button" className="button" disabled={busy} onClick={lookUp}>
-                Look up
-              </button>
-            </div>
+            <BarcodeField label="Barcode number" busy={busy} onLookUp={lookUp} />
             {food && <p className="name">{food.name}</p>}
           </>
         )}

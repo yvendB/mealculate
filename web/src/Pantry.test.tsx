@@ -111,7 +111,7 @@ test('fills in what is known about a barcode', async () => {
   render(<Pantry />)
 
   fireEvent.click(screen.getByRole('button', { name: 'Add product' }))
-  fill({ Barcode: '4006381333931' })
+  fill({ 'Barcode (optional)': '4006381333931' })
   fireEvent.click(screen.getByRole('button', { name: 'Look up' }))
 
   expect(await screen.findByDisplayValue('Skyr (Brand)')).toBeTruthy()

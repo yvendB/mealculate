@@ -11,6 +11,7 @@ import {
   type Product,
   type ProductInput,
 } from './api.ts'
+import { BarcodeField } from './BarcodeField.tsx'
 import { NumberField } from './NumberField.tsx'
 import { Section } from './Section.tsx'
 
@@ -68,7 +69,6 @@ function readForm(form: HTMLFormElement, inStock: boolean): ProductInput {
 
 export function ProductDialog({ product, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const barcode = useRef<HTMLInputElement>(null)
 
   const [kind, setKind] = useState<Portions['kind']>(product?.portions.kind ?? 'mass')
   const [found, setFound] = useState<BarcodeMatch | null>(null)
@@ -103,9 +103,9 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
     })
   }
 
-  const lookUp = () =>
+  const lookUp = (code: string) =>
     run(async () => {
-      const match = await lookUpBarcode(barcode.current!.value)
+      const match = await lookUpBarcode(code)
       setFound(match)
       setMessage(
         match.nutrition
@@ -123,25 +123,12 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
       <form onSubmit={save}>
         <h2>{product ? 'Change product' : 'Add product'}</h2>
 
-        <div className="barcode">
-          <label className="input">
-            Barcode (optional)
-            <span>
-              <input
-                ref={barcode}
-                name="barcode"
-                inputMode="numeric"
-                autoComplete="off"
-                defaultValue={product?.barcode ?? ''}
-              />
-            </span>
-          </label>
-          {!product && (
-            <button type="button" className="button" disabled={busy} onClick={lookUp}>
-              Look up
-            </button>
-          )}
-        </div>
+        <BarcodeField
+          label="Barcode (optional)"
+          value={product?.barcode}
+          busy={busy}
+          onLookUp={product ? undefined : lookUp}
+        />
 
         {/* A new key makes React build these fields again, with the values that
             were looked up. */}

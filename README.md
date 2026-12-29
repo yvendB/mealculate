@@ -53,6 +53,11 @@ Then open <http://localhost:5173>. The interactive API docs are at
 <http://127.0.0.1:8000/docs>. To try it on a phone in the same Wi-Fi, open the
 "Network" address that `npm run dev` prints.
 
+Barcodes are read by the camera with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm),
+because Safari has no barcode reader that is on by default. The picture stays on the
+device, only the number is sent. Browsers allow the camera only over HTTPS and on
+localhost, so over the Wi-Fi address the number has to be typed in.
+
 Create an account on the first visit. Every account has its own pantry and starts
 with the example data from [`solver/data/pantry.json`](solver/data/pantry.json).
 After that the database is what counts: change it on the Pantry page. The
