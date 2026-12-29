@@ -1,0 +1,90 @@
+import type { FormEvent } from 'react'
+import type { Budget, Meal } from './api.ts'
+
+const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'snack']
+
+const MACROS = [
+  { name: 'carbs_g', label: 'Carbs' },
+  { name: 'protein_g', label: 'Protein' },
+  { name: 'fat_g', label: 'Fat' },
+]
+
+/** An empty field means "no target", which is not the same as a target of 0. */
+function numberOrNull(value: FormDataEntryValue | null): number | null {
+  return value ? Number(value) : null
+}
+
+interface Props {
+  busy: boolean
+  onSubmit: (budget: Budget) => void
+}
+
+export function BudgetForm({ busy, onSubmit }: Props) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    onSubmit({
+      kcal: Number(form.get('kcal')),
+      carbs_g: numberOrNull(form.get('carbs_g')),
+      protein_g: numberOrNull(form.get('protein_g')),
+      fat_g: numberOrNull(form.get('fat_g')),
+      meal: form.get('meal') as Meal,
+    })
+  }
+
+  return (
+    <form className="panel" onSubmit={handleSubmit}>
+      <label className="kcal">
+        <span>Calories left</span>
+        <span className="field">
+          <input
+            name="kcal"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={5000}
+            placeholder="950"
+            required
+          />
+          kcal
+        </span>
+      </label>
+
+      {MACROS.map(({ name, label }) => (
+        <label className="macro" key={name}>
+          <span>{label}</span>
+          <span className="field">
+            <input
+              name={name}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={1000}
+              placeholder="any"
+            />
+            g
+          </span>
+        </label>
+      ))}
+
+      <fieldset>
+        <legend>Meal</legend>
+        {MEALS.map((meal) => (
+          <label key={meal}>
+            <input
+              type="radio"
+              name="meal"
+              value={meal}
+              defaultChecked={meal === 'dinner'}
+            />
+            <span>{meal}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <button type="submit" disabled={busy}>
+        {busy ? 'Looking…' : 'Show what fits'}
+      </button>
+    </form>
+  )
+}
