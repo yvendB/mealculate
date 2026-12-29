@@ -54,6 +54,8 @@ class SuggestionRequest(BaseModel):
     protein_g: float | None = Field(default=None, ge=0, le=1000)
     fat_g: float | None = Field(default=None, ge=0, le=1000)
     meal: Meal = Meal.DINNER
+    # Every suggestion has to contain these. A suggestion has up to 3 products.
+    product_ids: list[int] = Field(default=[], max_length=3)
 
 
 # What the browser gets back.
@@ -119,7 +121,8 @@ def suggest(
         protein_g=request.protein_g,
         fat_g=request.fat_g,
     )
-    result = solve(pantry, budget, request.meal)
+    required = {str(product_id) for product_id in request.product_ids}
+    result = solve(pantry, budget, request.meal, required=required)
     return SuggestionResponse(suggestions=[to_out(s) for s in result.suggestions])
 
 

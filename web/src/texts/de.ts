@@ -51,6 +51,12 @@ export const de: Texts = {
   removed: (what) => `${what} entfernt`,
 
   chooseYourMeal: 'Wähle deine Mahlzeit',
+  filter: 'Nach Lebensmitteln filtern',
+  onlyMealsWith: 'Nur Mahlzeiten mit …',
+  filterHelp: (most) => `Bis zu ${most}. Jede Mahlzeit enthält alle davon.`,
+  clear: 'Zurücksetzen',
+  nothingFitsWith: (kcal, foods) =>
+    `Keine Mahlzeit mit ${foods} passt zu ${kcal} kcal. Probier eine andere Menge oder andere Lebensmittel.`,
   suggestions: 'Vorschläge',
   select: (foods) => `${foods} auswählen`,
   chooseThisMeal: 'Diese Mahlzeit wählen',

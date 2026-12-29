@@ -9,7 +9,12 @@ export interface Budget {
   protein_g: number | null
   fat_g: number | null
   meal: Meal
+  /** Every suggestion has to contain these. */
+  product_ids?: number[]
 }
+
+/** A suggestion has no more products than this. */
+export const MAX_WANTED = 3
 
 export interface Item extends Nutrition {
   product_id: string
