@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type Goal, setGoal } from './api.ts'
 import { GoalCalculator } from './GoalCalculator.tsx'
 import { Icon } from './Icon.tsx'
-import { NumberField } from './NumberField.tsx'
+import { splitProblem, SPLITS, toGrams, toPercent } from './macros.ts'
 
 interface Props {
   goal: Goal | null
@@ -12,27 +12,37 @@ interface Props {
 
 export function GoalDialog({ goal, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const firstShare = useRef<HTMLInputElement>(null)
   const [kcal, setKcal] = useState(goal ? String(goal.kcal) : '')
+  // The shares of carbs, protein and fat in percent. Empty means no goal.
+  const [shares, setShares] = useState(() =>
+    goal
+      ? toPercent([goal.carbs_g, goal.protein_g, goal.fat_g], goal.kcal).map((share) =>
+          String(share ?? ''),
+        )
+      : ['', '', ''],
+  )
+  const [custom, setCustom] = useState(false)
   // Someone without a goal probably does not know the number yet.
   const [calculating, setCalculating] = useState(goal === null)
-  const [warning, setWarning] = useState('')
+  const [bodyWarning, setBodyWarning] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => dialog.current!.showModal(), [])
 
+  const percent = shares.map((text) => (text === '' ? null : Number(text)))
+  const grams = toGrams(percent, Number(kcal))
+  const problem = splitProblem(percent)
+  const warning = problem || bodyWarning
+  const split = custom ? undefined : SPLITS.find((one) => one.percent.join() === shares.join())
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const macro = (name: string) => (data.get(name) === '' ? null : Number(data.get(name)))
+    const [carbs_g, protein_g, fat_g] = grams
     setBusy(true)
     try {
-      await setGoal({
-        kcal: Number(kcal),
-        carbs_g: macro('carbs_g'),
-        protein_g: macro('protein_g'),
-        fat_g: macro('fat_g'),
-      })
+      await setGoal({ kcal: Number(kcal), carbs_g, protein_g, fat_g })
       onSaved()
     } catch (reason) {
       setMessage((reason as Error).message)
@@ -58,7 +68,7 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
                 value={kcal}
                 onChange={(event) => {
                   setKcal(event.target.value)
-                  setWarning('')
+                  setBodyWarning('')
                 }}
               />
               kcal
@@ -72,16 +82,65 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
         </div>
         {calculating && (
           <GoalCalculator
-            onResult={(result, resultWarning) => {
+            onResult={(result, warning) => {
               setKcal(String(result))
-              setWarning(resultWarning)
+              setBodyWarning(warning)
             }}
           />
         )}
+        <fieldset className="splits">
+          <legend>Macros</legend>
+          <label>
+            <input
+              type="radio"
+              name="split"
+              checked={!split}
+              onChange={() => {
+                setCustom(true)
+                firstShare.current!.select()
+              }}
+            />
+            <span>Custom</span>
+          </label>
+          {SPLITS.map((option) => (
+            <label key={option.name}>
+              <input
+                type="radio"
+                name="split"
+                checked={split === option}
+                onChange={() => {
+                  setCustom(false)
+                  setShares(option.percent.map(String))
+                }}
+              />
+              <span>{option.name}</span>
+              <small>{option.percent.join('/')}</small>
+            </label>
+          ))}
+        </fieldset>
         <div className="columns three">
-          <NumberField label="Carbs" name="carbs_g" value={goal?.carbs_g} unit="g" max={1000} optional />
-          <NumberField label="Protein" name="protein_g" value={goal?.protein_g} unit="g" max={1000} optional />
-          <NumberField label="Fat" name="fat_g" value={goal?.fat_g} unit="g" max={1000} optional />
+          {['Carbs', 'Protein', 'Fat'].map((label, index) => (
+            <label className="input" key={label}>
+              {label}
+              <span>
+                <input
+                  ref={index === 0 ? firstShare : undefined}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={100}
+                  placeholder="any"
+                  value={shares[index]}
+                  onChange={(event) => {
+                    setCustom(true)
+                    setShares(shares.with(index, event.target.value))
+                  }}
+                />
+                %
+              </span>
+              <small>{grams[index] === null ? '–' : `${grams[index]} g`}</small>
+            </label>
+          ))}
         </div>
         <div className="actions">
           {/* Always there, so that a screen reader notices when it gets a text. */}
@@ -93,7 +152,7 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
           <button type="button" className="button" onClick={() => dialog.current!.close()}>
             Cancel
           </button>
-          <button type="submit" className="button strong" disabled={busy}>
+          <button type="submit" className="button strong" disabled={busy || problem !== ''}>
             Save
           </button>
         </div>

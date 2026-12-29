@@ -228,6 +228,42 @@ test('the goal can be calculated', async () => {
   await caloriesLeft('1780')
 })
 
+test('the macros are shares of the calories', async () => {
+  startServer({ goal: null, entries: [] })
+  render(<App />)
+  await waitFor(() => expect(screen.getByText('goal').closest('button')!.disabled).toBe(false))
+  fireEvent.click(screen.getByText('goal'))
+  const isChosen = (name: RegExp) => screen.getByRole<HTMLInputElement>('radio', { name }).checked
+  const share = (name: RegExp) =>
+    within(screen.getByRole('dialog')).getByRole<HTMLInputElement>('spinbutton', { name })
+  const canSave = () => !screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled
+
+  fill('Calories per day', '2000')
+  // Without shares there is no goal for the macros, which is fine.
+  expect(isChosen(/Custom/)).toBe(true)
+  expect(canSave()).toBe(true)
+
+  fireEvent.click(screen.getByRole('radio', { name: /Balanced/ }))
+  expect(share(/^Carbs/).value).toBe('50')
+  expect(screen.getByText('250 g')).toBeTruthy()
+
+  // Changing a number makes it a custom split.
+  fireEvent.change(share(/^Carbs/), { target: { value: '45' } })
+  expect(isChosen(/Custom/)).toBe(true)
+  expect(screen.getByText('The shares have to add up to 100%, not 95%.')).toBeTruthy()
+  expect(canSave()).toBe(false)
+  fireEvent.change(share(/^Protein/), { target: { value: '30' } })
+  await click('Save')
+
+  await caloriesLeft('2000')
+  expect(field('Carbs').value).toBe('225')
+  expect(field('Protein').value).toBe('150')
+
+  // The shares are worked out again from the saved grams.
+  fireEvent.click(screen.getByText('Goal'))
+  expect([/^Carbs/, /^Protein/, /^Fat/].map((name) => share(name).value)).toEqual(['45', '30', '25'])
+})
+
 test('a whole meal is removed with a second tap', async () => {
   startServer({ goal: GOAL, entries: [LUNCH, { ...LUNCH, id: 2, meal: 'snack' }] })
   render(<App />)

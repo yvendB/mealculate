@@ -958,6 +958,11 @@ fieldset.splits {
   line-height: 16px;
 }
 
+.input small {
+  font-size: 14px;
+  text-align: center;
+}
+
 fieldset.two label {
   text-transform: none;
 }

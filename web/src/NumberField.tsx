@@ -5,12 +5,10 @@ interface Props {
   unit?: string
   min?: number
   max: number
-  /** An optional field can stay empty and then shows "any". */
-  optional?: boolean
 }
 
 /** The browser checks the limits when the form is submitted. */
-export function NumberField({ label, name, value, unit, min = 0, max, optional }: Props) {
+export function NumberField({ label, name, value, unit, min = 0, max }: Props) {
   return (
     <label className="input">
       {label}
@@ -19,8 +17,7 @@ export function NumberField({ label, name, value, unit, min = 0, max, optional }
           type="number"
           inputMode="decimal"
           step="any"
-          required={!optional}
-          placeholder={optional ? 'any' : undefined}
+          required
           name={name}
           min={min}
           max={max}
