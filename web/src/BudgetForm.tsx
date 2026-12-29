@@ -47,12 +47,6 @@ export function BudgetForm(props: Props) {
               <Icon path="M4 4v5h5M4.6 9A8 8 0 1 1 4 13" />
             </button>
           )}
-          {goal && (
-            <button type="button" className="goal" onClick={onEditGoal}>
-              <span>Goal</span>
-              <strong>{Math.round(goal.kcal)}</strong>
-            </button>
-          )}
         </div>
         <CalorieRing
           className={state ?? ''}

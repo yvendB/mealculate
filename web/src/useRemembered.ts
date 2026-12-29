@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react'
 
-/** A choice about the look. It is remembered on this device and set as a data
-    attribute on <html>, which is where the CSS reads it. The first option is
+/** A setting. It is remembered on this device and set as a data attribute on
+    <html>, which is where the CSS reads the look. The first option is
     the default. */
 export function useRemembered<T extends string>(name: string, options: readonly T[]) {
   const [value, setValue] = useState<T>(

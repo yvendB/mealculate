@@ -74,6 +74,10 @@ const fill = (label: string, value: string) => fireEvent.change(field(label), { 
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
 const caloriesLeft = (value: string) => screen.findByText(`of ${value} kcal left`)
 const openNewGoal = () => click('Set a goal')
+async function openGoal() {
+  fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+  fireEvent.click(await screen.findByRole('button', { name: /^Daily goal \d+ kcal/ }))
+}
 
 beforeEach(() => {
   // In the evening, so that dinner is next.
@@ -99,6 +103,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  location.hash = ''
   localStorage.clear()
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -279,7 +284,7 @@ test('the macros are shares of the calories', async () => {
   expect(field('Protein').value).toBe('113')
 
   // The shares are worked out again from the saved grams.
-  fireEvent.click(screen.getByText('Goal'))
+  await openGoal()
   expect([/^Carbs/, /^Protein/, /^Fat/].map((name) => share(name).value)).toEqual(['45', '30', '25'])
 })
 
@@ -300,7 +305,7 @@ test('the goal opens with its sections folded, once there is one', async () => {
   startServer({ goal: { ...GOAL, carbs_g: 250, protein_g: 125, fat_g: 56 }, entries: [] })
   render(<App />)
   await caloriesLeft('2000')
-  fireEvent.click(screen.getByText('Goal'))
+  await openGoal()
 
   const section = (title: string) =>
     screen.getByRole('heading', { name: title }).closest('details')!
@@ -353,4 +358,21 @@ test('close to the goal counts as reached', async () => {
 
   expect(await screen.findByText('Goal reached')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Choose this meal' })).toBeNull()
+})
+
+test('a goal changed in the settings counts right away', async () => {
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+  await caloriesLeft('2000')
+  // An amount tried for the old goal must not stay.
+  fill('For dinner', '600')
+
+  await openGoal()
+  fill('Calories per day', '2400')
+  await click('Save')
+  expect(await screen.findByText('2400 kcal')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('link', { name: 'Meals' }))
+  await caloriesLeft('2400')
+  expect(field('For dinner').value).toBe('1800')
 })
