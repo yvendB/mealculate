@@ -381,7 +381,7 @@ test('with US units weights are ounces, pounds and feet, and are saved in metric
   startServer({ goal: GOAL, entries: [LUNCH] })
   render(<App />)
   await caloriesLeft('1200')
-  expect(screen.getByText('150 g')).toBeTruthy()
+  expect(await screen.findByText('150 g')).toBeTruthy()
 
   fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
   fireEvent.click(await screen.findByRole('radio', { name: /^US/ }))
