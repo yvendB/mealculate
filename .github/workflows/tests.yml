@@ -58,7 +58,12 @@ jobs:
           curl --fail --silent --show-error --cookie-jar cookies \
             --json '{"email": "ci@example.com", "password": "only for this test"}' \
             http://localhost:8080/api/account
-          curl --fail --silent --show-error --cookie cookies --json '{"kcal": 950}' \
+          curl --fail --silent --show-error --cookie cookies \
+            --json '{"name": "Rice", "kcal": 352, "carbs_g": 78, "protein_g": 7.4, "fat_g": 0.9,
+                     "portions": {"kind": "mass", "step_g": 10, "min_g": 40, "max_g": 150},
+                     "meals": ["dinner"]}' \
+            http://localhost:8080/api/products
+          curl --fail --silent --show-error --cookie cookies --json '{"kcal": 350}' \
             http://localhost:8080/api/suggestions | grep '"product_id"'
       - name: Logs
         if: failure()

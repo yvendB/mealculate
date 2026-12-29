@@ -98,8 +98,7 @@ def create_account(new: NewAccount, response: Response, db: Database) -> Account
     account_id = database.insert_account(db, new.email, hasher.hash(new.password))
     if account_id is None:
         raise HTTPException(409, "There already is an account with this email.")
-    if not database.adopt_products(db, account_id):
-        products.add_example_pantry(db, account_id)
+    database.adopt_products(db, account_id)
     sessions.start(db, response, account_id)
     return AccountOut(email=new.email)
 

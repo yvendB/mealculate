@@ -69,10 +69,9 @@ because Safari has no barcode reader that is on by default. The picture stays on
 device, only the number is sent. Browsers allow the camera only over HTTPS and on
 localhost, so over the Wi-Fi address the number has to be typed in.
 
-Create an account on the first visit. Every account has its own pantry and starts
-with the example data from [`solver/data/pantry.json`](solver/data/pantry.json).
-After that the database is what counts: change it on the Pantry page. The
-solver's own terminal commands still use the file. `docker compose down` stops the database and keeps the
+Create an account on the first visit. Every account has its own pantry, which
+starts empty. The solver's own terminal commands use the example data in
+[`solver/data/pantry.json`](solver/data/pantry.json) instead. `docker compose down` stops the database and keeps the
 pantry, `docker compose down --volumes` deletes it. To use another PostgreSQL,
 set `DATABASE_URL`.
 

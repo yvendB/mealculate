@@ -103,10 +103,9 @@ def delete_session(db: Connection[Row], token_hash: bytes) -> None:
 # --- products: every query is limited to one account ---
 
 
-def adopt_products(db: Connection[Row], account_id: int) -> bool:
-    """Take over products from before there were accounts. False if there are none."""
-    query = "UPDATE product SET account_id = %s WHERE account_id IS NULL"
-    return db.execute(query, [account_id]).rowcount > 0
+def adopt_products(db: Connection[Row], account_id: int) -> None:
+    """Take over products from before there were accounts, if there are any."""
+    db.execute("UPDATE product SET account_id = %s WHERE account_id IS NULL", [account_id])
 
 
 def all_products(db: Connection[Row], account_id: int) -> list[Row]:

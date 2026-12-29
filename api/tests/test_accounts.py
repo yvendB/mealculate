@@ -14,11 +14,11 @@ from test_products import RICE, add
 LOGIN = {"email": "me@example.com", "password": PASSWORD}
 
 
-def test_a_new_account_starts_with_the_example_pantry(visitor):
+def test_a_new_account_starts_with_an_empty_pantry(visitor):
     sign_up(visitor, "Me@Example.com ")
 
     assert visitor.get("/api/account").json() == {"email": "me@example.com"}
-    assert visitor.get("/api/products").json()
+    assert visitor.get("/api/products").json() == []
 
 
 def test_sign_out_and_in_again(client):
@@ -165,6 +165,7 @@ def test_export_has_everything(client):
 def test_deleting_the_account_deletes_everything_of_it(client, stranger, db):
     add(client, RICE)
     add_meal(client, CAKE)
+    add(stranger, RICE)
     others = stranger.get("/api/products").json()
 
     wrong = client.post("/api/account/delete", json={"password": "wrong"})
