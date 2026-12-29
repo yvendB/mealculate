@@ -49,6 +49,14 @@ def client(db, visitor):
     return visitor
 
 
+@pytest.fixture
+def stranger(client):
+    """A second browser, signed in to another account."""
+    browser = TestClient(app)
+    sign_up(browser, "other@example.com")
+    return browser
+
+
 def sign_up(browser, email):
     response = browser.post("/api/account", json={"email": email, "password": PASSWORD})
     assert response.status_code == 201

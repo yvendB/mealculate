@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 import database
+import diary
 import login_limit
 import products
 import sessions
@@ -63,7 +64,9 @@ class AccountOut(BaseModel):
 class Export(BaseModel):
     email: str
     created_at: datetime
+    goal: diary.Goal | None
     products: list[products.ProductOut]
+    entries: list[diary.EntryOut]
 
 
 def check_password(email: str, account: Row | None, password: str) -> None:
@@ -112,7 +115,9 @@ def export(account: CurrentAccount, response: Response, db: Database) -> Export:
     return Export(
         email=account["email"],
         created_at=account["created_at"],
+        goal=diary.goal_of(account),
         products=products.list_products(account, db),
+        entries=database.all_entries(db, account["id"]),
     )
 
 

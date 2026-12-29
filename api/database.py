@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -83,7 +84,7 @@ def account_by_session(db: Connection[Row], token_hash: bytes) -> Row | None:
 
 
 def delete_account(db: Connection[Row], account_id: int) -> None:
-    """Sessions and products go with it (ON DELETE CASCADE)."""
+    """Sessions, products and entries go with it (ON DELETE CASCADE)."""
     db.execute("DELETE FROM account WHERE id = %s", [account_id])
 
 
@@ -142,3 +143,41 @@ def delete_product(db: Connection[Row], account_id: int, product_id: int) -> boo
     """False if this account has no product with this id."""
     query = "DELETE FROM product WHERE id = %s AND account_id = %s"
     return db.execute(query, [product_id, account_id]).rowcount == 1
+
+
+# --- diary: the goal is part of the account, entries are limited to one account ---
+
+
+def set_goal(db: Connection[Row], account_id: int, goal: Row) -> None:
+    db.execute(
+        "UPDATE account SET goal_kcal = %(kcal)s, goal_carbs_g = %(carbs_g)s,"
+        " goal_protein_g = %(protein_g)s, goal_fat_g = %(fat_g)s WHERE id = %(id)s",
+        {**goal, "id": account_id},
+    )
+
+
+def entries_of_day(db: Connection[Row], account_id: int, day: date) -> list[Row]:
+    return db.execute(
+        "SELECT * FROM entry WHERE account_id = %s AND day = %s ORDER BY id", [account_id, day]
+    ).fetchall()
+
+
+def all_entries(db: Connection[Row], account_id: int) -> list[Row]:
+    return db.execute(
+        "SELECT * FROM entry WHERE account_id = %s ORDER BY day, id", [account_id]
+    ).fetchall()
+
+
+def insert_entry(db: Connection[Row], account_id: int, entry: Row) -> Row:
+    return db.execute(
+        "INSERT INTO entry (account_id, day, name, kcal, carbs_g, protein_g, fat_g) VALUES"
+        " (%(account_id)s, %(day)s, %(name)s, %(kcal)s, %(carbs_g)s, %(protein_g)s, %(fat_g)s)"
+        " RETURNING *",
+        {**entry, "account_id": account_id},
+    ).fetchone()
+
+
+def delete_entry(db: Connection[Row], account_id: int, entry_id: int) -> bool:
+    """False if this account has no entry with this id."""
+    query = "DELETE FROM entry WHERE id = %s AND account_id = %s"
+    return db.execute(query, [entry_id, account_id]).rowcount == 1
