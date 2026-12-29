@@ -1,8 +1,6 @@
-import type { Meal } from './api.ts'
+import { MEALS } from './api.ts'
 import type { Fields } from './budget.ts'
 import { CalorieRing } from './CalorieRing.tsx'
-
-const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'snack']
 
 const MACROS = [
   { name: 'carbs_g', label: 'Carbs' },
@@ -17,7 +15,7 @@ interface Props {
 
 export function BudgetForm({ fields, onChange }: Props) {
   return (
-    <form onSubmit={(event) => event.preventDefault()}>
+    <form className="budget" onSubmit={(event) => event.preventDefault()}>
       <CalorieRing
         value={fields.kcal}
         onChange={(kcal) => onChange({ ...fields, kcal })}

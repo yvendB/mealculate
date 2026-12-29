@@ -13,7 +13,7 @@
     },
     {
       "label": "WhatFits: start the app",
-      "detail": "Starts API and web page, then open http://localhost:5173.",
+      "detail": "Starts database, API and web page, then open http://localhost:5173.",
       "dependsOn": ["WhatFits: run API", "WhatFits: run web"],
       "dependsOrder": "parallel",
       "problemMatcher": []
@@ -50,8 +50,24 @@
       "problemMatcher": []
     },
     {
+      "label": "WhatFits: start database",
+      "detail": "Part of 'start the app'. Docker Desktop has to be running.",
+      "type": "shell",
+      "command": "docker",
+      "args": ["compose", "up", "--detach", "--wait"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "WhatFits: run API",
       "detail": "Part of 'start the app'.",
+      "dependsOn": "WhatFits: start database",
       "type": "shell",
       "command": "python",
       "args": ["-m", "uvicorn", "main:app", "--reload"],
@@ -135,7 +151,7 @@
     },
     {
       "label": "WhatFits: add a product by barcode",
-      "detail": "Type the GTIN from the packet; looks it up and adds it to the pantry.",
+      "detail": "Only for the solver in the terminal (pantry.json). In the app, use the Pantry page.",
       "type": "shell",
       "command": "python",
       "args": ["-m", "whatfits", "lookup", "${input:barcode}", "--add"],

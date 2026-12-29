@@ -1,6 +1,7 @@
-// The shapes here mirror the Pydantic models in api/main.py.
+// The shapes here mirror the Pydantic models in api/main.py and api/products.py.
 
-export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack'
+export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const
+export type Meal = (typeof MEALS)[number]
 
 export interface Budget {
   kcal: number
@@ -27,15 +28,81 @@ export interface Suggestion {
   items: Item[]
 }
 
-export async function fetchSuggestions(budget: Budget): Promise<Suggestion[]> {
-  const response = await fetch('/api/suggestions', {
-    method: 'POST',
+export interface Nutrition {
+  kcal: number
+  carbs_g: number
+  protein_g: number
+  fat_g: number
+}
+
+export type Portions =
+  | {
+      kind: 'pack'
+      pack_g: number
+      unit: string
+      fraction: number
+      max_packs: number
+      open_g: number
+    }
+  | { kind: 'mass'; step_g: number; min_g: number; max_g: number }
+
+/** A product as it is sent to the API. Nutrition is per 100 g. */
+export interface ProductInput extends Nutrition {
+  name: string
+  barcode: string | null
+  in_stock: boolean
+  portions: Portions
+  meals: Meal[]
+}
+
+export interface Product extends ProductInput {
+  id: number
+  /** Signs of a typo in the nutrition values. */
+  warnings: string[]
+}
+
+export interface BarcodeMatch {
+  barcode: string
+  name: string
+  pack_g: number | null
+  nutrition: Nutrition | null
+}
+
+/** Calls the API. Throws an Error with a message that can be shown to the user. */
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(budget),
-  })
-  if (!response.ok) {
-    throw new Error(`API answered with status ${response.status}`)
-  }
-  const data: { suggestions: Suggestion[] } = await response.json()
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => null)
+
+  if (!response?.ok) throw new Error(await errorText(response))
+  // 204 No Content is the answer to a delete.
+  return response.status === 204 ? (undefined as T) : response.json()
+}
+
+/** FastAPI sends { detail: string }, or for invalid input a list of problems. */
+async function errorText(response: Response | null): Promise<string> {
+  const detail = (await response?.json().catch(() => null))?.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) return detail[0].msg.replace('Value error, ', '')
+  return 'The API did not answer. Check that it is running.'
+}
+
+export async function fetchSuggestions(budget: Budget): Promise<Suggestion[]> {
+  const data = await call<{ suggestions: Suggestion[] }>('POST', '/api/suggestions', budget)
   return data.suggestions
 }
+
+export const fetchProducts = () => call<Product[]>('GET', '/api/products')
+
+export const addProduct = (product: ProductInput) =>
+  call<Product>('POST', '/api/products', product)
+
+export const changeProduct = (id: number, product: ProductInput) =>
+  call<Product>('PUT', `/api/products/${id}`, product)
+
+export const deleteProduct = (id: number) => call<void>('DELETE', `/api/products/${id}`)
+
+export const lookUpBarcode = (code: string) =>
+  call<BarcodeMatch>('GET', `/api/barcodes/${encodeURIComponent(code)}`)
