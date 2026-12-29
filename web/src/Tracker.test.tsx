@@ -279,6 +279,31 @@ test('calories alone are enough, also past the goal', async () => {
   expect(screen.getByText('40+ g')).toBeTruthy()
 })
 
+test('sparks fly for every meal, and more when it reaches the goal', async () => {
+  startServer({ goal: GOAL, entries: [LUNCH] })
+  render(<App />)
+  await caloriesLeft('1200')
+  const animate = vi.mocked(Element.prototype.animate)
+  async function sparksFor(kcal: string) {
+    animate.mockClear()
+    await click('Add food')
+    fireEvent.click(await screen.findByLabelText('Calories'))
+    fill('Calories eaten', kcal)
+    await click('Add')
+    await waitFor(() => expect(animate).toHaveBeenCalled())
+    return animate.mock.contexts.filter((one) => (one as Element).className === 'spark').length
+  }
+
+  const usual = await sparksFor('500')
+  expect(usual).toBeGreaterThan(0)
+  expect(await sparksFor('680')).toBeGreaterThan(usual)
+  expect(screen.getByText('Goal reached')).toBeTruthy()
+  // Only the food that reached it is celebrated, not what comes after.
+  expect(await sparksFor('10')).toBe(usual)
+  // They are gone when they have landed.
+  expect(document.querySelector('.spark')).toBeNull()
+})
+
 test('the goal can be calculated', async () => {
   startServer({ goal: null, entries: [] })
   render(<App />)

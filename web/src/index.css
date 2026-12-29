@@ -261,6 +261,19 @@ input::placeholder {
   pointer-events: none;
 }
 
+/* Flies off the ring when food was tracked. Only visible while it moves. */
+.spark {
+  position: absolute;
+  top: calc(50% - 8px);
+  left: calc(50% - 2.5px);
+  width: 5px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .ring label {
   display: grid;
   align-content: center;
