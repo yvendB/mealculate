@@ -211,6 +211,34 @@ test('other numbers can be tried without changing what is left', async () => {
   expect(field('For dinner').value).toBe('1500')
 })
 
+test('max plans everything that is left of the day', async () => {
+  startServer({ goal: GOAL, entries: [LUNCH] })
+  render(<App />)
+  await caloriesLeft('1200')
+  const max = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Max: all the calories left' })
+
+  // Also after switching to another meal, which stays selected.
+  fireEvent.click(screen.getByLabelText('snack'))
+  expect(field('For snack').value).toBe('300')
+  fireEvent.click(max())
+  expect(field('For snack').value).toBe('1200')
+  expect(field('Protein').value).toBe('110')
+  expect(field('Carbs').value).toBe('')
+  expect(max().disabled).toBe(true)
+
+  await click('Back to the recommended amount')
+  expect(field('For snack').value).toBe('300')
+  expect(max().disabled).toBe(false)
+})
+
+test('there is no max once the goal is reached', async () => {
+  startServer({ goal: GOAL, entries: [{ ...LUNCH, kcal: 1960 }] })
+  render(<App />)
+
+  expect(await screen.findByText('Goal reached')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Max: all the calories left' })).toBeNull()
+})
+
 test('food from the pantry is added by weight', async () => {
   startServer({ goal: GOAL, entries: [] })
   render(<App />)

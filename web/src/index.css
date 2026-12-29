@@ -148,7 +148,8 @@ input::placeholder {
   opacity: 1;
 }
 
-/* Going back to the recommendation on the left of the ring, adding food on the right. */
+/* Going back to the recommendation and taking all that is left on the left of the
+   ring, adding food on the right. */
 .ring-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -179,6 +180,15 @@ input::placeholder {
   width: 56px;
   padding: 0;
   border-radius: 50%;
+}
+
+.max {
+  font: 600 15px/20px var(--body);
+}
+
+.max:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* A filled circle with a smaller one in the ground colour on top. */

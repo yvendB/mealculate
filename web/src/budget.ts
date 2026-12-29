@@ -106,6 +106,19 @@ export function recommended(day: Day | null, meal: Meal, firstDay: boolean): Par
   return fields
 }
 
+/** Everything that is left of the day, as form fields. Empty without a goal and
+    once it is reached. */
+export function allLeft(day: Day | null): Partial<Fields> {
+  const left = kcalLeft(day)
+  if (left === null || goalState(day) !== null) return {}
+  const fields: Partial<Fields> = { kcal: String(left) }
+  for (const macro of MACROS) {
+    const grams = gramsLeft(day, macro)
+    if (grams !== null) fields[macro] = String(Math.round(grams))
+  }
+  return fields
+}
+
 /** What was eaten, added up. A macro that is not known counts as 0. */
 export function total(foods: Goal[]): Nutrition {
   const sum = (name: keyof Nutrition) => foods.reduce((all, food) => all + (food[name] ?? 0), 0)

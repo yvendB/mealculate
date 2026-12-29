@@ -23,13 +23,20 @@ interface Props {
   changed: boolean
   /** Go back to the recommended numbers. */
   onReset: () => void
+  /** There is something left of the day's goal. */
+  canMax: boolean
+  /** The numbers are already everything that is left. */
+  atMax: boolean
+  /** Plan everything that is left for this meal. */
+  onMax: () => void
   onEditGoal: () => void
   onAddFood: () => void
 }
 
 export function BudgetForm(props: Props) {
   const t = useTexts()
-  const { fields, onChange, day, changed, onReset, onEditGoal, onAddFood } = props
+  const { fields, onChange, day, changed, onReset, canMax, atMax, onMax, onEditGoal, onAddFood } =
+    props
   const goal = day?.goal ?? null
   const left = kcalLeft(day) ?? 0
   // Turning the ring still works then, to plan another meal anyway.
@@ -47,6 +54,17 @@ export function BudgetForm(props: Props) {
               onClick={onReset}
             >
               <Icon path="M4 4v5h5M4.6 9A8 8 0 1 1 4 13" />
+            </button>
+          )}
+          {canMax && (
+            <button
+              type="button"
+              className="round max"
+              aria-label={t.maxLeft}
+              disabled={atMax}
+              onClick={onMax}
+            >
+              Max
             </button>
           )}
         </div>

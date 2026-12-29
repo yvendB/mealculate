@@ -42,6 +42,7 @@ export const fr: Texts = {
   kcalOver: 'kcal en trop',
   goalReached: 'Objectif atteint',
   backToRecommended: 'Revenir à la quantité conseillée',
+  maxLeft: 'Max : toutes les calories restantes',
   setGoal: 'Fixer un objectif',
   limits: 'Maximum 5000 kcal, et 1000 g par macro.',
   noSuggestions: 'Pas de suggestions reçues. L’API est-elle lancée\u00a0?',

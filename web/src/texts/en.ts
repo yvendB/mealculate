@@ -45,6 +45,7 @@ export const en = {
   kcalOver: 'kcal over',
   goalReached: 'Goal reached',
   backToRecommended: 'Back to the recommended amount',
+  maxLeft: 'Max: all the calories left',
   setGoal: 'Set a goal',
   limits: 'Calories can go up to 5000, and macros up to 1000 g.',
   noSuggestions: 'Could not get suggestions. Check that the API is running.',

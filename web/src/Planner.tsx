@@ -9,7 +9,7 @@ import {
   type Product,
   type Suggestion,
 } from './api.ts'
-import { EMPTY, type Fields, goalState, nextMeal, recommended, toBudget } from './budget.ts'
+import { allLeft, EMPTY, type Fields, goalState, nextMeal, recommended, toBudget } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FilterDialog } from './FilterDialog.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
@@ -95,6 +95,9 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     goal !== null &&
     (Object.keys(EMPTY) as (keyof Fields)[]).some((name) => fields[name] !== planned[name])
 
+  const most = allLeft(day)
+  const atMax = (Object.keys(most) as (keyof Fields)[]).every((name) => fields[name] === most[name])
+
   function edit(change: Partial<Fields>) {
     // Another meal comes with its own recommendation.
     onEdit(change.meal && goal ? change : { ...edits, ...change })
@@ -172,6 +175,9 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
         day={day}
         changed={changed}
         onReset={() => onEdit({ meal })}
+        canMax={'kcal' in most}
+        atMax={atMax}
+        onMax={() => edit(most)}
         onEditGoal={() => setDialog('goal')}
         onAddFood={() => setDialog('food')}
       />

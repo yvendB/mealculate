@@ -41,6 +41,7 @@ export const de: Texts = {
   kcalOver: 'kcal drüber',
   goalReached: 'Ziel erreicht',
   backToRecommended: 'Zurück zur empfohlenen Menge',
+  maxLeft: 'Max: alle übrigen Kalorien',
   setGoal: 'Ziel festlegen',
   limits: 'Möglich sind bis zu 5000 kcal und bis zu 1000 g je Makro.',
   noSuggestions: 'Keine Vorschläge bekommen. Läuft die API?',
