@@ -25,6 +25,11 @@ def test_best_suggestion_hits_the_budget(client, ids):
     ]
     assert best["items"][1]["finishes_open_pack"] is True
     assert best["items"][0]["protein_g"] == pytest.approx(10.5)
+    # What the page needs to change the amounts.
+    assert [(i["grams"], i["step_g"], i["pack"]) for i in best["items"]] == [
+        (150, RICE["portions"]["step_g"], None),
+        (100, 100, {"pack_g": 200, "unit": "tin"}),
+    ]
 
 
 def test_each_macro_lands_in_its_own_budget_field(client, monkeypatch):

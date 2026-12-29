@@ -24,7 +24,7 @@ import diary
 import products
 from database import Database
 from sessions import CurrentAccount
-from whatfits import Budget, Meal, Suggestion, solve
+from whatfits import Budget, MassGrid, Meal, PackGrid, Portion, Suggestion, solve
 
 WEB_PAGE = Path(__file__).resolve().parent.parent / "web" / "dist"
 
@@ -59,10 +59,20 @@ class SuggestionRequest(BaseModel):
 
 
 # What the browser gets back.
+class PackOut(BaseModel):
+    pack_g: float
+    unit: str
+
+
 class ItemOut(BaseModel):
     product_id: str
     name: str
     amount: str
+    grams: float
+    # What the page needs to change the amount: the size of one step, and the pack
+    # for food that is counted instead of weighed.
+    step_g: float
+    pack: PackOut | None
     kcal: float
     carbs_g: float
     protein_g: float
@@ -83,6 +93,30 @@ class SuggestionResponse(BaseModel):
     suggestions: list[SuggestionOut]
 
 
+def step_and_pack(grid: PackGrid | MassGrid) -> tuple[float, PackOut | None]:
+    if isinstance(grid, MassGrid):
+        return grid.step_g, None
+    return grid.fraction * grid.pack_g, PackOut(pack_g=grid.pack_g, unit=grid.unit)
+
+
+def item_out(portion: Portion) -> ItemOut:
+    step_g, pack = step_and_pack(portion.product.grid)
+    return ItemOut(
+        product_id=portion.product.id,
+        name=portion.product.name,
+        amount=portion.label,
+        grams=portion.grams,
+        step_g=step_g,
+        pack=pack,
+        kcal=portion.nutrition.kcal,
+        carbs_g=portion.nutrition.carbs_g,
+        protein_g=portion.nutrition.protein_g,
+        fat_g=portion.nutrition.fat_g,
+        finishes_open_pack=portion.packaging.finishes_open_pack,
+        leftover_g=portion.packaging.leftover_g,
+    )
+
+
 def to_out(suggestion: Suggestion) -> SuggestionOut:
     portions = sorted(suggestion.portions, key=lambda p: -p.nutrition.kcal)
     return SuggestionOut(
@@ -90,20 +124,7 @@ def to_out(suggestion: Suggestion) -> SuggestionOut:
         carbs_g=suggestion.totals.carbs_g,
         protein_g=suggestion.totals.protein_g,
         fat_g=suggestion.totals.fat_g,
-        items=[
-            ItemOut(
-                product_id=p.product.id,
-                name=p.product.name,
-                amount=p.label,
-                kcal=p.nutrition.kcal,
-                carbs_g=p.nutrition.carbs_g,
-                protein_g=p.nutrition.protein_g,
-                fat_g=p.nutrition.fat_g,
-                finishes_open_pack=p.packaging.finishes_open_pack,
-                leftover_g=p.packaging.leftover_g,
-            )
-            for p in portions
-        ],
+        items=[item_out(portion) for portion in portions],
     )
 
 
