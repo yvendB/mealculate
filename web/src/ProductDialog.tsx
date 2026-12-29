@@ -4,6 +4,7 @@ import {
   type BarcodeMatch,
   changeProduct,
   deleteProduct,
+  isComplete,
   lookUpBarcode,
   MEALS,
   type Meal,
@@ -78,6 +79,11 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
 
   useEffect(() => dialog.current!.showModal(), [])
 
+  // After a look-up, continue with the first thing that is still missing.
+  useEffect(() => {
+    if (found) dialog.current!.querySelector<HTMLInputElement>('.fields input:invalid')?.focus()
+  }, [found])
+
   /** Runs one API call at a time and shows its error, if there is one. */
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -105,12 +111,13 @@ export function ProductDialog({ product, onClose, onSaved }: Props) {
 
   const lookUp = (code: string) =>
     run(async () => {
+      setFound(null)
       const match = await lookUpBarcode(code)
       setFound(match)
       setMessage(
-        match.nutrition
+        isComplete(match.nutrition)
           ? 'Found it. Check the values against the packet.'
-          : 'Found it, but without all nutrition values. Copy them from the packet.',
+          : 'Some values are missing. Copy them from the packet.',
       )
     })
 
