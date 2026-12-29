@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest'
-import { apiText } from './language.ts'
+import { apiText, LANGUAGES, TEXTS } from './language.ts'
 import { de } from './texts/de.ts'
-import { en } from './texts/en.ts'
 
 const API_CODE = import.meta.glob<string>('../../api/*.py', {
   query: '?raw',
@@ -14,11 +13,11 @@ const MESSAGES = Object.values(API_CODE).flatMap((code) =>
   [...code.matchAll(/raise (?:HTTPException\(\d+, |ValueError\()"([^"]+)"/g)].map((match) => match[1]),
 )
 
-test('every message of the API is translated', () => {
+test.each(LANGUAGES)('every message of the API is translated: %s', (language) => {
   expect(MESSAGES.length).toBeGreaterThan(10)
-  // The page itself is English, so there is nothing to translate for it.
-  expect(MESSAGES.filter((message) => apiText(message, en) !== message)).toEqual([])
-  expect(MESSAGES.filter((message) => apiText(message, de) === message)).toEqual([])
+  const same = MESSAGES.filter((message) => apiText(message, TEXTS[language]) === message)
+  // They already are in English.
+  expect(same).toEqual(language === 'en' ? MESSAGES : [])
 })
 
 test('numbers in a message are kept', () => {

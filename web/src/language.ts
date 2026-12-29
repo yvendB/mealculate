@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react'
 import { de } from './texts/de.ts'
 import { en, type Texts } from './texts/en.ts'
+import { es } from './texts/es.ts'
+import { fr } from './texts/fr.ts'
 
 /** To add a language, translate texts/en.ts into a new file and list it here. */
-export const TEXTS = { en, de }
+export const TEXTS = { en, de, fr, es }
 export type Language = keyof typeof TEXTS
 /** The first one is the default. */
 export const LANGUAGES = Object.keys(TEXTS) as Language[]

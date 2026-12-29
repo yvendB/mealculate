@@ -22,7 +22,7 @@ The goal can be calculated from weight and height with the Mifflin-St Jeor formu
 ([`web/src/calories.ts`](web/src/calories.ts)). Weight and height are not saved.
 The macros can follow a split of the calories, such as 50/25/25.
 
-The page is in English or German. All texts are in
+The page is in English, German, French or Spanish. All texts are in
 [`web/src/texts/`](web/src/texts), one file per language, and the English file is the
 type of the others, so a missing translation does not compile. To add a language,
 translate that file and list it in [`web/src/language.ts`](web/src/language.ts). The API

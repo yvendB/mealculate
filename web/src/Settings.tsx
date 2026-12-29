@@ -94,7 +94,7 @@ export function Settings(props: Props) {
         <h3>{t.language}</h3>
         <Choice
           name={t.language}
-          className="two"
+          className=""
           options={LANGUAGES}
           value={language}
           onChange={onLanguage}
