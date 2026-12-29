@@ -55,7 +55,9 @@ export function SuggestionCard({ rank, suggestion, budget }: Props) {
     >
       <div className="total">
         <span className="rank">{rank}</span>
-        <h2>{Math.round(suggestion.kcal)} kcal</h2>
+        <h2>
+          {Math.round(suggestion.kcal)} <small>kcal</small>
+        </h2>
         <Difference off={kcalOff}>{kcalText(kcalOff)}</Difference>
       </div>
 

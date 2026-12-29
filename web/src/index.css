@@ -14,7 +14,6 @@
   --aqua: #4fd6e0;
   --ice: #d3f4f8;
   --teal: #3a8fa3;
-  --on-aqua: #0e1719;
 
   /* More or less than the target. */
   --over: #ffc45c;
@@ -106,7 +105,7 @@ main {
 }
 
 h1 {
-  font: 600 20px/44px var(--display);
+  font: 800 20px/44px var(--display);
 }
 
 :focus-visible {
@@ -197,7 +196,7 @@ input::placeholder {
 .ring input {
   width: 124px;
   border-radius: 10px;
-  font: 600 44px/48px var(--display);
+  font: 800 48px/48px var(--display);
   text-align: center;
   outline-offset: -3px;
 }
@@ -356,22 +355,29 @@ fieldset label:has(:focus-visible) {
     color var(--move);
 }
 
-/* The best match fills its card with the accent colour. */
+/* The best match fills its card with a deeper turquoise, because white text
+   would not be readable on the bright one. */
 .card:first-child {
-  --first: #0e1719;
-  --second: #ffffff;
-  --third: #1f6f80;
-  --track: #3cbcc6;
-  --soft: #123238;
-  --surface: #4fd6e0;
+  --first: #ffffff;
+  --second: #7ce0e8;
+  --third: #0a4c55;
+  --track: #2a8f9b;
+  --soft: #e6f9fb;
+  --surface: #0b7a87;
 
-  color: var(--on-aqua);
+  --over: #7a4a00;
+  --over-box: #ffe7b8;
+  --under: #1d4c8f;
+  --under-box: #dce9ff;
+
+  color: #ffffff;
 }
 
 .total {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 0 8px;
 }
 
 .rank {
@@ -381,13 +387,18 @@ fieldset label:has(:focus-visible) {
 }
 
 h2 {
-  flex: 1;
-  font: 600 28px/44px var(--display);
+  flex: 1 0 auto;
+  font: 800 32px/44px var(--display);
+  letter-spacing: -0.02em;
+}
+
+h2 small {
+  font: 500 16px/20px var(--body);
+  letter-spacing: 0;
 }
 
 .card:first-child h2 {
-  font-size: 44px;
-  letter-spacing: -0.02em;
+  font-size: 52px;
 }
 
 /* How far off the target. The colour says which way, the words say it too. */
@@ -395,9 +406,9 @@ h2 {
   padding: 2px 8px;
   border-radius: 7px;
   background: var(--under-box);
-  color: var(--ink);
+  color: var(--under);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 20px;
   white-space: nowrap;
 }
@@ -405,10 +416,6 @@ h2 {
 .diff.over {
   background: var(--over-box);
   color: var(--over);
-}
-
-.diff.under {
-  color: var(--under);
 }
 
 dd .diff {
@@ -441,45 +448,69 @@ dd .diff {
 
 .bar span,
 .card li::before {
-  background: var(--first);
+  background-color: var(--first);
 }
 
 .bar span:nth-child(2),
 .card li:nth-child(2)::before {
-  background: var(--second);
+  background-color: var(--second);
 }
 
 .bar span:nth-child(3),
 .card li:nth-child(3)::before {
-  background: var(--third);
+  background-color: var(--third);
 }
 
+/* The items are stops on a line, in the same colours as the bar above. */
 .card ul {
-  display: grid;
-  gap: 6px;
   list-style: none;
 }
 
 .card li {
+  position: relative;
   display: grid;
-  grid-template-columns: 8px 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: 0 8px;
+  padding: 7px 0 7px 26px;
 }
 
 .card li::before {
   content: '';
-  width: 8px;
-  height: 8px;
-  margin-top: 7px;
-  border-radius: 50%;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 14px;
+  background-image: radial-gradient(circle at 7px 18px, var(--surface) 3.5px, transparent 4px);
+}
+
+.card li:first-child::before {
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
+}
+
+.card li:last-child::before {
+  border-bottom-left-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+
+.card li + li::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 26px;
+  height: 1px;
+  background: var(--track);
+}
+
+.name {
+  font-weight: 600;
 }
 
 .amount {
+  color: var(--soft);
   font-weight: 500;
 }
 
 .note {
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
   color: var(--soft);
   font-size: 13px;
   line-height: 18px;
