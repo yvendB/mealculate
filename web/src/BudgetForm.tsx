@@ -1,5 +1,5 @@
 import { type Day, MEALS } from './api.ts'
-import { type Fields, goalState, gramsLeft, kcalLeft } from './budget.ts'
+import { type Fields, goalState, kcalLeft, total } from './budget.ts'
 import { CalorieRing } from './CalorieRing.tsx'
 import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
@@ -32,6 +32,8 @@ export function BudgetForm(props: Props) {
   const { fields, onChange, day, changed, onReset, onEditGoal, onAddFood } = props
   const goal = day?.goal ?? null
   const left = kcalLeft(day) ?? 0
+  const eaten = total(day?.entries ?? [])
+  const ofGoal = goal ? `${Math.round(eaten.kcal)} / ${Math.round(goal.kcal)} kcal` : ''
   // Turning the ring still works then, to plan another meal anyway.
   const state = changed ? null : goalState(day)
 
@@ -54,6 +56,7 @@ export function BudgetForm(props: Props) {
           className={state ?? ''}
           label={goal ? t.forMeal(fields.meal) : t.caloriesLeft}
           unit={goal ? t.ofKcalLeft(Math.max(left, 0)) : 'kcal'}
+          progress={ofGoal}
           full={goal?.kcal ?? FULL_TURN_KCAL}
           left={Math.max(left, 0)}
           value={fields.kcal}
@@ -72,6 +75,7 @@ export function BudgetForm(props: Props) {
                     <span>{t.goalReached}</span>
                   </>
                 )}
+                <span className="of-goal">{ofGoal}</span>
               </div>
             )
           }
@@ -92,27 +96,40 @@ export function BudgetForm(props: Props) {
       )}
 
       <div className="macros">
-        {MACROS.map(({ name, label }) => (
-          <label className="macro" key={name}>
-            <span>{t[label]}</span>
-            <span className="field">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={1000}
-                placeholder={t.any}
-                value={fields[name]}
-                onChange={(event) => onChange({ [name]: event.target.value })}
-              />
-              <span className="unit">g</span>
-            </span>
-            {/* How much of the day is left. */}
-            {goal?.[name] ? (
-              <progress aria-hidden="true" max={goal[name]} value={gramsLeft(day, name)!} />
-            ) : null}
-          </label>
-        ))}
+        {MACROS.map(({ name, label }) => {
+          const grams = Math.round(eaten[name])
+          const target = goal?.[name]
+          return (
+            <div className="macro" key={name}>
+              {state ? (
+                // Nothing left to plan, so only what was eaten counts.
+                <span>{t[label]}</span>
+              ) : (
+                <label>
+                  <span>{t[label]}</span>
+                  <span className="field">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={1000}
+                      placeholder={t.any}
+                      value={fields[name]}
+                      onChange={(event) => onChange({ [name]: event.target.value })}
+                    />
+                    <span className="unit">g</span>
+                  </span>
+                </label>
+              )}
+              {(state || target) && (
+                <span className={state ? 'of-goal done' : 'of-goal'}>
+                  {target ? `${grams} / ${Math.round(target)} g` : `${grams} g`}
+                </span>
+              )}
+              {target ? <progress aria-hidden="true" max={target} value={eaten[name]} /> : null}
+            </div>
+          )
+        })}
       </div>
 
       <fieldset>
