@@ -204,3 +204,29 @@ test('a visitor signs in first, and is asked again when the session ends', async
   fill({ 'Calories left': '600' })
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
 })
+
+test('asks for an invite code where the server wants one', async () => {
+  const sent: unknown[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (path, init) => {
+      if (path === '/api/sign-up-rules') return Response.json({ invite_needed: true })
+      if (init!.method === 'GET') return Response.json({}, { status: 401 })
+      sent.push(JSON.parse(init!.body as string))
+      return Response.json({ email: 'me@example.com' })
+    }),
+  )
+  render(<App />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'I am new here' }))
+  await screen.findByLabelText('Invite code')
+  fill({ Email: 'me@example.com', Password: 'a long password', 'Invite code': 'let-me-in' })
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+  expect(await screen.findByText('Account: me@example.com')).toBeTruthy()
+  expect(sent[0]).toEqual({
+    email: 'me@example.com',
+    password: 'a long password',
+    invite_code: 'let-me-in',
+  })
+})

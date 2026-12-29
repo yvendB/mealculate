@@ -3,7 +3,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+import accounts
 import database
+import login_limit
 from conftest import PASSWORD, sign_up
 from main import app
 from test_products import RICE, add
@@ -47,6 +49,41 @@ def test_wrong_login_does_not_say_what_is_wrong(client, change):
 
     assert response.status_code == 403
     assert response.json() == {"detail": "Email or password is wrong."}
+
+
+@pytest.mark.parametrize("email", ["me@example.com", "nobody@example.com"])
+def test_too_many_wrong_passwords_have_to_wait(client, monkeypatch, email):
+    def try_password(password, email=email):
+        body = {"email": email, "password": password}
+        return client.post("/api/session", json=body).status_code
+
+    for _ in range(login_limit.TRIES):
+        assert try_password("wrong") == 403
+    # Also with the right password, and the same for an email without an account.
+    assert try_password(PASSWORD) == 429
+    assert try_password("wrong", "someone.else@example.com") == 403
+
+    monkeypatch.setattr(login_limit, "SECONDS", 0)  # the wait is over
+    assert try_password("wrong") == 403
+
+
+def test_a_right_password_forgets_the_wrong_ones(client):
+    for _ in range(2):
+        for _ in range(login_limit.TRIES - 1):
+            client.post("/api/session", json={**LOGIN, "password": "wrong"})
+        assert client.post("/api/session", json=LOGIN).status_code == 201
+
+
+def test_with_an_invite_code_only_invited_people_can_sign_up(visitor, monkeypatch):
+    assert visitor.get("/api/sign-up-rules").json() == {"invite_needed": False}
+    monkeypatch.setattr(accounts, "INVITE_CODE", "let-me-in")
+    assert visitor.get("/api/sign-up-rules").json() == {"invite_needed": True}
+
+    assert visitor.post("/api/account", json=LOGIN).status_code == 403
+    wrong = visitor.post("/api/account", json={**LOGIN, "invite_code": "wröng"})
+    assert wrong.status_code == 403
+    right = visitor.post("/api/account", json={**LOGIN, "invite_code": "let-me-in"})
+    assert right.status_code == 201
 
 
 def test_an_old_session_expires(client, db):

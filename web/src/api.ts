@@ -128,8 +128,10 @@ export interface Account {
 
 export const fetchAccount = () => call<Account>('GET', '/api/account')
 
-export const createAccount = (email: string, password: string) =>
-  call<Account>('POST', '/api/account', { email, password })
+export const fetchSignUpRules = () => call<{ invite_needed: boolean }>('GET', '/api/sign-up-rules')
+
+export const createAccount = (email: string, password: string, inviteCode: string) =>
+  call<Account>('POST', '/api/account', { email, password, invite_code: inviteCode })
 
 export const signIn = (email: string, password: string) =>
   call<Account>('POST', '/api/session', { email, password })

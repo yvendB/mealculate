@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { type Account, createAccount, signIn } from './api.ts'
+import { type Account, createAccount, fetchSignUpRules, signIn } from './api.ts'
 
 interface Props {
   /** Shown until the first try, for example when the API is not running. */
@@ -9,22 +9,36 @@ interface Props {
 
 export function SignIn({ error, onSignedIn }: Props) {
   const [isNew, setIsNew] = useState(false)
+  const [inviteNeeded, setInviteNeeded] = useState(false)
   const [message, setMessage] = useState(error)
   const [busy, setBusy] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const send = isNew ? createAccount : signIn
+    const text = (name: string) => String(data.get(name) ?? '')
 
     setBusy(true)
     setMessage('')
     try {
-      onSignedIn(await send(String(data.get('email')), String(data.get('password'))))
+      onSignedIn(
+        isNew
+          ? await createAccount(text('email'), text('password'), text('invite'))
+          : await signIn(text('email'), text('password')),
+      )
     } catch (reason) {
       setMessage((reason as Error).message)
       setBusy(false)
     }
+  }
+
+  function switchForm() {
+    setIsNew(!isNew)
+    setMessage('')
+    if (!isNew)
+      fetchSignUpRules()
+        .then((rules) => setInviteNeeded(rules.invite_needed))
+        .catch((reason: Error) => setMessage(reason.message))
   }
 
   return (
@@ -51,19 +65,21 @@ export function SignIn({ error, onSignedIn }: Props) {
         </span>
       </label>
 
+      {isNew && inviteNeeded && (
+        <label className="input">
+          Invite code
+          <span>
+            <input name="invite" required maxLength={200} autoComplete="off" />
+          </span>
+        </label>
+      )}
+
       <p role="status">{message}</p>
 
       <button type="submit" className="button strong" disabled={busy}>
         {isNew ? 'Create account' : 'Sign in'}
       </button>
-      <button
-        type="button"
-        className="button"
-        onClick={() => {
-          setIsNew(!isNew)
-          setMessage('')
-        }}
-      >
+      <button type="button" className="button" onClick={switchForm}>
         {isNew ? 'I already have an account' : 'I am new here'}
       </button>
     </form>

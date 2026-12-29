@@ -11,6 +11,7 @@ from psycopg.rows import dict_row
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import database  # noqa: E402
+import login_limit  # noqa: E402
 from main import app  # noqa: E402
 
 PASSWORD = "correct horse battery"
@@ -35,6 +36,7 @@ def db():
 def visitor(db):
     """A browser that is not signed in."""
     app.dependency_overrides[database.get_connection] = lambda: db
+    login_limit.tries.clear()
     yield TestClient(app)
     app.dependency_overrides.clear()
 
