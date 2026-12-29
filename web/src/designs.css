@@ -20,13 +20,14 @@
   --bar-2: #ff2e63;
   --bar-3: var(--ink);
 
-  /* The card of the best match. */
-  --best: light-dark(#252a34, #eaeaea);
-  --best-ink: light-dark(#ffffff, #252a34);
-  --best-track: light-dark(#4a5263, #cdd1d8);
-  --best-1: light-dark(#eaeaea, #252a34);
-  --best-2: light-dark(#08d9d6, #06b3b1);
-  --best-3: #ff2e63;
+  /* The card of the best match: like the others, but with a frame. */
+  --best: var(--card);
+  --best-frame: var(--accent);
+  --best-ink: var(--ink);
+  --best-track: var(--track);
+  --best-1: var(--bar-1);
+  --best-2: var(--bar-2);
+  --best-3: var(--bar-3);
 }
 
 /* colorhunt.co/palette/ad8b73ceab93e3caa5fffbe9 */
@@ -44,6 +45,7 @@
   --bar-3: light-dark(#ceab93, #ad8b73);
 
   --best: #83614c;
+  --best-frame: var(--best);
   --best-ink: #ffffff;
   --best-track: #9e8474;
   --best-1: #fffbe9;
@@ -66,6 +68,7 @@
   --bar-3: light-dark(#a6e3e9, #71c9ce);
 
   --best: #28777d;
+  --best-frame: var(--best);
   --best-ink: #ffffff;
   --best-track: #57959a;
   --best-1: #e3fdfd;
@@ -88,6 +91,7 @@
   --bar-3: light-dark(#a2b29f, #798777);
 
   --best: #63705f;
+  --best-frame: var(--best);
   --best-ink: #ffffff;
   --best-track: #858f82;
   --best-1: #f8ede3;
@@ -110,6 +114,7 @@
   --bar-3: light-dark(#aac4ff, #6d70d6);
 
   --best: #5b5dc0;
+  --best-frame: var(--best);
   --best-ink: #ffffff;
   --best-track: #7f81ce;
   --best-1: #eef1ff;
