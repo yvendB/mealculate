@@ -17,10 +17,11 @@ import {
   type Product,
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
-import { gramsAsFood, type Piece, piecesAsFood, total } from './budget.ts'
+import { gramsAsFood, total } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, packUnit, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
+import { type Pack, piecesAsFood } from './portions.ts'
 import { Section } from './Section.tsx'
 import type { Texts } from './texts/en.ts'
 import { amountText, foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
@@ -104,10 +105,10 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [typed, setTyped] = useState('')
   const [measure, setMeasure] = useState<'weight' | 'pieces'>('weight')
   /** Set if the pantry knows what one piece weighs. */
-  const [counted, setCounted] = useState<Piece | null>(null)
+  const [counted, setCounted] = useState<Pack | null>(null)
   /** What one piece of anything else weighs, as typed in. */
   const [pieceWeight, setPieceWeight] = useState('')
-  const piece = counted ?? { unit: 'piece', grams: toGrams(Number(pieceWeight), units) }
+  const piece = counted ?? { unit: 'piece', pack_g: toGrams(Number(pieceWeight), units) }
 
   /** Only for a food of which nothing but the calories is known. */
   const [name, setName] = useState('')
@@ -147,8 +148,8 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     setProduct(product)
     const known =
       portions.kind === 'pack'
-        ? { unit: portions.unit, grams: portions.pack_g }
-        : portions.piece_g && { unit: 'piece', grams: portions.piece_g }
+        ? portions
+        : portions.piece_g && { unit: 'piece', pack_g: portions.piece_g }
     if (known) {
       setCounted(known)
       setMeasure('pieces')
@@ -159,7 +160,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   function changeMeasure(next: typeof measure) {
     setMeasure(next)
     if (next === 'pieces') return setTyped('1')
-    const grams = Math.round(Number(typed) * piece.grams * 10) / 10
+    const grams = Math.round(Number(typed) * piece.pack_g * 10) / 10
     setTyped(grams ? String(fromGrams(grams, units)) : '')
   }
 
@@ -245,7 +246,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     if (newCode && keep) {
       const { name, per100g } = food ?? readFood(form, t)
       const pieces = measure === 'pieces' ? Number(typed) : null
-      const grams = pieces === null ? toGrams(Number(typed), units) : pieces * piece.grams
+      const grams = pieces === null ? toGrams(Number(typed), units) : pieces * piece.pack_g
       const added = await addProduct({
         name: name.slice(0, 100),
         barcode: newCode,
@@ -261,7 +262,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
       return
     }
     if (!product || product.portions.kind !== 'mass' || counted || measure !== 'pieces') return
-    const portions = { ...product.portions, piece_g: piece.grams }
+    const portions = { ...product.portions, piece_g: piece.pack_g }
     const changed = await changeProduct(product.id, { ...product, portions })
     setProducts((all) => all.map((one) => (one.id === changed.id ? changed : one)))
   }
@@ -413,7 +414,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
                       measure === 'weight'
                         ? fromGrams(MAX_GRAMS, units)
                         : // At least one, however heavy it is.
-                          Math.max(1, Math.floor(MAX_GRAMS / (piece.grams || 1)))
+                          Math.max(1, Math.floor(MAX_GRAMS / (piece.pack_g || 1)))
                     }
                     value={typed}
                     onChange={(event) => setTyped(event.target.value)}

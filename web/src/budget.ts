@@ -122,23 +122,3 @@ export function gramsAsFood(name: string, per100g: Nutrition, grams: number): Fo
     fat_g: (per100g.fat_g * grams) / 100,
   }
 }
-
-/** One pack or piece of something, like an egg of 58 g. */
-export interface Piece {
-  unit: string
-  grams: number
-}
-
-const FRACTIONS: Record<string, string> = { 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' }
-
-/** The amount is written the way the solver does it, like "1 1/2 tins (190 g)". */
-export function piecesAsFood(name: string, per100g: Nutrition, count: number, piece: Piece): Food {
-  const grams = Math.round(count * piece.grams * 10) / 10
-  const whole = Math.floor(count)
-  const fraction = FRACTIONS[count - whole]
-  const number = fraction ? `${whole || ''} ${fraction}`.trim() : count
-  return {
-    ...gramsAsFood(name, per100g, grams),
-    amount: `${number} ${piece.unit}${count > 1 ? 's' : ''} (${grams} g)`,
-  }
-}

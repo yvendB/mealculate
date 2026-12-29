@@ -701,6 +701,22 @@ dd {
   color: var(--surface);
 }
 
+.choose-row {
+  display: flex;
+  gap: 8px;
+}
+
+.choose-row .choose:first-child {
+  flex: 1;
+}
+
+.choose-row .choose:last-child {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  padding: 0;
+}
+
 /* ---------- eaten today ---------- */
 
 .today {
@@ -904,6 +920,55 @@ dd {
   background: transparent;
   color: var(--soft);
   cursor: pointer;
+}
+
+/* Changing a suggestion: the amount is below the name, between its buttons. Also
+   used by the copy that flies into the ring, which is outside of the dialog. */
+.adjust li {
+  grid-template-columns: 1fr 36px;
+  align-items: center;
+  padding-block: 8px;
+}
+
+.adjust .remove {
+  grid-area: 1 / 2 / 3;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  max-width: 260px;
+  margin-top: 4px;
+}
+
+.stepper button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--track);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.stepper output {
+  flex: 1;
+  padding: 0 4px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.actions .undo {
+  color: var(--ink);
 }
 
 /* ---------- signing in and account ---------- */

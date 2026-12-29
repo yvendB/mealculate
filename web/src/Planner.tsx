@@ -3,12 +3,14 @@ import {
   addToToday,
   deleteEntry,
   deleteMeal,
+  type Budget,
   type Entry,
   type Food,
   type Meal,
   type Product,
   type Suggestion,
 } from './api.ts'
+import { AdjustDialog } from './AdjustDialog.tsx'
 import { EMPTY, type Fields, goalState, nextMeal, recommended, toBudget } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FilterDialog } from './FilterDialog.tsx'
@@ -72,6 +74,12 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   }, [fields, wanted])
   const { answer, retry } = useSuggestions(budget)
   const [selected, setSelected] = useState<Suggestion | null>(null)
+
+  /** The suggestion that is open to change its amounts. Kept with its budget,
+      because there can be new suggestions in the meantime. */
+  const [adjusting, setAdjusting] = useState<{ suggestion: Suggestion; budget: Budget } | null>(
+    null,
+  )
 
   const list = useRef<HTMLElement>(null)
   useSlide(list, answer)
@@ -138,12 +146,12 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     showRing(goalState(day) !== 'reached' && goalState(now) === 'reached')
   }
 
-  async function choose(meal: Meal, foods: Food[]) {
-    const card = list.current!.querySelector<HTMLElement>('.selected')!
+  async function choose(meal: Meal, foods: Food[], card: HTMLElement) {
     let added: Entry[] = []
     const worked = await change(async () => {
       added = await addToToday(meal, foods)
       flyIntoRing(card)
+      setAdjusting(null)
     })
     if (worked) tracked(added)
   }
@@ -212,8 +220,16 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
               onSelect={() => setSelected(suggestion)}
               busy={busy}
               onChoose={
-                goal ? () => choose(answer.budget.meal, suggestion.items) : undefined
+                goal
+                  ? () =>
+                      choose(
+                        answer.budget.meal,
+                        suggestion.items,
+                        list.current!.querySelector<HTMLElement>('.selected')!,
+                      )
+                  : undefined
               }
+              onAdjust={() => setAdjusting({ suggestion, budget: answer.budget })}
             />
           ))}
       </section>
@@ -254,6 +270,15 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
             await load()
             tracked(added)
           }}
+        />
+      )}
+      {adjusting && (
+        <AdjustDialog
+          {...adjusting}
+          error={error}
+          busy={busy}
+          onChoose={(items, card) => choose(adjusting.budget.meal, items, card)}
+          onClose={() => setAdjusting(null)}
         />
       )}
       {openMeal && eaten.length > 0 && (
