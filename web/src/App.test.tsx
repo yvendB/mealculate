@@ -83,7 +83,7 @@ test('shows suggestions while the budget is being filled in', async () => {
   fill({ 'Calories left': '620', Protein: '20' })
 
   expect(await screen.findByText('Rice')).toBeTruthy()
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('625 kcal')
+  expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('625 kcal')
   expect(screen.getByText('5 kcal over').className).toContain('over')
   expect((await screen.findByText('−2 g')).className).toContain('under')
   expect(screen.getByText('Uses up the open pack')).toBeTruthy()

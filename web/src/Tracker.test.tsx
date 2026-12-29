@@ -1,17 +1,27 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { Day, EntryInput, Goal } from './api.ts'
+import type { Day, Food, Goal, Meal } from './api.ts'
 import App from './App.tsx'
 
 const GOAL: Goal = { kcal: 2000, carbs_g: null, protein_g: 150, fat_g: null }
-const LUNCH = { name: 'Lunch', kcal: 800, carbs_g: 90, protein_g: 40, fat_g: 30 }
+const LUNCH = { id: 1, meal: 'lunch' as const, name: 'Pasta', amount: '400 g', kcal: 800, carbs_g: 90, protein_g: 40, fat_g: 30 }
 const RICE = {
   kcal: 525,
   carbs_g: 117,
   protein_g: 10.5,
   fat_g: 1.5,
   items: [
-    { product_id: '1', name: 'Rice', amount: '150 g', kcal: 525, finishes_open_pack: false, leftover_g: 0 },
+    {
+      product_id: '1',
+      name: 'Rice',
+      amount: '150 g',
+      kcal: 525,
+      carbs_g: 117,
+      protein_g: 10.5,
+      fat_g: 1.5,
+      finishes_open_pack: false,
+      leftover_g: 0,
+    },
   ],
 }
 const SKYR = {
@@ -39,8 +49,11 @@ function startServer(day: Day) {
     if (path === '/api/products') return [SKYR]
     if (path.startsWith('/api/days/')) return day
     if (path === '/api/goal') day = { ...day, goal: body as Goal }
-    if (method === 'POST' && path === '/api/entries')
-      day = { ...day, entries: [...day.entries, { ...(body as EntryInput), id: nextId++ }] }
+    if (method === 'POST' && path === '/api/entries') {
+      const { meal, foods } = body as { meal: Meal; foods: Food[] }
+      const added = foods.map((food) => ({ ...food, meal, id: nextId++ }))
+      day = { ...day, entries: [...day.entries, ...added] }
+    }
     if (method === 'DELETE')
       day = { ...day, entries: day.entries.filter(({ id }) => path !== `/api/entries/${id}`) }
     return {}
@@ -94,7 +107,7 @@ test('without a goal there is nothing to track, and setting one starts it', asyn
 })
 
 test('the form starts with what is left of the goal', async () => {
-  startServer({ goal: GOAL, entries: [{ ...LUNCH, id: 1 }] })
+  startServer({ goal: GOAL, entries: [LUNCH] })
   render(<App />)
 
   await caloriesLeft('1200')
@@ -103,16 +116,23 @@ test('the form starts with what is left of the goal', async () => {
   expect(field('Carbs').value).toBe('')
 })
 
-test('an eaten suggestion is tracked, and can be removed again', async () => {
+test('a chosen meal is tracked, and can be opened and changed', async () => {
   startServer({ goal: GOAL, entries: [] })
   render(<App />)
 
   await click('Choose this meal')
   await caloriesLeft('1475')
-  expect(screen.getByText('525 kcal · 117 g carbs, 11 g protein, 2 g fat')).toBeTruthy()
 
-  await click('Remove 150 g Rice')
+  await click('dinner 525 kcal')
+  const dinner = screen.getByRole('dialog', { name: 'dinner' })
+  expect(within(dinner).getByText('Rice')).toBeTruthy()
+  expect(within(dinner).getByText('117 g')).toBeTruthy()
+
+  // With its last food the meal is gone, too.
+  await click('Remove Rice')
   await caloriesLeft('2000')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByText('Nothing yet.')).toBeTruthy()
 })
 
 test('another suggestion can be selected, and only that one can be chosen', async () => {
@@ -130,7 +150,7 @@ test('another suggestion can be selected, and only that one can be chosen', asyn
   // There is just one of these buttons, otherwise this would fail.
   await click('Choose this meal')
   await caloriesLeft('1500')
-  expect(screen.getByText('800 g Skyr')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'dinner 500 kcal' })).toBeTruthy()
   // The new suggestions start with the best match again.
   await waitFor(() => expect(isSelected('Select Rice')).toBe(true))
 })
@@ -143,7 +163,7 @@ test('other numbers can be tried without changing what is left', async () => {
   fill('Calories left', '600')
   expect(field('For this meal').value).toBe('600')
 
-  await click('Back to 2000 kcal left')
+  await click('Back to what is left today')
   await caloriesLeft('2000')
 })
 
@@ -152,7 +172,7 @@ test('food from the pantry is added by weight', async () => {
   render(<App />)
   await caloriesLeft('2000')
 
-  fireEvent.click(screen.getByText('food'))
+  await click('Add food')
   await screen.findByText('Skyr')
   fill('Product', '7')
   // One pack is only the suggestion.
@@ -162,19 +182,24 @@ test('food from the pantry is added by weight', async () => {
   await click('Add')
 
   await caloriesLeft('1850')
-  expect(screen.getByText('250 g Skyr')).toBeTruthy()
+  await click('dinner 150 kcal')
+  expect(screen.getByText('250 g')).toBeTruthy()
 })
 
 test('calories alone are enough, also past the goal', async () => {
-  startServer({ goal: GOAL, entries: [{ ...LUNCH, id: 1 }] })
+  startServer({ goal: GOAL, entries: [LUNCH] })
   render(<App />)
   await caloriesLeft('1200')
 
-  fireEvent.click(screen.getByText('food'))
+  await click('Add food')
   fireEvent.click(await screen.findByLabelText('Calories'))
+  // Lunch was already there, so this becomes part of it.
+  fireEvent.click(within(screen.getByRole('dialog')).getByLabelText('lunch'))
   fill('Calories eaten', '1300')
   await click('Add')
 
   expect(await screen.findByText('You have reached your goal for today, 100 kcal over.')).toBeTruthy()
-  expect(screen.getByText('1300 kcal · macros not known')).toBeTruthy()
+  await click('lunch 2100 kcal')
+  // There are more macros than the 40 g that are known.
+  expect(screen.getByText('40+ g')).toBeTruthy()
 })

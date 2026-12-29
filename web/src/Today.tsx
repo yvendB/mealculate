@@ -1,42 +1,30 @@
-import type { Day, Entry } from './api.ts'
-import { eatenKcal } from './budget.ts'
-
-function macroText({ carbs_g, protein_g, fat_g }: Entry): string {
-  if (carbs_g === null || protein_g === null || fat_g === null) return 'macros not known'
-  return `${Math.round(carbs_g)} g carbs, ${Math.round(protein_g)} g protein, ${Math.round(fat_g)} g fat`
-}
+import { type Day, type Meal, MEALS } from './api.ts'
+import { total } from './budget.ts'
 
 interface Props {
   day: Day
-  busy: boolean
-  onRemove: (entry: Entry) => void
+  onOpen: (meal: Meal) => void
 }
 
-/** Everything eaten today. */
-export function Today({ day, busy, onRemove }: Props) {
+/** The meals of today. Tapping one shows what it consisted of. */
+export function Today({ day, onOpen }: Props) {
+  const meals = MEALS.map((meal) => ({
+    meal,
+    entries: day.entries.filter((entry) => entry.meal === meal),
+  })).filter(({ entries }) => entries.length > 0)
+
   return (
     <section className="today" aria-label="Eaten today">
       <h2>
-        Eaten today <small>{eatenKcal(day)} kcal</small>
+        Eaten today <small>{Math.round(total(day.entries).kcal)} kcal</small>
       </h2>
-      {day.entries.length === 0 && <p>Nothing yet.</p>}
+      {meals.length === 0 && <p>Nothing yet.</p>}
       <ul className="products">
-        {day.entries.map((entry) => (
-          <li key={entry.id}>
-            <div className="product">
-              <span className="name">{entry.name}</span>
-              <span className="detail">
-                {Math.round(entry.kcal)} kcal · {macroText(entry)}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={`Remove ${entry.name}`}
-              disabled={busy}
-              onClick={() => onRemove(entry)}
-            >
-              ✕
+        {meals.map(({ meal, entries }) => (
+          <li key={meal}>
+            <button type="button" className="product" onClick={() => onOpen(meal)}>
+              <span className="name">{meal}</span>{' '}
+              <span>{Math.round(total(entries).kcal)} kcal</span>
             </button>
           </li>
         ))}

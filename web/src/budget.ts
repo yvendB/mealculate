@@ -1,4 +1,4 @@
-import type { Budget, Day, EntryInput, Meal, Nutrition, Suggestion } from './api.ts'
+import type { Budget, Day, Food, Goal, Meal, Nutrition } from './api.ts'
 
 /** What is in the form right now. Text, because a field can be empty. */
 export interface Fields {
@@ -41,37 +41,32 @@ export function toBudget(fields: Fields): Budget | null {
 
 const MACROS = ['carbs_g', 'protein_g', 'fat_g'] as const
 
-/** Calories eaten so far. */
-export function eatenKcal(day: Day): number {
-  return Math.round(day.entries.reduce((sum, entry) => sum + entry.kcal, 0))
-}
-
 /** What the goal still allows today, as form fields. Empty without a goal. */
 export function whatIsLeft(day: Day | null): Partial<Fields> {
   if (!day?.goal) return {}
-  const { goal, entries } = day
+  const { goal } = day
+  const eaten = total(day.entries)
 
-  const kcal = Math.round(goal.kcal) - eatenKcal(day)
+  const kcal = Math.round(goal.kcal) - Math.round(eaten.kcal)
   const left: Partial<Fields> = { kcal: kcal > 0 ? String(kcal) : '' }
   for (const macro of MACROS) {
     const target = goal[macro]
     if (target === null) continue
-    const eaten = entries.reduce((sum, entry) => sum + (entry[macro] ?? 0), 0)
-    left[macro] = String(Math.max(0, Math.round(target - eaten)))
+    left[macro] = String(Math.max(0, Math.round(target - eaten[macro])))
   }
   return left
 }
 
-/** A whole suggestion becomes one entry, so one tap can also remove it again. */
-export function suggestionAsEntry(suggestion: Suggestion): EntryInput {
-  const { kcal, carbs_g, protein_g, fat_g, items } = suggestion
-  const name = items.map((item) => `${item.amount} ${item.name}`).join(' + ')
-  return { name, kcal, carbs_g, protein_g, fat_g }
+/** What was eaten, added up. A macro that is not known counts as 0. */
+export function total(foods: Goal[]): Nutrition {
+  const sum = (name: keyof Nutrition) => foods.reduce((all, food) => all + (food[name] ?? 0), 0)
+  return { kcal: sum('kcal'), carbs_g: sum('carbs_g'), protein_g: sum('protein_g'), fat_g: sum('fat_g') }
 }
 
-export function gramsAsEntry(name: string, per100g: Nutrition, grams: number): EntryInput {
+export function gramsAsFood(name: string, per100g: Nutrition, grams: number): Food {
   return {
-    name: `${grams} g ${name}`,
+    name,
+    amount: `${grams} g`,
     kcal: (per100g.kcal * grams) / 100,
     carbs_g: (per100g.carbs_g * grams) / 100,
     protein_g: (per100g.protein_g * grams) / 100,

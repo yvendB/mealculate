@@ -62,6 +62,9 @@ class ItemOut(BaseModel):
     name: str
     amount: str
     kcal: float
+    carbs_g: float
+    protein_g: float
+    fat_g: float
     finishes_open_pack: bool
     leftover_g: float
 
@@ -91,6 +94,9 @@ def to_out(suggestion: Suggestion) -> SuggestionOut:
                 name=p.product.name,
                 amount=p.label,
                 kcal=p.nutrition.kcal,
+                carbs_g=p.nutrition.carbs_g,
+                protein_g=p.nutrition.protein_g,
+                fat_g=p.nutrition.fat_g,
                 finishes_open_pack=p.packaging.finishes_open_pack,
                 leftover_g=p.packaging.leftover_g,
             )

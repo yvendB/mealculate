@@ -15,10 +15,11 @@ from pydantic import BaseModel, Field, StringConstraints
 import database
 from database import Database, Row
 from sessions import CurrentAccount
+from whatfits import Meal
 
 router = APIRouter(prefix="/api")
 
-# A whole meal is one entry, so its name can list several products.
+# Before migration 004 a whole meal was one entry, so old names can be long.
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
@@ -31,18 +32,28 @@ class Goal(BaseModel):
     fat_g: float | None = Field(default=None, ge=0, le=1000)
 
 
-class EntryIn(BaseModel):
-    # The browser says which day it is, because the server is in another time zone.
-    day: date
+class Food(BaseModel):
     name: Name
+    amount: str = Field(default="", max_length=200)
     kcal: float = Field(ge=0, le=20000)
     carbs_g: float | None = Field(default=None, ge=0, le=2000)
     protein_g: float | None = Field(default=None, ge=0, le=2000)
     fat_g: float | None = Field(default=None, ge=0, le=2000)
 
 
-class EntryOut(EntryIn):
+class MealIn(BaseModel):
+    """What was eaten together. Each food becomes an entry."""
+
+    # The browser says which day it is, because the server is in another time zone.
+    day: date
+    meal: Meal
+    foods: list[Food] = Field(min_length=1, max_length=20)
+
+
+class EntryOut(Food):
     id: int
+    day: date
+    meal: Meal
 
 
 class DayOut(BaseModel):
@@ -68,8 +79,12 @@ def get_day(day: date, account: CurrentAccount, db: Database) -> DayOut:
 
 
 @router.post("/entries", status_code=201)
-def add_entry(entry: EntryIn, account: CurrentAccount, db: Database) -> EntryOut:
-    return EntryOut(**database.insert_entry(db, account["id"], entry.model_dump()))
+def add_entries(eaten: MealIn, account: CurrentAccount, db: Database) -> list[EntryOut]:
+    # All in the transaction of this request, so a meal is never saved in part.
+    return [
+        database.insert_entry(db, account["id"], eaten.day, eaten.meal.value, food.model_dump())
+        for food in eaten.foods
+    ]
 
 
 @router.delete("/entries/{entry_id}", status_code=204)

@@ -168,12 +168,15 @@ def all_entries(db: Connection[Row], account_id: int) -> list[Row]:
     ).fetchall()
 
 
-def insert_entry(db: Connection[Row], account_id: int, entry: Row) -> Row:
+def insert_entry(
+    db: Connection[Row], account_id: int, day: date, meal: str, food: Row
+) -> Row:
     return db.execute(
-        "INSERT INTO entry (account_id, day, name, kcal, carbs_g, protein_g, fat_g) VALUES"
-        " (%(account_id)s, %(day)s, %(name)s, %(kcal)s, %(carbs_g)s, %(protein_g)s, %(fat_g)s)"
-        " RETURNING *",
-        {**entry, "account_id": account_id},
+        "INSERT INTO entry"
+        " (account_id, day, meal, name, amount, kcal, carbs_g, protein_g, fat_g) VALUES"
+        " (%(account_id)s, %(day)s, %(meal)s, %(name)s, %(amount)s,"
+        " %(kcal)s, %(carbs_g)s, %(protein_g)s, %(fat_g)s) RETURNING *",
+        {**food, "account_id": account_id, "day": day, "meal": meal},
     ).fetchone()
 
 

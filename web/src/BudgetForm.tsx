@@ -1,6 +1,7 @@
 import { type Goal, MEALS } from './api.ts'
 import type { Fields } from './budget.ts'
 import { CalorieRing } from './CalorieRing.tsx'
+import { Icon } from './Icon.tsx'
 
 const MACROS = [
   { name: 'carbs_g', label: 'Carbs' },
@@ -20,20 +21,34 @@ interface Props {
   loaded: boolean
   /** The user has set other numbers than what is left today. */
   changed: boolean
+  /** Go back to what is left today. */
+  onReset: () => void
   onEditGoal: () => void
   onAddFood: () => void
 }
 
 export function BudgetForm(props: Props) {
-  const { fields, onChange, goal, loaded, changed, onEditGoal, onAddFood } = props
+  const { fields, onChange, goal, loaded, changed, onReset, onEditGoal, onAddFood } = props
 
   return (
     <form className="budget" onSubmit={(event) => event.preventDefault()}>
       <div className="ring-row">
-        <button type="button" className="side" disabled={!loaded} onClick={onEditGoal}>
-          <span>{goal ? 'Goal' : 'Set a'}</span>
-          <strong>{goal ? Math.round(goal.kcal) : 'goal'}</strong>
-        </button>
+        <div className="side">
+          {changed && (
+            <button
+              type="button"
+              className="round"
+              aria-label="Back to what is left today"
+              onClick={onReset}
+            >
+              <Icon path="M4 4v5h5M4.6 9A8 8 0 1 1 4 13" />
+            </button>
+          )}
+          <button type="button" className="goal" disabled={!loaded} onClick={onEditGoal}>
+            <span>{goal ? 'Goal' : 'Set a'}</span>
+            <strong>{goal ? Math.round(goal.kcal) : 'goal'}</strong>
+          </button>
+        </div>
         <CalorieRing
           label={changed ? 'For this meal' : 'Calories left'}
           full={goal?.kcal ?? FULL_TURN_KCAL}
@@ -41,10 +56,11 @@ export function BudgetForm(props: Props) {
           onChange={(kcal) => onChange({ kcal })}
         />
         {goal && (
-          <button type="button" className="side" onClick={onAddFood}>
-            <span>Add</span>
-            <strong>food</strong>
-          </button>
+          <div className="side">
+            <button type="button" className="round" aria-label="Add food" onClick={onAddFood}>
+              <Icon path="M12 5v14M5 12h14" />
+            </button>
+          </div>
         )}
       </div>
 

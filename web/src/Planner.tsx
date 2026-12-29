@@ -1,16 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { addEntry, deleteEntry, type Suggestion } from './api.ts'
-import {
-  eatenKcal,
-  EMPTY,
-  type Fields,
-  suggestionAsEntry,
-  toBudget,
-  whatIsLeft,
-} from './budget.ts'
+import { addToToday, deleteEntry, type Meal, type Suggestion } from './api.ts'
+import { EMPTY, type Fields, toBudget, total, whatIsLeft } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
 import { GoalDialog } from './GoalDialog.tsx'
+import { MealDialog } from './MealDialog.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
 import { Today } from './Today.tsx'
 import { useSlide } from './useSlide.ts'
@@ -25,7 +19,7 @@ interface Props {
 /** The start page: see what is left of the day, get meals that fit, track them. */
 export function Planner({ edits, onEdit }: Props) {
   const { day, error, busy, load, change } = useToday()
-  const [dialog, setDialog] = useState<'goal' | 'food' | null>(null)
+  const [dialog, setDialog] = useState<'goal' | 'food' | Meal | null>(null)
 
   // The form shows what is left of the goal, unless the user typed something else.
   const left = useMemo(() => whatIsLeft(day), [day])
@@ -60,11 +54,14 @@ export function Planner({ edits, onEdit }: Props) {
   /** Go back to what is left of the day. The meal is not part of that. */
   const forgetEdits = () => onEdit(edits.meal ? { meal: edits.meal } : {})
 
+  const openMeal = dialog !== 'goal' && dialog !== 'food' ? dialog : null
+  const eaten = day?.entries.filter((entry) => entry.meal === openMeal) ?? []
+
   let message = ''
   if (error) {
     message = error
   } else if (goal && left.kcal === '' && fields.kcal === '') {
-    const over = eatenKcal(day!) - Math.round(goal.kcal)
+    const over = Math.round(total(day!.entries).kcal) - Math.round(goal.kcal)
     message = `You have reached your goal for today${over > 0 ? `, ${over} kcal over` : ''}.`
   } else if (fields.kcal === '') {
     message = 'Turn the ring or type in how many calories you have left.'
@@ -91,15 +88,11 @@ export function Planner({ edits, onEdit }: Props) {
         goal={goal}
         loaded={day !== null}
         changed={changed}
+        onReset={forgetEdits}
         onEditGoal={() => setDialog('goal')}
         onAddFood={() => setDialog('food')}
       />
 
-      {changed && (
-        <button type="button" className="button back" onClick={forgetEdits}>
-          Back to {left.kcal || 0} kcal left
-        </button>
-      )}
       <p className="notice" role="status">
         {message}
       </p>
@@ -109,6 +102,7 @@ export function Planner({ edits, onEdit }: Props) {
         </button>
       )}
 
+      {suggestions.length > 0 && <h2 className="results-title">Choose your meal</h2>}
       <section className="results" aria-label="Suggestions" tabIndex={0} ref={list}>
         {answer &&
           suggestions.map((suggestion) => (
@@ -122,7 +116,8 @@ export function Planner({ edits, onEdit }: Props) {
               onChoose={
                 goal
                   ? async () => {
-                      if (await change(() => addEntry(suggestionAsEntry(suggestion)))) forgetEdits()
+                      const { meal } = answer.budget
+                      if (await change(() => addToToday(meal, suggestion.items))) forgetEdits()
                     }
                   : undefined
               }
@@ -130,14 +125,27 @@ export function Planner({ edits, onEdit }: Props) {
           ))}
       </section>
 
-      {day && goal && (
-        <Today day={day} busy={busy} onRemove={(entry) => change(() => deleteEntry(entry.id))} />
-      )}
+      {day && goal && <Today day={day} onOpen={setDialog} />}
 
       {dialog === 'goal' && (
         <GoalDialog goal={goal} onClose={() => setDialog(null)} onSaved={saved} />
       )}
-      {dialog === 'food' && <FoodDialog onClose={() => setDialog(null)} onSaved={saved} />}
+      {dialog === 'food' && (
+        <FoodDialog meal={fields.meal} onClose={() => setDialog(null)} onSaved={saved} />
+      )}
+      {openMeal && eaten.length > 0 && (
+        <MealDialog
+          meal={openMeal}
+          entries={eaten}
+          error={error}
+          busy={busy}
+          onRemove={async (entry) => {
+            const removed = await change(() => deleteEntry(entry.id))
+            if (removed && eaten.length === 1) setDialog(null)
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </>
   )
 }

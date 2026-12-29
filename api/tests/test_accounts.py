@@ -8,6 +8,7 @@ import database
 import login_limit
 from conftest import PASSWORD, sign_up
 from main import app
+from test_diary import CAKE, add_meal
 from test_products import RICE, add
 
 LOGIN = {"email": "me@example.com", "password": PASSWORD}
@@ -149,9 +150,7 @@ def test_bad_new_accounts_are_rejected(client, change, status):
 def test_export_has_everything(client):
     mine = add(client, RICE)
     client.put("/api/goal", json={"kcal": 2200})
-    entry = client.post(
-        "/api/entries", json={"day": "2026-12-29", "name": "Cake", "kcal": 400}
-    ).json()
+    entries = add_meal(client, CAKE)
 
     response = client.get("/api/account/export")
 
@@ -159,12 +158,12 @@ def test_export_has_everything(client):
     assert response.json()["email"] == "me@example.com"
     assert response.json()["products"] == [mine]
     assert response.json()["goal"]["kcal"] == 2200
-    assert response.json()["entries"] == [entry]
+    assert response.json()["entries"] == entries
 
 
 def test_deleting_the_account_deletes_everything_of_it(client, stranger, db):
     add(client, RICE)
-    client.post("/api/entries", json={"day": "2026-12-29", "name": "Cake", "kcal": 400})
+    add_meal(client, CAKE)
     others = stranger.get("/api/products").json()
 
     wrong = client.post("/api/account/delete", json={"password": "wrong"})

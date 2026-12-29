@@ -11,11 +11,10 @@ export interface Budget {
   meal: Meal
 }
 
-export interface Item {
+export interface Item extends Nutrition {
   product_id: string
   name: string
   amount: string
-  kcal: number
   finishes_open_pack: boolean
   leftover_g: number
 }
@@ -77,12 +76,15 @@ export interface Goal {
 }
 
 /** Something that was eaten. null for a macro means "not known". */
-export interface EntryInput extends Goal {
+export interface Food extends Goal {
   name: string
+  /** Empty if only the calories are known. */
+  amount: string
 }
 
-export interface Entry extends EntryInput {
+export interface Entry extends Food {
   id: number
+  meal: Meal
 }
 
 export interface Day {
@@ -152,8 +154,8 @@ export const fetchToday = () => call<Day>('GET', `/api/days/${today()}`)
 
 export const setGoal = (goal: Goal) => call<Goal>('PUT', '/api/goal', goal)
 
-export const addEntry = (entry: EntryInput) =>
-  call<Entry>('POST', '/api/entries', { ...entry, day: today() })
+export const addToToday = (meal: Meal, foods: Food[]) =>
+  call<Entry[]>('POST', '/api/entries', { day: today(), meal, foods })
 
 export const deleteEntry = (id: number) => call<void>('DELETE', `/api/entries/${id}`)
 
