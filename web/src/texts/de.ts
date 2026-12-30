@@ -162,6 +162,7 @@ export const de: Texts = {
   chooseProduct: 'Wähle ein Produkt.',
   scanFirst: 'Scanne zuerst einen Barcode.',
   nameOrBrand: 'Nach Name oder Marke suchen',
+  searchWorldwide: 'In allen Ländern suchen',
   searching: 'Suche läuft…',
   nothingFound: 'Nichts gefunden. Prüf die Schreibweise oder nimm weniger Wörter.',
   results: 'Ergebnisse',

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date
 from functools import lru_cache
 from typing import Annotated, Literal
@@ -211,28 +212,59 @@ def to_lookup(code: str, match: openfoodfacts.Match) -> LookupOut:
     )
 
 
+SearchText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100), Query()
+]
+
+
 @router.get("/foods")
-def search_foods(
-    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100), Query()],
-    _: CurrentAccount,
-    language: mail.Language = "en",
+def search_foods(q: SearchText, _: CurrentAccount, db: Database) -> list[LookupOut]:
+    """Finds food sold in Germany by name or brand, also while someone is still typing."""
+    all_words = database.search_words(q)
+    words = [word for word in all_words if word not in openfoodfacts.SMALL_WORDS] or all_words
+    if not words:
+        return []
+    rows = database.search_foods(db, words, 30) or database.search_similar_foods(db, words, 30)
+    return without_repeats(
+        openfoodfacts.Match(
+            barcode=row["barcode"],
+            name=row["name"],
+            brands=row["brand"] or "",
+            quantity_raw=None,
+            pack_g=row["pack_g"],
+            nutrition=nutrition(row),
+            missing=(),
+            known={key: row[key] for key in ("kcal", "carbs_g", "protein_g", "fat_g")},
+        )
+        for row in rows
+    )
+
+
+@router.get("/foods/worldwide")
+def search_foods_worldwide(
+    q: SearchText, _: CurrentAccount, language: mail.Language = "en"
 ) -> list[LookupOut]:
-    """Finds food by name or brand. Not for searching while someone types."""
+    """Asks Open Food Facts itself, which knows more foods. Not for searching while
+    someone types."""
     try:
-        return find_foods(" ".join(q.lower().split()), language, date.today())
+        return ask_worldwide(" ".join(q.lower().split()), language, date.today())
     except openfoodfacts.LookupFailed as error:
         raise HTTPException(502, "Open Food Facts did not answer. Try again.") from error
 
 
 @lru_cache(maxsize=1000)
-def find_foods(q: str, language: str, _today: date) -> list[LookupOut]:
+def ask_worldwide(q: str, language: str, _today: date) -> list[LookupOut]:
     """Remembers its answers for the day, so the same search only counts once for the
     limit. Errors are not remembered."""
     login_limit.searches.start_try(login_limit.EVERYONE)
+    return without_repeats(openfoodfacts.search(q, limit=50, language=language))
+
+
+def without_repeats(matches: Iterable[openfoodfacts.Match]) -> list[LookupOut]:
+    """Fresh meat is often there many times, with the same values."""
     foods: dict[tuple[str, str], LookupOut] = {}
-    for match in openfoodfacts.search(q, limit=50, language=language):
+    for match in matches:
         if match.name:
             food = to_lookup(match.barcode, match)
-            # Fresh meat is often there many times, with the same values.
             foods.setdefault((food.name.lower(), str(food.nutrition)), food)
     return list(foods.values())

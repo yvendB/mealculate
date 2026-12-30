@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+import unicodedata
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
@@ -293,3 +295,40 @@ def delete_activity(db: Connection[Row], account_id: int, activity_id: int) -> b
     """False if this account has no activity with this id."""
     query = "DELETE FROM activity WHERE id = %s AND account_id = %s"
     return db.execute(query, [activity_id, account_id]).rowcount == 1
+
+
+# --- foods: the same for all accounts, filled by load_foods.py ---
+
+
+def search_words(text: str) -> list[str]:
+    """'Müller Milch, 3,5%' -> ['muller', 'milch', '3.5']. Small differences in how
+    something is written then do not matter."""
+    letters = unicodedata.normalize("NFKD", text.casefold())
+    plain = "".join(letter for letter in letters if not unicodedata.combining(letter))
+    return re.findall(r"\d+\.\d+|[^\W_]+", re.sub(r"(\d),(\d)", r"\1.\2", plain))
+
+
+def search_foods(db: Connection[Row], words: list[str], limit: int) -> list[Row]:
+    """Foods with all of these words in the name or brand, the best first."""
+    return _foods_where(db, "words LIKE %s", [f"%{word}%" for word in words], words, limit)
+
+
+def search_similar_foods(db: Connection[Row], words: list[str], limit: int) -> list[Row]:
+    """The same, but the words may have typos."""
+    # How much of a word has to be right. The default of 0.6 is too strict for short ones.
+    db.execute("SET LOCAL pg_trgm.word_similarity_threshold = 0.5")
+    return _foods_where(db, "words OPERATOR(public.%%>) %s", words, words, limit)
+
+
+def _foods_where(
+    db: Connection[Row], condition: str, values: list[str], words: list[str], limit: int
+) -> list[Row]:
+    # The best ones have words that start like the ones typed in, not much else in the
+    # name, few typos, and are well known.
+    return db.execute(
+        f"SELECT * FROM food WHERE {' AND '.join([condition] * len(values))}"
+        " ORDER BY (words LIKE ALL (%s))::int + public.similarity(words, %s)"
+        " + 2 * public.word_similarity(%s, words) + 0.2 * ln(1 + popularity) DESC, name"
+        " LIMIT %s",
+        [*values, [f"% {word}%" for word in words], *[" ".join(words)] * 2, limit],
+    ).fetchall()

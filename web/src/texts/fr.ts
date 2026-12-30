@@ -163,6 +163,7 @@ export const fr: Texts = {
   chooseProduct: 'Choisis un produit.',
   scanFirst: 'Scanne d’abord un code-barres.',
   nameOrBrand: 'Chercher par nom ou marque',
+  searchWorldwide: 'Chercher dans tous les pays',
   searching: 'Recherche en cours…',
   nothingFound: 'Aucun résultat. Vérifie l’orthographe ou utilise moins de mots.',
   results: 'Résultats',

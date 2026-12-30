@@ -1124,9 +1124,21 @@ dd {
   list-style: none;
 }
 
-.sports.found {
-  height: auto;
-  max-height: 220px;
+.sports ul {
+  list-style: none;
+}
+
+.sports p {
+  padding: 12px 14px;
+}
+
+.sports p:empty {
+  display: none;
+}
+
+.sports svg {
+  vertical-align: middle;
+  margin-right: 4px;
 }
 
 .sports button {
@@ -1146,10 +1158,6 @@ dd {
   color: var(--muted);
   font-size: 14px;
   line-height: 18px;
-}
-
-.hint:empty {
-  display: none;
 }
 
 .sports button:focus-visible {

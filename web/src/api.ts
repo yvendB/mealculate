@@ -191,11 +191,15 @@ export const deleteProduct = (id: number) => call<void>('DELETE', `/api/products
 export const lookUpBarcode = (code: string) =>
   call<BarcodeMatch>('GET', `/api/barcodes/${encodeURIComponent(code)}`)
 
-/** In the language of the page. */
+/** Food sold in Germany. Fast enough for every key. */
 export const searchFoods = (text: string) =>
+  call<BarcodeMatch[]>('GET', `/api/foods?${new URLSearchParams({ q: text })}`)
+
+/** Names in the language of the page come first. Few of these are allowed a minute. */
+export const searchFoodsWorldwide = (text: string) =>
   call<BarcodeMatch[]>(
     'GET',
-    `/api/foods?${new URLSearchParams({ q: text, language: document.documentElement.lang || 'en' })}`,
+    `/api/foods/worldwide?${new URLSearchParams({ q: text, language: document.documentElement.lang || 'en' })}`,
   )
 
 /** A date where the user is, like 2026-12-29. Swedish happens to write dates the

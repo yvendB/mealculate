@@ -33,7 +33,7 @@ function mockApi(products: object[], [status, answer]: [number, object]) {
       return Response.json({ ...JSON.parse(init!.body as string), id: 9 })
     if (path === '/api/products') return Response.json(products)
     if (path === `/api/barcodes/${CODE}`) return Response.json(answer, { status })
-    if (String(path).startsWith('/api/foods?')) return Response.json(answer, { status })
+    if (String(path).startsWith('/api/foods')) return Response.json(answer, { status })
     return Response.json([])
   })
   vi.stubGlobal('fetch', mock)
@@ -214,8 +214,11 @@ test('a food from the pantry is recognised, with the values saved there', async 
 })
 
 const FOUND = { ...MINCE, nutrition: { kcal: 220, carbs_g: 0, protein_g: 20, fat_g: 15 } }
+const searchFor = (text: string) => fill('Search by name or brand', text)
+const searches = (api: ReturnType<typeof mockApi>) =>
+  api.mock.calls.map(([path]) => String(path)).filter((path) => path.startsWith('/api/foods'))
 
-test('a food can be found by its name and tracked', async () => {
+test('a food is found by its name while typing, and can be tracked', async () => {
   const api = mockApi([], [200, [FOUND, { ...MINCE, barcode: '96385074', name: 'Beef' }]])
   const onSaved = vi.fn()
   render(<FoodDialog meal="lunch" onClose={() => {}} onSaved={onSaved} />)
@@ -224,13 +227,13 @@ test('a food can be found by its name and tracked', async () => {
   fill(/^Amount/, '100')
   click('Add')
   expect(screen.getByText('Search for a food first.')).toBeTruthy()
-  fill('Search by name or brand', 'minced beef')
-  // Only when asked to, not while typing.
-  expect(api.mock.calls.map(([path]) => path)).toEqual(['/api/products'])
-  fireEvent.keyDown(field('Search by name or brand'), { key: 'Enter' })
+  searchFor('min')
+  searchFor('minced')
   fireEvent.click(await screen.findByRole('button', { name: 'Minced beef 220 kcal / 100 g' }))
 
-  expect(screen.queryByRole('button', { name: /Beef/ })).toBeNull()
+  // Not for every key when they follow each other quickly.
+  expect(searches(api)).toEqual(['/api/foods?q=minced'])
+  expect(screen.queryByRole('button', { name: /^Beef/ })).toBeNull()
   expect(field(/^Amount/).value).toBe('500')
   expect(field('Add to pantry?').checked).toBe(false)
   fill(/^Amount/, '100')
@@ -243,40 +246,57 @@ test('a food can be found by its name and tracked', async () => {
   ])
 })
 
+test('typing again forgets the food that was chosen', async () => {
+  mockApi([], [200, [FOUND]])
+  render(<FoodDialog meal="lunch" onClose={() => {}} onSaved={() => {}} />)
+  fireEvent.click(field('Search'))
+  searchFor('beef')
+  fireEvent.click(await screen.findByRole('button', { name: /^Minced beef/ }))
+  expect(field('Add to pantry?')).toBeTruthy()
+
+  searchFor('beef b')
+
+  expect(screen.queryByLabelText('Add to pantry?')).toBeNull()
+})
+
 test('a found food that is in the pantry keeps the values saved there', async () => {
   mockApi([QUARK], [200, [FOUND]])
   render(<FoodDialog meal="lunch" onClose={() => {}} onSaved={() => {}} />)
   await screen.findByText('My quark')
 
   fireEvent.click(field('Search'))
-  fill('Search by name or brand', 'beef')
-  click('Search')
+  searchFor('beef')
   fireEvent.click(await screen.findByRole('button', { name: /^Minced beef/ }))
 
   expect(screen.getByText('My quark')).toBeTruthy()
   expect(field(/^Amount/).value).toBe('1')
 })
 
-test('a search says when it finds nothing, or fails', async () => {
-  mockApi([], [200, []])
+test('all countries are only searched when asked for', async () => {
+  const api = mockApi([], [200, []])
   render(<FoodDialog meal="lunch" onClose={() => {}} onSaved={() => {}} />)
   fireEvent.click(field('Search'))
-  fill('Search by name or brand', 'xyz')
-  click('Search')
+  searchFor('xyz')
   expect(await screen.findByText(/^Nothing found/)).toBeTruthy()
+  expect(searches(api)).toEqual(['/api/foods?q=xyz'])
 
-  mockApi([], [502, { detail: 'Open Food Facts did not answer. Try again.' }])
-  click('Search')
+  const down = mockApi([], [502, { detail: 'Open Food Facts did not answer. Try again.' }])
+  click('Search in all countries')
   expect(await screen.findByText('Open Food Facts did not answer. Try again.')).toBeTruthy()
-  expect(screen.queryByText(/^Nothing found|^Searching/)).toBeNull()
+  expect(searches(down)).toEqual(['/api/foods/worldwide?q=xyz&language=en'])
+
+  mockApi([], [200, [FOUND]])
+  click('Search in all countries')
+  expect(await screen.findByRole('button', { name: /^Minced beef/ })).toBeTruthy()
+  expect(screen.queryByText(/did not answer|^Searching/)).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Search in all countries' })).toBeNull()
 })
 
 test('a found food fills in the form for the pantry', async () => {
   mockApi([], [200, [FOUND]])
   render(<ProductDialog product={null} onClose={() => {}} onSaved={() => {}} />)
 
-  fill('Search by name or brand', 'beef')
-  click('Search')
+  searchFor('beef')
   fireEvent.click(await screen.findByRole('button', { name: /^Minced beef/ }))
 
   expect(field(/^Barcode/).value).toBe(CODE)
@@ -289,8 +309,7 @@ test('a found food without a barcode can go into the pantry too', async () => {
   render(<FoodDialog meal="lunch" onClose={() => {}} onSaved={() => {}} />)
 
   fireEvent.click(field('Search'))
-  fill('Search by name or brand', 'beef')
-  click('Search')
+  searchFor('beef')
   fireEvent.click(await screen.findByRole('button', { name: /^Minced beef/ }))
   fireEvent.click(field('Add to pantry?'))
   click('Add')

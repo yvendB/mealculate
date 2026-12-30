@@ -48,6 +48,18 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Loads the foods for the search, and looks for a newer list every day.
+  foods:
+    image: ghcr.io/yvendb/mealculate:latest
+    command: python load_foods.py --daily
+    environment:
+      DATABASE_URL: postgresql://mealculate:${POSTGRES_PASSWORD}@database:5432/mealculate
+    logging: *small-log
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+
   database:
     image: postgres:18
     environment:

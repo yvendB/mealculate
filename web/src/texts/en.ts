@@ -172,6 +172,7 @@ export const en = {
   chooseProduct: 'Choose a product.',
   scanFirst: 'Scan a barcode first.',
   nameOrBrand: 'Search by name or brand',
+  searchWorldwide: 'Search in all countries',
   searching: 'Searching…',
   nothingFound: 'Nothing found. Check the spelling or use fewer words.',
   results: 'Results',
