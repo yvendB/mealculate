@@ -1308,10 +1308,11 @@ a.button {
 
 .pantry {
   max-width: 640px;
-  margin: 12px auto 0;
+  margin: 24px auto 0;
 }
 
 .pantry-head {
+  margin-top: 16px;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -1496,7 +1497,8 @@ dialog form,
 }
 
 dialog h2,
-.narrow h2 {
+.narrow h2,
+.pantry h2 {
   font-size: 24px;
   line-height: 32px;
 }

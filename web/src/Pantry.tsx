@@ -46,6 +46,7 @@ export function Pantry() {
 
   return (
     <section className="pantry" aria-label={t.pantry}>
+      <h2>{t.pantry}</h2>
       <div className="pantry-head">
         <p>{t.pantryHelp}</p>
         <button type="button" className="button strong" onClick={() => setEditing('new')}>
