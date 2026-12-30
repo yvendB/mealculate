@@ -28,6 +28,8 @@ NAME = os.environ.get("OPERATOR_NAME", "")
 # On one line: "Some Street 1, 12345 Some City, GERMANY".
 ADDRESS = os.environ.get("OPERATOR_ADDRESS", "")
 PHONE = os.environ.get("OPERATOR_PHONE", "")
+# Where people find the app, for the link in emails.
+APP_URL = os.environ.get("APP_URL", "")
 
 # One HTML file per page and language.
 TEXTS = Path(__file__).with_name("legal")
@@ -85,6 +87,13 @@ li {{ margin: 6px 0; }}
 
 def published() -> bool:
     return bool(NAME and ADDRESS and mail.SENDER)
+
+
+def email_footer(language: mail.Language) -> tuple[str, str] | None:
+    """The name and address of the legal notice, for the end of an email."""
+    if not (published() and APP_URL):
+        return None
+    return TITLES[language]["imprint"], f"{APP_URL}/imprint?lang={language}"
 
 
 def operator() -> str:
