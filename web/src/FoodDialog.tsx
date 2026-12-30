@@ -20,6 +20,7 @@ import { BarcodeField } from './BarcodeField.tsx'
 import { FoodSearch } from './FoodSearch.tsx'
 import { gramsAsFood, total } from './budget.ts'
 import { Icon } from './Icon.tsx'
+import { APPLE_AND_PENCIL, BARCODE, FRIDGE, MAGNIFIER } from './icons.ts'
 import { apiText, packUnit, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
 import { NumberInput } from './NumberInput.tsx'
@@ -29,8 +30,14 @@ import { Section } from './Section.tsx'
 import type { Texts } from './texts/en.ts'
 import { amountText, foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
 
-const SOURCES = ['pantry', 'search', 'barcode', 'calories'] as const
-type Source = (typeof SOURCES)[number]
+/** Where a food comes from, with the icon for it. */
+const SOURCES = {
+  pantry: FRIDGE,
+  search: MAGNIFIER,
+  barcode: BARCODE,
+  calories: APPLE_AND_PENCIL,
+}
+type Source = keyof typeof SOURCES
 
 /** The most that can be added at once, and the most grams of one food. */
 const MAX_FOODS = 20
@@ -313,18 +320,19 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
 
         <fieldset>
           <legend>{t.from}</legend>
-          {SOURCES.map((option) => (
-            <label key={option}>
+          {(Object.keys(SOURCES) as Source[]).map((option) => (
+            <label key={option} title={t[option]}>
               <input
                 type="radio"
                 name="source"
+                aria-label={t[option]}
                 checked={source === option}
                 onChange={() => {
                   setSource(option)
                   choose(null, null)
                 }}
               />
-              <span>{t[option]}</span>
+              <Icon path={SOURCES[option]} />
             </label>
           ))}
         </fieldset>

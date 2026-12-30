@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Icon } from './Icon.tsx'
+import { BARCODE } from './icons.ts'
 import { useTexts } from './language.ts'
 import { Scanner } from './Scanner.tsx'
 
@@ -48,7 +49,7 @@ export function BarcodeField({ label, value, busy, onLookUp }: Props) {
         disabled={busy}
         onClick={() => setScanning(true)}
       >
-        <Icon path="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8" />
+        <Icon path={BARCODE} />
       </button>
 
       {scanning && (
