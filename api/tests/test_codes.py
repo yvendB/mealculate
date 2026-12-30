@@ -96,7 +96,8 @@ def test_only_the_owner_of_the_email_learns_whether_there_is_an_account(client, 
 
     assert ask(client, "new_account") == 204
     assert "already" in mails[0]["Subject"]
-    assert not re.search(r"\d{6}", mails[0].as_string().split("\n\n", 1)[1])
+    for part in mails[0].iter_parts():
+        assert not re.search(r"\d{6}", part.get_content())
 
 
 def test_an_old_code_and_a_replaced_code_do_not_work(client, db, mails):
