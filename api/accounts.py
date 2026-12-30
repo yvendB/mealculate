@@ -118,7 +118,7 @@ def finish_onboarding(account: CurrentAccount, db: Database) -> None:
 
 @router.get("/account/export")
 def export(account: CurrentAccount, response: Response, db: Database) -> Export:
-    response.headers["Content-Disposition"] = 'attachment; filename="whatfits.json"'
+    response.headers["Content-Disposition"] = 'attachment; filename="mealculate.json"'
     return Export(
         email=account["email"],
         created_at=account["created_at"],

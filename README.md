@@ -1,6 +1,8 @@
-# WhatFits?
+# Mealculate
 
 **The leftover-budget planner for the last meal of the day.**
+
+The project started as WhatFits. The repository, the packages and the web address still use that name.
 
 It's 9 pm and you have 950 kcal left. What fits — from what is actually in your cupboard, without spending five minutes nudging gram counts around in a tracker?
 
@@ -270,14 +272,14 @@ should tune against real use. Details and caveats in [solver/README.md](solver/R
 
 ## 8. Scope
 
-WhatFits is about the last decision of the day: what still fits. It has a small tracker, because without one everybody would have to copy the remaining calories from another app every day, and WhatFits would depend on that app for good. The tracker only does what the suggestions need: a daily goal, what was eaten today, and what is left. Photo recognition, recipes and statistics are out of scope. That is where the big trackers are strong, and competing with them is not the point.
+Mealculate is about the last decision of the day: what still fits. It has a small tracker, because without one everybody would have to copy the remaining calories from another app every day, and Mealculate would depend on that app for good. The tracker only does what the suggestions need: a daily goal, what was eaten today, and what is left. Photo recognition, recipes and statistics are out of scope. That is where the big trackers are strong, and competing with them is not the point.
 
 ## 9. Open Questions
 
 - Open Food Facts licensing (ODbL) under commercial use.
 - Does Yazio reliably write to Apple Health? What about the other major trackers?
 - How much of the gap in fresh-produce coverage can community contributions realistically close, and how fast?
-- Trademark clearance for "WhatFits" (DPMA, EUIPO, USPTO) — the obvious collisions are ruled out, but a web search is not a legal clearance.
+- Trademark clearance for "Mealculate" (DPMA, EUIPO, USPTO) — a web search found no collisions, but that is not a legal clearance.
 - Community features need moderation. At what point is that worth the effort?
 
 ## 10. Licence
