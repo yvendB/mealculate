@@ -55,14 +55,21 @@ export function dailyCalories(body: Body): number {
   return Math.round((atRest * ACTIVITIES[body.activity] + change) / 10) * 10
 }
 
-/** A short warning if the plan is not a healthy one, or ''. */
+/** Short warnings if the plan is not a healthy one, or ''. */
 export function warning(body: Body, units: Units, t: Texts): string {
-  const { weight_kg, height_cm, age, direction, kg_per_week } = body
+  const problem = planProblem(body, units, t)
+  // Someone younger needs the warning about the plan at least as much.
+  return body.age !== null && body.age < 18 ? `${t.onlyAdults} ${problem}`.trim() : problem
+}
+
+/** The limit for underweight is the one for adults. For 16 and 17 it is a bit too high,
+    so they are warned a little early. */
+function planProblem(body: Body, units: Units, t: Texts): string {
+  const { weight_kg, height_cm, direction, kg_per_week } = body
   const bmi = weight_kg / (height_cm / 100) ** 2
   // Per week: up to 1 kg and 1% of the weight to lose, up to 0.5% to gain.
   const most = direction === 'lose' ? Math.min(1, weight_kg * 0.01) : weight_kg * 0.005
 
-  if (age !== null && age < 18) return t.onlyAdults
   if (direction === 'lose' && bmi < 18.5) return t.underweight
   if (direction !== 'keep' && kg_per_week > most) {
     const [limit, unit] = units === 'us' ? [most / KG_PER_POUND, 'lb'] : [most, 'kg']

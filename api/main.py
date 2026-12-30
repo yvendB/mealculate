@@ -3,7 +3,7 @@
 This file only translates: JSON in, solver call, JSON out. Everything about
 which meal is a good one stays in the solver package. The pantry is in
 products.py, the tracker is in diary.py, signing in is in accounts.py and
-sessions.py, and all SQL is in database.py.
+sessions.py, the privacy policy is in legal.py, and all SQL is in database.py.
 
     python -m uvicorn main:app --reload
 """
@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 import accounts
 import database
 import diary
+import legal
 import products
 from database import Database
 from sessions import CurrentAccount
@@ -44,6 +45,7 @@ app = FastAPI(title="Mealculate API", lifespan=lifespan)
 app.include_router(accounts.router)
 app.include_router(products.router)
 app.include_router(diary.router)
+app.include_router(legal.router)
 
 
 # What the browser sends. FastAPI rejects anything outside these limits with a

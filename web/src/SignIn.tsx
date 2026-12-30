@@ -9,6 +9,7 @@ import {
   type SignUpRules,
 } from './api.ts'
 import { apiText, type Language, useTexts } from './language.ts'
+import { LegalLinks } from './LegalLinks.tsx'
 
 interface Props {
   /** Shown until the first try, for example when the API is not running. */
@@ -167,6 +168,7 @@ export function SignIn({ error, language, onSignedIn }: Props) {
           </button>
         </>
       )}
+      {rules?.legal && <LegalLinks language={language} />}
     </form>
   )
 }

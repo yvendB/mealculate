@@ -10,7 +10,7 @@ import database
 import login_limit
 from conftest import PASSWORD, sign_up
 from main import app
-from test_diary import CAKE, RUN, add_meal
+from test_diary import BODY, CAKE, GOAL, RUN, add_meal
 from test_products import RICE, add
 
 LOGIN = {"email": "me@example.com", "password": PASSWORD}
@@ -152,6 +152,8 @@ def test_accounts_cannot_reach_each_others_products(client, stranger):
     [
         ("GET", "/api/account"),
         ("GET", "/api/account/export"),
+        ("PUT", "/api/account/consent"),
+        ("DELETE", "/api/account/consent"),
         ("POST", "/api/account/delete"),
         ("PUT", "/api/account/onboarded"),
         ("GET", "/api/products"),
@@ -187,6 +189,38 @@ def test_visitors_have_to_sign_in(visitor, method, path):
 )
 def test_bad_new_accounts_are_rejected(client, change, status):
     assert client.post("/api/account", json={**LOGIN, **change}).status_code == status
+
+
+def test_consent_is_only_asked_for_with_a_privacy_policy(client, published):
+    assert client.get("/api/account").json()["consent"] == "missing"
+    assert client.put("/api/account/consent").status_code == 204
+    assert client.get("/api/account").json()["consent"] == "given"
+    assert client.get("/api/account/export").json()["consent_at"]
+
+
+def test_without_a_privacy_policy_nobody_is_asked(client):
+    assert client.get("/api/account").json()["consent"] is None
+
+
+def test_withdrawing_consent_deletes_what_needed_it(client, stranger, published):
+    for browser in (client, stranger):
+        browser.put("/api/account/consent")
+        browser.put("/api/goal", json=GOAL)
+        browser.put("/api/goal/from/2026-12-30", json=GOAL)
+        browser.put("/api/body", json=BODY)
+        add_meal(browser, CAKE)
+        browser.post("/api/activities", json=RUN)
+    rice = add(client, RICE)
+    others = stranger.get("/api/account/export").json()
+
+    assert client.delete("/api/account/consent").status_code == 204
+
+    mine = client.get("/api/account/export").json()
+    assert mine.pop("products") == [rice]
+    assert mine.pop("email") and mine.pop("created_at")
+    assert not any(mine.values())
+    assert client.get("/api/account").json()["consent"] == "missing"
+    assert stranger.get("/api/account/export").json() == others
 
 
 def test_export_has_everything(client):

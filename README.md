@@ -97,6 +97,10 @@ and so does replacing a forgotten password. It is a code and not a link, because
 would open the browser instead of the app on the home screen. How many emails and new
 accounts there can be a day, from one IP address and in total, is in
 [`api/login_limit.py`](api/login_limit.py).
+The legal notice and the privacy policy ([`api/legal.py`](api/legal.py)) are pages of their
+own at `/imprint` and `/privacy`. They only exist when `OPERATOR_NAME` and `OPERATOR_ADDRESS`
+are set. Then the app also asks for consent before it stores data about body, food and
+sport, and withdrawing it in the settings deletes that data.
 To change the tables, add a new file to `api/migrations/`; the API runs it once at
 the next start.
 

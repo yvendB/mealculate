@@ -247,6 +247,22 @@ export const es: Texts = {
   delete: 'Eliminar',
   deleteForGood: '¿Eliminar para siempre?',
 
+  imprint: 'Aviso legal',
+  privacy: 'Privacidad',
+  yourData: 'Tus datos',
+  consentWhat:
+    'Mealculate guarda tu objetivo, tu peso y otros datos corporales, lo que comes y el deporte que haces. Con ellos calcula lo que queda del día y qué comidas encajan.',
+  consentAsk:
+    'Esto puede decir algo sobre tu salud, por eso la aplicación necesita tu consentimiento explícito. Debes tener al menos 16 años.',
+  consentWithdraw:
+    'Puedes retirarlo en cualquier momento en los ajustes. Entonces se borran estos datos.',
+  agree: 'Doy mi consentimiento',
+  disagree: 'No doy mi consentimiento',
+  disagreeHelp:
+    'Entonces no se puede usar la aplicación, porque funciona con estos datos. Puedes cerrar sesión o borrar tu cuenta.',
+  withdrawConsent: 'Retirar el consentimiento',
+  withdrawConsentHelp:
+    'Borra para siempre tu objetivo, tus datos corporales y toda la comida y el deporte que has registrado. Tu despensa se queda.',
   account: 'Cuenta',
   signOut: 'Cerrar sesión',
   downloadData: 'Descargar mis datos',

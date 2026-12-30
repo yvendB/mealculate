@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { addProduct, fetchProducts, finishOnboarding, type Product } from './api.ts'
+import { type Account, addProduct, fetchProducts, finishOnboarding, type Product } from './api.ts'
+import { Consent } from './Consent.tsx'
 import { GoalForm } from './GoalForm.tsx'
 import { Icon } from './Icon.tsx'
 import { apiText, type Language, useTexts } from './language.ts'
@@ -8,7 +9,7 @@ import { ProductDialog } from './ProductDialog.tsx'
 import { STAPLE_NAMES, type StapleName, stapleProduct } from './staples.ts'
 import { useToday } from './useToday.ts'
 
-const STEPS = ['language', 'goal', 'pantry'] as const
+const STEPS = ['language', 'consent', 'goal', 'pantry'] as const
 
 interface PantryStepProps {
   /** The staples that are ticked. They are saved at the end. */
@@ -118,18 +119,27 @@ function PantryStep({ chosen, onChoose, onFinished }: PantryStepProps) {
 }
 
 interface Props {
+  account: Account
   language: Language
   onLanguage: (language: Language) => void
+  onConsent: () => void
   onFinished: () => void
+  /** Called after signing out and after deleting the account. */
+  onLeave: () => void
 }
 
-/** What a new account sees first: language, goal, pantry. */
-export function Onboarding({ language, onLanguage, onFinished }: Props) {
+/** What a new account sees first: language, consent, goal, pantry. */
+export function Onboarding(props: Props) {
+  const { account, language, onLanguage, onConsent, onFinished, onLeave } = props
   const t = useTexts()
   const { day, load } = useToday()
   const [index, setIndex] = useState(0)
   const [chosen, setChosen] = useState<StapleName[]>([])
-  const step = STEPS[index]
+  // Decided once, so the number of steps stays the same after agreeing.
+  const [steps] = useState(() =>
+    STEPS.filter((name) => name !== 'consent' || account.consent === 'missing'),
+  )
+  const step = steps[index]
   const next = () => setIndex(index + 1)
 
   // The button that was pressed is gone, so the next step starts at its top.
@@ -139,7 +149,7 @@ export function Onboarding({ language, onLanguage, onFinished }: Props) {
     document.documentElement.scrollTop = 0
   }, [index])
 
-  const position = t.step(index + 1, STEPS.length)
+  const position = t.step(index + 1, steps.length)
   return (
     <section className="narrow onboarding" aria-label={position} tabIndex={-1} ref={section}>
       <div className="steps">
@@ -153,7 +163,7 @@ export function Onboarding({ language, onLanguage, onFinished }: Props) {
             <Icon path="M15 5l-7 7 7 7" />
           </button>
         )}
-        <progress value={index + 1} max={STEPS.length} aria-label={position} />
+        <progress value={index + 1} max={steps.length} aria-label={position} />
       </div>
 
       {step === 'language' && (
@@ -166,6 +176,17 @@ export function Onboarding({ language, onLanguage, onFinished }: Props) {
             </button>
           </div>
         </>
+      )}
+      {step === 'consent' && (
+        <Consent
+          account={account}
+          language={language}
+          onGiven={() => {
+            onConsent()
+            next()
+          }}
+          onLeave={onLeave}
+        />
       )}
       {step === 'goal' && (
         <GoalForm
