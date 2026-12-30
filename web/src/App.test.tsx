@@ -243,7 +243,7 @@ test('a visitor signs in first, and is asked again when the session ends', async
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'a password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
-  expect(await screen.findByText('Account: me@example.com')).toBeTruthy()
+  expect(await screen.findByRole('link', { name: 'Account' })).toBeTruthy()
 
   signedIn = false
   fill({ 'Calories left': '600' })
@@ -268,10 +268,24 @@ test('asks for an invite code where the server wants one', async () => {
   fill({ Email: 'me@example.com', Password: 'a long password', 'Invite code': 'let-me-in' })
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-  expect(await screen.findByText('Account: me@example.com')).toBeTruthy()
+  expect(await screen.findByRole('link', { name: 'Account' })).toBeTruthy()
   expect(sent[0]).toEqual({
     email: 'me@example.com',
     password: 'a long password',
     invite_code: 'let-me-in',
   })
+})
+
+test('the tabs switch the page and start it at the top', async () => {
+  await renderApp()
+  const tab = (name: string) => screen.getByRole('link', { name })
+  expect(tab('Meals').getAttribute('aria-current')).toBe('page')
+
+  document.documentElement.scrollTop = 500
+  fireEvent.click(tab('Account'))
+
+  expect(await screen.findByText('me@example.com')).toBeTruthy()
+  expect(tab('Account').getAttribute('aria-current')).toBe('page')
+  expect(tab('Meals').getAttribute('aria-current')).toBeNull()
+  expect(document.documentElement.scrollTop).toBe(0)
 })

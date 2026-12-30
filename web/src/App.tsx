@@ -10,6 +10,7 @@ import { Pantry } from './Pantry.tsx'
 import { Planner } from './Planner.tsx'
 import { Settings } from './Settings.tsx'
 import { SignIn } from './SignIn.tsx'
+import { GEAR, Tabs } from './Tabs.tsx'
 import { UNITS, UnitsContext } from './units.ts'
 import { useRemembered } from './useRemembered.ts'
 
@@ -33,6 +34,11 @@ export default function App() {
   useLayoutEffect(() => {
     document.documentElement.lang = language
   }, [language])
+
+  // The tabs can be tapped anywhere on a page, but the next one starts at its top.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0
+  }, [page])
 
   const [account, setAccount] = useState<Account | null>(null)
   const [error, setError] = useState('')
@@ -99,21 +105,18 @@ export default function App() {
 
   return (
     <main>
+      <div className="top-edge" />
       <header className="top">
         <h1>WhatFits?</h1>
-        {account && !onboarding && (
-          <a className="switch-page" href={page ? '#' : '#pantry'}>
-            {page ? t.mealsPage : t.pantry}
-          </a>
-        )}
+        {account && !onboarding && <Tabs page={page} t={t} />}
         {!account && page === '#settings' && (
           <a className="switch-page" href="#">
             {t.signIn}
           </a>
         )}
-        {!onboarding && (
+        {!account && !loading && (
           <a className="icon-button" href="#settings" aria-label={t.settings}>
-            <Icon path="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            <Icon path={GEAR} />
           </a>
         )}
       </header>
@@ -121,12 +124,6 @@ export default function App() {
       <TextsContext value={t}>
         <UnitsContext value={units}>{content}</UnitsContext>
       </TextsContext>
-
-      {account && !onboarding && page !== '#account' && (
-        <footer>
-          <a href="#account">{t.accountOf(account.email)}</a>
-        </footer>
-      )}
     </main>
   )
 }
