@@ -374,7 +374,8 @@ input::placeholder {
   user-select: none;
   transition:
     --fill var(--move),
-    --left var(--move);
+    --left var(--move),
+    scale var(--move);
 }
 
 /* The day is done: a full ring without a handle. */
@@ -412,9 +413,24 @@ input::placeholder {
   font: 800 48px/48px var(--display);
 }
 
+/* The ring grows while it is turned, over what is around it. The finger must not
+   wait for the filled part, so only the size is animated then. */
 .ring.dragging {
+  z-index: 1;
+  scale: 1.2;
   cursor: grabbing;
-  transition: none;
+  transition: scale var(--move);
+}
+
+/* Everything else in the form steps back meanwhile. */
+.side,
+.macros,
+.budget fieldset {
+  transition: opacity var(--move);
+}
+
+.budget:has(.dragging) :is(.side, .macros, fieldset) {
+  opacity: 0.35;
 }
 
 /* The handle: a strip as long as the radius, turned around the centre. */
