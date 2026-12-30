@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from whatfits import Meal, PantryError, check_pantry, load_pantry
-from whatfits.model import MassGrid, PackGrid
+from mealculate import Meal, PantryError, check_pantry, load_pantry
+from mealculate.model import MassGrid, PackGrid
 
 
 def test_shipped_pantry_loads(pantry_file):

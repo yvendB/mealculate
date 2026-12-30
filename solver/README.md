@@ -23,13 +23,13 @@ Then `Ctrl+Shift+P` → **Tasks: Run Task**:
 
 | Task | What it does |
 |---|---|
-| WhatFits: plan a meal | asks for calories and meal, then suggests |
-| WhatFits: plan a meal (with macros) | same, plus protein / carb / fat targets |
-| WhatFits: add a product by barcode | type the GTIN, it looks it up and adds it |
-| WhatFits: search for a product | find one by name or brand |
-| WhatFits: check the pantry | plausibility check over your data |
-| WhatFits: benchmark the portion grid | what the grid costs in accuracy |
-| WhatFits: run the tests | the full suite |
+| Mealculate: plan a meal | asks for calories and meal, then suggests |
+| Mealculate: plan a meal (with macros) | same, plus protein / carb / fat targets |
+| Mealculate: add a product by barcode | type the GTIN, it looks it up and adds it |
+| Mealculate: search for a product | find one by name or brand |
+| Mealculate: check the pantry | plausibility check over your data |
+| Mealculate: benchmark the portion grid | what the grid costs in accuracy |
+| Mealculate: run the tests | the full suite |
 
 Planning is the default build task, so `Ctrl+Shift+B` runs it straight away.
 With the Python extension installed, `F5` steps through it in the debugger.
@@ -37,8 +37,8 @@ With the Python extension installed, `F5` steps through it in the debugger.
 ### Filling the pantry from a barcode
 
 ```bash
-python -m whatfits lookup 4250193181802 --add   # scan replacement: type the GTIN
-python -m whatfits find "Rinderhack Purland"    # when there is no barcode to hand
+python -m mealculate lookup 4250193181802 --add   # scan replacement: type the GTIN
+python -m mealculate find "Rinderhack Purland"    # when there is no barcode to hand
 ```
 
 `lookup` validates the check digit before spending a network call, reports every
@@ -53,13 +53,13 @@ products in by hand.
 cd solver
 
 # What can I eat with 950 kcal left, aiming for 65 g protein?
-python -m whatfits plan 950 --protein 65 --carbs 130 --fat 25 --meal dinner
+python -m mealculate plan 950 --protein 65 --carbs 130 --fat 25 --meal dinner
 
 # Does my pantry data survive the plausibility check?
-python -m whatfits check
+python -m mealculate check
 
 # What does the portion grid actually cost in accuracy?
-python -m whatfits benchmark --runs 300 --meal dinner
+python -m mealculate benchmark --runs 300 --meal dinner
 
 python -m pytest tests
 ```
@@ -91,7 +91,7 @@ opening a tin for a few grams. That is the whole point.
 
 [`data/pantry.json`](data/pantry.json) is **seed data, not truth**. Replace the
 nutrition values, pack sizes and grids with what is actually in your cupboard,
-then run `python -m whatfits check`. Phase 0 only answers its question honestly
+then run `python -m mealculate check`. Phase 0 only answers its question honestly
 if the data is honest.
 
 Two grid kinds:

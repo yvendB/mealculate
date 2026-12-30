@@ -24,7 +24,7 @@ import diary
 import products
 from database import Database
 from sessions import CurrentAccount
-from whatfits import Budget, MassGrid, Meal, PackGrid, Portion, Suggestion, solve
+from mealculate import Budget, MassGrid, Meal, PackGrid, Portion, Suggestion, solve
 
 WEB_PAGE = Path(__file__).resolve().parent.parent / "web" / "dist"
 

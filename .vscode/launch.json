@@ -7,7 +7,7 @@
       "name": "Debug: plan a meal",
       "type": "debugpy",
       "request": "launch",
-      "module": "whatfits",
+      "module": "mealculate",
       "args": ["plan", "950", "--protein", "65", "--meal", "dinner"],
       "cwd": "${workspaceFolder}/solver",
       "console": "integratedTerminal",

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from conftest import make_product
-from whatfits import MassGrid, Nutrition, PackGrid, plausibility_problems
+from mealculate import MassGrid, Nutrition, PackGrid, plausibility_problems
 
 
 # --------------------------------------------------------------------------

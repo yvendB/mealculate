@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from conftest import make_product
-from whatfits import Budget, PackGrid, Weights, score
-from whatfits.scoring import DEFAULT_WEIGHTS, fit_cost, portion_cost
+from mealculate import Budget, PackGrid, Weights, score
+from mealculate.scoring import DEFAULT_WEIGHTS, fit_cost, portion_cost
 
 W = DEFAULT_WEIGHTS
 

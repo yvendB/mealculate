@@ -1,5 +1,5 @@
 [project]
-name = "whatfits-solver"
+name = "mealculate-solver"
 version = "0.1.0"
 description = "Phase 0 prototype: plan the last meal of the day from what is left in the budget and the cupboard."
 requires-python = ">=3.10"
@@ -17,4 +17,4 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["whatfits"]
+packages = ["mealculate"]

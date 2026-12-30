@@ -5,21 +5,21 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "WhatFits: set up the app",
+      "label": "Mealculate: set up the app",
       "detail": "Run once, and again after dependencies change.",
-      "dependsOn": ["WhatFits: install API", "WhatFits: install web"],
+      "dependsOn": ["Mealculate: install API", "Mealculate: install web"],
       "dependsOrder": "parallel",
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: start the app",
+      "label": "Mealculate: start the app",
       "detail": "Starts database, API and web page, then open http://localhost:5173.",
-      "dependsOn": ["WhatFits: run API", "WhatFits: run web"],
+      "dependsOn": ["Mealculate: run API", "Mealculate: run web"],
       "dependsOrder": "parallel",
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: install API",
+      "label": "Mealculate: install API",
       "detail": "Part of 'set up the app'.",
       "type": "shell",
       "command": "python",
@@ -34,7 +34,7 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: install web",
+      "label": "Mealculate: install web",
       "detail": "Part of 'set up the app'.",
       "type": "shell",
       "command": "npm",
@@ -50,7 +50,7 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: start database",
+      "label": "Mealculate: start database",
       "detail": "Part of 'start the app'. Docker Desktop has to be running.",
       "type": "shell",
       "command": "docker",
@@ -65,9 +65,9 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: run API",
+      "label": "Mealculate: run API",
       "detail": "Part of 'start the app'.",
-      "dependsOn": "WhatFits: start database",
+      "dependsOn": "Mealculate: start database",
       "type": "shell",
       "command": "python",
       "args": ["-m", "uvicorn", "main:app", "--reload"],
@@ -82,7 +82,7 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: run web",
+      "label": "Mealculate: run web",
       "detail": "Part of 'start the app'.",
       "type": "shell",
       "command": "npm",
@@ -99,13 +99,13 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: plan a meal",
+      "label": "Mealculate: plan a meal",
       "detail": "Ask the solver what fits into the calories you have left.",
       "type": "shell",
       "command": "python",
       "args": [
         "-m",
-        "whatfits",
+        "mealculate",
         "plan",
         "${input:kcal}",
         "--meal",
@@ -122,13 +122,13 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: plan a meal (with macros)",
+      "label": "Mealculate: plan a meal (with macros)",
       "detail": "Same, but also aim at protein, carbohydrate and fat targets.",
       "type": "shell",
       "command": "python",
       "args": [
         "-m",
-        "whatfits",
+        "mealculate",
         "plan",
         "${input:kcal}",
         "--protein",
@@ -150,11 +150,11 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: add a product by barcode",
+      "label": "Mealculate: add a product by barcode",
       "detail": "Only for the solver in the terminal (pantry.json). In the app, use the Pantry page.",
       "type": "shell",
       "command": "python",
-      "args": ["-m", "whatfits", "lookup", "${input:barcode}", "--add"],
+      "args": ["-m", "mealculate", "lookup", "${input:barcode}", "--add"],
       "options": { "cwd": "${workspaceFolder}/solver" },
       "presentation": {
         "reveal": "always",
@@ -165,11 +165,11 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: search for a product",
+      "label": "Mealculate: search for a product",
       "detail": "Find a product by name or brand when there is no barcode to hand.",
       "type": "shell",
       "command": "python",
-      "args": ["-m", "whatfits", "find", "${input:query}"],
+      "args": ["-m", "mealculate", "find", "${input:query}"],
       "options": { "cwd": "${workspaceFolder}/solver" },
       "presentation": {
         "reveal": "always",
@@ -180,11 +180,11 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: check the pantry",
+      "label": "Mealculate: check the pantry",
       "detail": "Run the plausibility check over data/pantry.json.",
       "type": "shell",
       "command": "python",
-      "args": ["-m", "whatfits", "check"],
+      "args": ["-m", "mealculate", "check"],
       "options": { "cwd": "${workspaceFolder}/solver" },
       "presentation": {
         "reveal": "always",
@@ -195,11 +195,11 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: benchmark the portion grid",
+      "label": "Mealculate: benchmark the portion grid",
       "detail": "Measure what insisting on whole packs costs in accuracy.",
       "type": "shell",
       "command": "python",
-      "args": ["-m", "whatfits", "benchmark", "--runs", "300", "--meal", "dinner"],
+      "args": ["-m", "mealculate", "benchmark", "--runs", "300", "--meal", "dinner"],
       "options": { "cwd": "${workspaceFolder}/solver" },
       "presentation": {
         "reveal": "always",
@@ -210,7 +210,7 @@
       "problemMatcher": []
     },
     {
-      "label": "WhatFits: run the tests",
+      "label": "Mealculate: run the tests",
       "type": "shell",
       "command": "python",
       "args": ["-m", "pytest", "tests", "-q"],

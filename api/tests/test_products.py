@@ -3,7 +3,7 @@ from __future__ import annotations
 import psycopg
 import pytest
 
-from whatfits import Nutrition, openfoodfacts
+from mealculate import Nutrition, openfoodfacts
 
 RICE = {
     "name": "Rice",

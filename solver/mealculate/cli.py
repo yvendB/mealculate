@@ -1,8 +1,8 @@
 """Command line interface for the phase 0 prototype.
 
-    python -m whatfits plan 950 --protein 65 --carbs 130 --fat 25
-    python -m whatfits check
-    python -m whatfits benchmark --runs 300
+    python -m mealculate plan 950 --protein 65 --carbs 130 --fat 25
+    python -m mealculate check
+    python -m mealculate benchmark --runs 300
 """
 
 from __future__ import annotations
@@ -396,7 +396,7 @@ def cmd_find(args: argparse.Namespace) -> int:
 
     print()
     print("  Lines marked ! are incomplete. Look one up with:")
-    print("      python -m whatfits lookup <barcode> --add")
+    print("      python -m mealculate lookup <barcode> --add")
     print()
     return 0
 
@@ -420,7 +420,7 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="whatfits", description="Plan the last meal of the day from what is left."
+        prog="mealculate", description="Plan the last meal of the day from what is left."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

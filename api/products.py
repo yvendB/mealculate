@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator, model
 import database
 from database import Database, Row
 from sessions import CurrentAccount
-from whatfits import (
+from mealculate import (
     MassGrid,
     Meal,
     Nutrition,
