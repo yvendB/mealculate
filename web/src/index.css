@@ -134,6 +134,12 @@ h1 {
   position: relative;
 }
 
+/* Keeps the margin of the first element inside. Otherwise it would move both pages,
+   and the next one would jump when it becomes the open one. */
+.page {
+  display: flow-root;
+}
+
 .next {
   position: absolute;
   inset: 0 0 auto;

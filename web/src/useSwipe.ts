@@ -15,10 +15,8 @@ interface Swipe {
   /** Set as soon as the finger moves sideways and not up or down. */
   active: boolean
   dx: number
-  /** The last move, for the speed. */
-  x: number
-  time: number
-  speed: number
+  /** The latest moves, for the speed. */
+  track: { x: number; time: number }[]
 }
 
 /**
@@ -37,9 +35,12 @@ export function useSwipe(index: number, count: number, onChange: (index: number)
   /** Set while the pages slide to their final place. Ends that at once. */
   const settle = useRef<(() => void) | null>(null)
   const timer = useRef(0)
-  /** The page that is shown next to another one. Out of date once that is not open. */
+  /** The page that is shown next to another one. */
   const [shown, setShown] = useState<{ from: number; next: number } | null>(null)
-  const next = shown?.from === index ? shown.next : null
+  const next = shown?.next ?? null
+  // Gone as soon as another page is open, however that happened. Otherwise it would
+  // be back when the first one is opened again.
+  if (shown && (shown.from !== index || count === 0)) setShown(null)
 
   function move(dx: number, smooth: boolean, tabs = -dx / main.current!.clientWidth) {
     const root = main.current!
@@ -68,8 +69,16 @@ export function useSwipe(index: number, count: number, onChange: (index: number)
   }, [index, count])
 
   function onPointerDown(event: PointerEvent<HTMLElement>) {
+    // A second finger.
+    if (!event.isPrimary) return
     settle.current?.()
-    if (swipe.current || count === 0 || event.pointerType !== 'touch') return
+    if (swipe.current?.active) {
+      // The end of the last swipe never arrived.
+      reset()
+      setShown(null)
+    }
+    swipe.current = null
+    if (count === 0 || event.pointerType !== 'touch') return
     const target = event.target as Element
     if (
       event.clientX < EDGE ||
@@ -85,15 +94,14 @@ export function useSwipe(index: number, count: number, onChange: (index: number)
       startY: event.clientY,
       active: false,
       dx: 0,
-      x: event.clientX,
-      time: event.timeStamp,
-      speed: 0,
+      track: [],
     }
   }
 
   function onPointerMove(event: PointerEvent<HTMLElement>) {
     const now = swipe.current
     if (!now || event.pointerId !== now.pointer) return
+    now.track.push({ x: event.clientX, time: event.timeStamp })
     const x = event.clientX - now.startX
     const y = event.clientY - now.startY
 
@@ -108,12 +116,6 @@ export function useSwipe(index: number, count: number, onChange: (index: number)
       now.startX = event.clientX
       event.currentTarget.setPointerCapture(event.pointerId)
       return
-    }
-
-    if (event.timeStamp > now.time) {
-      now.speed = (event.clientX - now.x) / (event.timeStamp - now.time)
-      now.x = event.clientX
-      now.time = event.timeStamp
     }
 
     const neighbour = x < 0 ? index + 1 : index - 1
@@ -133,8 +135,12 @@ export function useSwipe(index: number, count: number, onChange: (index: number)
     if (!now.active) return
 
     const width = main.current!.clientWidth
-    // A finger that rested before it was lifted is not a flick.
-    const speed = event.timeStamp - now.time < 80 ? now.speed : 0
+    // Only the end counts: a finger that rested before it was lifted is not a flick.
+    const recent = now.track.filter(({ time }) => event.timeStamp - time < 100)
+    const speed =
+      recent.length > 1
+        ? (recent.at(-1)!.x - recent[0].x) / Math.max(event.timeStamp - recent[0].time, 1)
+        : 0
     const direction = Math.sign(now.dx)
     const far = Math.abs(now.dx) > width * 0.4 && speed * direction > -FLICK
     const change =

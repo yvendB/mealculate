@@ -301,6 +301,7 @@ test('swiping sideways changes the page, scrolling does not', async () => {
     const at = ([clientX, clientY]: [number, number]) => ({
       pointerId: 1,
       pointerType: 'touch',
+      isPrimary: true,
       clientX,
       clientY,
     })
@@ -320,4 +321,9 @@ test('swiping sideways changes the page, scrolling does not', async () => {
 
   swipe([60, 300], [75, 300], [300, 300])
   await waitFor(() => expect(open()).toBe('Meals'))
+
+  // The page that was swiped away must not come back with a tap.
+  fireEvent.click(screen.getByRole('link', { name: 'Pantry' }))
+  await waitFor(() => expect(open()).toBe('Pantry'))
+  expect(document.querySelectorAll('.page')).toHaveLength(1)
 })
