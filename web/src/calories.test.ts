@@ -36,6 +36,8 @@ test.each<[Partial<Body>, string]>([
   [{ weight_kg: 55, direction: 'lose', kg_per_week: 0.1 }, 'underweight'],
   [{ weight_kg: 60, height_cm: 160, sex: 'female', direction: 'lose', kg_per_week: 0.5 }, '1200'],
   [{ age: 16 }, 'adults'],
+  [{ age: 16, weight_kg: 55, direction: 'lose', kg_per_week: 0.1 }, 'adults.*underweight'],
+  [{ age: 16, direction: 'lose', kg_per_week: 0.9 }, 'adults.*fast'],
 ])('warns about unhealthy plans: %o', (change, text) => {
   expect(warning({ ...BODY, ...change }, 'metric', en)).toMatch(text ? new RegExp(text) : /^$/)
 })
