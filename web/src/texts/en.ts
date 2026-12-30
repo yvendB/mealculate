@@ -38,7 +38,6 @@ export const en = {
 
   // Start page
   mealsPage: 'Meals',
-  accountOf: (email: string) => `Account: ${email}`,
   forMeal: (meal: Meal) => `For ${meals[meal]}`,
   caloriesLeft: 'Calories left',
   ofKcalLeft: (kcal: number) => `of ${kcal} kcal left`,

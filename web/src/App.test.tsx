@@ -39,6 +39,7 @@ function stubFetch(fetchMock: typeof fetch) {
   vi.stubGlobal('fetch', (async (path, init) => {
     if (path === '/api/account') return Response.json({ email: 'me@example.com' })
     if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, entries: [] })
+    if (path === '/api/products') return Response.json([])
     return fetchMock(path, init)
   }) as typeof fetch)
 }
@@ -243,7 +244,7 @@ test('a visitor signs in first, and is asked again when the session ends', async
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'a password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
-  expect(await screen.findByText('Account: me@example.com')).toBeTruthy()
+  expect(await screen.findByRole('link', { name: 'Pantry' })).toBeTruthy()
 
   signedIn = false
   fill({ 'Calories left': '600' })
@@ -268,10 +269,86 @@ test('asks for an invite code where the server wants one', async () => {
   fill({ Email: 'me@example.com', Password: 'a long password', 'Invite code': 'let-me-in' })
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-  expect(await screen.findByText('Account: me@example.com')).toBeTruthy()
+  expect(await screen.findByRole('link', { name: 'Pantry' })).toBeTruthy()
   expect(sent[0]).toEqual({
     email: 'me@example.com',
     password: 'a long password',
     invite_code: 'let-me-in',
   })
+})
+
+test('the tabs switch the page and start it at the top', async () => {
+  await renderApp()
+  const tab = (name: string) => screen.getByRole('link', { name })
+  expect(tab('Meals').getAttribute('aria-current')).toBe('page')
+
+  document.documentElement.scrollTop = 500
+  fireEvent.click(tab('Settings'))
+
+  expect(await screen.findByText('me@example.com')).toBeTruthy()
+  expect(tab('Settings').getAttribute('aria-current')).toBe('page')
+  expect(tab('Meals').getAttribute('aria-current')).toBeNull()
+  expect(document.documentElement.scrollTop).toBe(0)
+})
+
+test('swiping sideways changes the page, scrolling does not', async () => {
+  await renderApp()
+  const main = screen.getByRole('main')
+  Element.prototype.setPointerCapture = vi.fn()
+  vi.spyOn(main, 'clientWidth', 'get').mockReturnValue(400)
+
+  function swipe(...points: [x: number, y: number][]) {
+    const at = ([clientX, clientY]: [number, number]) => ({
+      pointerId: 1,
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX,
+      clientY,
+    })
+    fireEvent.pointerDown(main, at(points[0]))
+    for (const point of points.slice(1)) fireEvent.pointerMove(main, at(point))
+    fireEvent.pointerUp(main, at(points.at(-1)!))
+  }
+  const open = () => document.querySelector('[aria-current]')!.getAttribute('aria-label')
+
+  swipe([300, 300], [295, 320], [60, 340])
+  expect(document.querySelectorAll('.page')).toHaveLength(1)
+
+  swipe([300, 300], [285, 300], [60, 300])
+  await waitFor(() => expect(open()).toBe('Pantry'))
+  expect(location.hash).toBe('#pantry')
+  expect(document.querySelectorAll('.page')).toHaveLength(1)
+
+  swipe([60, 300], [75, 300], [300, 300])
+  await waitFor(() => expect(open()).toBe('Meals'))
+
+  // The page that was swiped away must not come back with a tap.
+  fireEvent.click(screen.getByRole('link', { name: 'Pantry' }))
+  await waitFor(() => expect(open()).toBe('Pantry'))
+  expect(document.querySelectorAll('.page')).toHaveLength(1)
+})
+
+test('a page that is opened again is complete right away, but not for another account', async () => {
+  mockApi(200, { suggestions: [RICE_AND_BEANS] })
+  await renderApp()
+  fill({ 'Calories left': '620' })
+  await screen.findByText('Rice')
+
+  await openSettings()
+  expect(screen.queryByText('Rice')).toBeNull()
+  // From now on nothing is answered.
+  vi.stubGlobal('fetch', () => new Promise(() => {}))
+  fireEvent.click(screen.getByRole('link', { name: 'Meals' }))
+  await waitFor(() => expect(screen.getByText('Rice')).toBeTruthy())
+
+  window.dispatchEvent(new Event('signed-out'))
+  await screen.findByRole('button', { name: 'Sign in' })
+  vi.stubGlobal('fetch', async (path: string) =>
+    path === '/api/session' ? Response.json({ email: 'you@example.com' }) : new Promise(() => {}),
+  )
+  fill({ Email: 'you@example.com', Password: 'a password' })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('link', { name: 'Pantry' })
+  fill({ 'Calories left': '620' })
+  expect(screen.queryByText('Rice')).toBeNull()
 })

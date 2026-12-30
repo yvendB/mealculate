@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { fetchSuggestions, type Budget, type Suggestion } from './api.ts'
+import { useKept } from './useKept.ts'
 
 interface Answer {
   budget: Budget
@@ -16,7 +17,7 @@ interface Answer {
  * never overwrite a newer one.
  */
 export function useSuggestions(budget: Budget | null) {
-  const [answer, setAnswer] = useState<Answer | null>(null)
+  const [answer, setAnswer] = useKept<Answer>('suggestions')
   const running = useRef(false)
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export function useSuggestions(budget: Budget | null) {
         // Runs this effect again, which picks up a newer budget if there is one.
         setAnswer({ budget, suggestions })
       })
-  }, [budget, answer])
+  }, [budget, answer, setAnswer])
 
   return { answer, retry: () => setAnswer(null) }
 }

@@ -1,20 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { type Day, fetchToday } from './api.ts'
+import { useKept } from './useKept.ts'
 
 /** The goal and what was eaten today. null until it has loaded. */
 export function useToday() {
-  const [day, setDay] = useState<Day | null>(null)
+  const [day, setDay] = useKept<Day>('day')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const load = () =>
-    fetchToday().then(
-      (loaded) => {
-        setDay(loaded)
-        setError('')
-      },
-      (reason: Error) => setError(reason.message),
-    )
+  const load = useCallback(
+    () =>
+      fetchToday().then(
+        (loaded) => {
+          setDay(loaded)
+          setError('')
+        },
+        (reason: Error) => setError(reason.message),
+      ),
+    [setDay],
+  )
 
   useEffect(() => {
     load()
@@ -25,7 +29,7 @@ export function useToday() {
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [])
+  }, [load])
 
   /** Saves a change and loads the day again. False if that did not work. One at
       a time, so tapping twice does not add a meal twice. */

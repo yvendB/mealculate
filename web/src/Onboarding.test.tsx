@@ -58,7 +58,7 @@ test('a new account chooses the language, sets a goal and fills the pantry', asy
   fireEvent.click(screen.getByLabelText('Butter'))
   click('Fertig')
 
-  expect(await screen.findByText('Konto: me@example.com')).toBeTruthy()
+  expect(await screen.findByRole('link', { name: 'Vorrat' })).toBeTruthy()
   expect(sent.slice(0, 3)).toMatchObject([
     ['PUT /api/goal', { kcal: 2200 }],
     ['POST /api/products', { name: 'Eier', kcal: 143, in_stock: true }],
@@ -81,7 +81,7 @@ test('every step can be skipped, and trying again adds nothing twice', async () 
 
   broken = false
   click('Done')
-  await screen.findByText('Account: me@example.com')
+  await screen.findByRole('link', { name: 'Pantry' })
   expect(sent.map(([request, body]) => body.name ?? request)).toEqual([
     'Eggs',
     'Apples',

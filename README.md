@@ -32,7 +32,7 @@ translate that file and list it in [`web/src/language.ts`](web/src/language.ts).
 always answers in English, and the page translates its messages. Product names stay
 the way they were typed in.
 
-The settings have the goal, the language, the colours and the units: metric, or ounces, pounds and
+The settings have the account, the goal, the language, the colours and the units: metric, or ounces, pounds and
 feet. Everything is stored in metric units, and only the page converts
 ([`web/src/units.ts`](web/src/units.ts)).
 

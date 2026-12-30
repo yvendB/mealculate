@@ -35,7 +35,6 @@ export const fr: Texts = {
   mealsShort: { breakfast: 'Matin', lunch: 'Midi', dinner: 'Soir', snack: 'Collation' },
 
   mealsPage: 'Repas',
-  accountOf: (email) => `Compte\u00a0: ${email}`,
   forMeal: (meal) => forMeal(meal).replace('p', 'P'),
   caloriesLeft: 'Calories restantes',
   ofKcalLeft: (kcal) => `sur ${kcal} kcal`,

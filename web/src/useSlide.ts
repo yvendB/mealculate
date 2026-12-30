@@ -16,24 +16,27 @@ function limit(distance: number): number {
  * `data-key`, which tells us where the same card was before.
  */
 export function useSlide(list: RefObject<HTMLElement | null>, items: unknown) {
-  const places = useRef(new Map<string, { x: number; y: number }>())
+  /** null until the list was on the page once. */
+  const places = useRef<Map<string, { x: number; y: number }> | null>(null)
 
   useLayoutEffect(() => {
     const before = places.current
-    places.current = new Map()
+    const now = new Map<string, { x: number; y: number }>()
+    places.current = now
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
     for (const card of list.current?.querySelectorAll<HTMLElement>('[data-key]') ?? []) {
       const key = card.dataset.key!
-      const now = { x: card.offsetLeft, y: card.offsetTop }
-      const old = before.get(key)
-      places.current.set(key, now)
+      const place = { x: card.offsetLeft, y: card.offsetTop }
+      const old = before?.get(key)
+      now.set(key, place)
 
-      if (calm || (old && old.x === now.x && old.y === now.y)) continue
+      // Cards that come with the page do not have to appear.
+      if (calm || !before || (old && old.x === place.x && old.y === place.y)) continue
       card.animate(
         old
           ? [
-              { transform: `translate(${limit(old.x - now.x)}px, ${limit(old.y - now.y)}px)` },
+              { transform: `translate(${limit(old.x - place.x)}px, ${limit(old.y - place.y)}px)` },
               { transform: 'none' },
             ]
           : [{ opacity: 0.5 }, { opacity: 1 }],

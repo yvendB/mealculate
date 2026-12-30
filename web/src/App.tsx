@@ -1,17 +1,20 @@
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import { type Account, type ApiError, fetchAccount, SIGNED_OUT } from './api.ts'
-import { AccountPage } from './AccountPage.tsx'
+import { type CSSProperties, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { type Account, type ApiError, fetchAccount, fetchProducts, SIGNED_OUT } from './api.ts'
 import type { Fields } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { LANGUAGES, TEXTS, TextsContext } from './language.ts'
 import { useLook } from './look.ts'
 import { Onboarding } from './Onboarding.tsx'
 import { Pantry } from './Pantry.tsx'
+import { GEAR, TABS } from './pages.ts'
 import { Planner } from './Planner.tsx'
 import { Settings } from './Settings.tsx'
 import { SignIn } from './SignIn.tsx'
+import { Tabs } from './Tabs.tsx'
 import { UNITS, UnitsContext } from './units.ts'
+import { forget, preload } from './useKept.ts'
 import { useRemembered } from './useRemembered.ts'
+import { useSwipe } from './useSwipe.ts'
 
 function onHashChange(callback: () => void) {
   window.addEventListener('hashchange', callback)
@@ -34,6 +37,11 @@ export default function App() {
     document.documentElement.lang = language
   }, [language])
 
+  // The tabs can be tapped anywhere on a page, but the next one starts at its top.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0
+  }, [page])
+
   const [account, setAccount] = useState<Account | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -44,6 +52,7 @@ export default function App() {
 
   /** Everything of the last account has to be gone before the next one. */
   function changeAccount(next: Account | null) {
+    forget()
     setEdits({})
     setError('')
     setAccount(next)
@@ -51,7 +60,10 @@ export default function App() {
   }
 
   useEffect(() => {
-    const onSignedOut = () => setAccount(null)
+    const onSignedOut = () => {
+      forget()
+      setAccount(null)
+    }
     window.addEventListener(SIGNED_OUT, onSignedOut)
 
     fetchAccount()
@@ -61,72 +73,95 @@ export default function App() {
       })
       .finally(() => setLoading(false))
 
-    return () => window.removeEventListener(SIGNED_OUT, onSignedOut)
+    return () => {
+      forget()
+      window.removeEventListener(SIGNED_OUT, onSignedOut)
+    }
   }, [])
 
   const onboarding = account?.is_new ?? false
-  let content = null
-  if (account && onboarding) {
-    content = (
-      <Onboarding
-        language={language}
-        onLanguage={setLanguage}
-        onFinished={() => changeAccount({ ...account, is_new: false })}
-      />
-    )
-  } else if (page === '#settings' && !loading) {
-    content = (
-      <Settings
-        look={look}
-        units={units}
-        onUnits={setUnits}
-        language={language}
-        onLanguage={setLanguage}
-        signedIn={account !== null}
-        onGoalSaved={() => setEdits({})}
-      />
-    )
-  } else if (account) {
-    if (page === '#pantry') content = <Pantry />
-    else if (page === '#account')
-      content = <AccountPage account={account} onLeave={() => changeAccount(null)} />
-    else content = (
-        <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
+  // An unknown address shows the start page.
+  const current = Math.max(
+    TABS.findIndex((tab) => tab.page === page),
+    0,
+  )
+  const hasTabs = account !== null && !onboarding
+  useEffect(() => {
+    // The first swipe to the pantry should not show an empty page.
+    if (hasTabs) preload('products', fetchProducts)
+  }, [hasTabs])
+  const { next, handlers } = useSwipe(current, hasTabs ? TABS.length : 0, (index) => {
+    // Unlike setting the hash, this does not scroll before the next page is there.
+    history.pushState(null, '', TABS[index].page || location.pathname)
+    window.dispatchEvent(new Event('hashchange'))
+  })
+
+  function contentOf(page: string) {
+    if (account && onboarding)
+      return (
+        <Onboarding
+          language={language}
+          onLanguage={setLanguage}
+          onFinished={() => changeAccount({ ...account, is_new: false })}
+        />
       )
-  } else if (!loading) {
-    content = <SignIn error={error} onSignedIn={changeAccount} />
+    if (loading) return null
+    if (page === '#settings')
+      return (
+        <Settings
+          look={look}
+          units={units}
+          onUnits={setUnits}
+          language={language}
+          onLanguage={setLanguage}
+          account={account}
+          onLeave={() => changeAccount(null)}
+          onGoalSaved={() => setEdits({})}
+        />
+      )
+    if (!account) return <SignIn error={error} onSignedIn={changeAccount} />
+    if (page === '#pantry') return <Pantry />
+    return <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
   }
 
   return (
-    <main>
+    <main {...handlers}>
+      <div className="top-edge" />
       <header className="top">
         <h1>WhatFits?</h1>
-        {account && !onboarding && (
-          <a className="switch-page" href={page ? '#' : '#pantry'}>
-            {page ? t.mealsPage : t.pantry}
-          </a>
-        )}
+        {hasTabs && <Tabs current={current} t={t} />}
         {!account && page === '#settings' && (
           <a className="switch-page" href="#">
             {t.signIn}
           </a>
         )}
-        {!onboarding && (
+        {!account && !loading && (
           <a className="icon-button" href="#settings" aria-label={t.settings}>
-            <Icon path="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            <Icon path={GEAR} />
           </a>
         )}
       </header>
 
       <TextsContext value={t}>
-        <UnitsContext value={units}>{content}</UnitsContext>
+        <UnitsContext value={units}>
+          <div className="pages">
+            {[current, next].map(
+              (index) =>
+                index !== null && (
+                  // The key keeps the next page as it is when it becomes the open one.
+                  <div
+                    key={index}
+                    className={index === current ? 'page' : 'page next'}
+                    style={{ '--side': index - current } as CSSProperties}
+                    inert={index !== current}
+                  >
+                    {contentOf(TABS[index].page)}
+                  </div>
+                ),
+            )}
+          </div>
+        </UnitsContext>
       </TextsContext>
-
-      {account && !onboarding && page !== '#account' && (
-        <footer>
-          <a href="#account">{t.accountOf(account.email)}</a>
-        </footer>
-      )}
     </main>
   )
 }
