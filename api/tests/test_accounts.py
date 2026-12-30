@@ -73,27 +73,27 @@ def test_too_many_wrong_passwords_have_to_wait(client, monkeypatch, email):
         body = {"email": email, "password": password}
         return client.post("/api/session", json=body).status_code
 
-    for _ in range(login_limit.TRIES):
+    for _ in range(login_limit.passwords.most):
         assert try_password("wrong") == 403
     # Also with the right password, and the same for an email without an account.
     assert try_password(PASSWORD) == 429
     assert try_password("wrong", "someone.else@example.com") == 403
 
-    monkeypatch.setattr(login_limit, "SECONDS", 0)  # the wait is over
+    monkeypatch.setattr(login_limit.passwords, "seconds", 0)  # the wait is over
     assert try_password("wrong") == 403
 
 
 def test_a_right_password_forgets_the_wrong_ones(client):
     for _ in range(2):
-        for _ in range(login_limit.TRIES - 1):
+        for _ in range(login_limit.passwords.most - 1):
             client.post("/api/session", json={**LOGIN, "password": "wrong"})
         assert client.post("/api/session", json=LOGIN).status_code == 201
 
 
 def test_with_an_invite_code_only_invited_people_can_sign_up(visitor, monkeypatch):
-    assert visitor.get("/api/sign-up-rules").json() == {"invite_needed": False}
+    assert visitor.get("/api/sign-up-rules").json()["invite_needed"] is False
     monkeypatch.setattr(accounts, "INVITE_CODE", "let-me-in")
-    assert visitor.get("/api/sign-up-rules").json() == {"invite_needed": True}
+    assert visitor.get("/api/sign-up-rules").json()["invite_needed"] is True
 
     assert visitor.post("/api/account", json=LOGIN).status_code == 403
     wrong = visitor.post("/api/account", json={**LOGIN, "invite_code": "wröng"})
@@ -206,7 +206,7 @@ def test_deleting_the_account_deletes_everything_of_it(client, stranger, db):
 
 def test_products_from_before_accounts_go_to_the_first_account(visitor, db):
     # The database as the first version of the app left it.
-    db.execute("DROP TABLE migration, product, session, entry, account")
+    db.execute("DROP TABLE migration, product, session, entry, account, email_code")
     db.execute((database.MIGRATIONS / "001_products.sql").read_text(encoding="utf-8"))
     db.execute(
         "INSERT INTO product (name, kcal, carbs_g, protein_g, fat_g, step_g, min_g, max_g, meals)"

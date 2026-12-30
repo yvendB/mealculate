@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import database  # noqa: E402
 import login_limit  # noqa: E402
+import mail  # noqa: E402
 from main import app  # noqa: E402
 
 PASSWORD = "correct horse battery"
@@ -36,9 +37,31 @@ def db():
 def visitor(db):
     """A browser that is not signed in."""
     app.dependency_overrides[database.get_connection] = lambda: db
-    login_limit.tries.clear()
+    for limit in (login_limit.passwords, login_limit.codes, login_limit.mails):
+        limit.tries.clear()
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def mails(monkeypatch):
+    """The server sends emails. They end up in this list instead of an inbox."""
+    sent = []
+
+    class Inbox:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def send_message(self, message):
+            sent.append(message)
+
+    monkeypatch.setattr(mail, "HOST", "smtp.example.com")
+    monkeypatch.setattr(mail, "SENDER", "app@example.com")
+    monkeypatch.setattr(mail, "connect", Inbox)
+    return sent
 
 
 @pytest.fixture
@@ -46,6 +69,12 @@ def client(visitor):
     """A browser that is signed in."""
     sign_up(visitor, "me@example.com")
     return visitor
+
+
+@pytest.fixture
+def visitor_2(visitor):
+    """A second browser that is not signed in."""
+    return TestClient(app)
 
 
 @pytest.fixture
