@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { changeProduct, fetchProducts, type Product } from './api.ts'
 import { apiText, numberText, packUnit, useTexts } from './language.ts'
 import { ProductDialog } from './ProductDialog.tsx'
 import type { Texts } from './texts/en.ts'
 import { foodWeight, fromGrams, type Units, useUnits } from './units.ts'
+import { useKept } from './useKept.ts'
 
 function portionText({ portions }: Product, units: Units, t: Texts): string {
   if (portions.kind === 'mass')
@@ -16,24 +17,27 @@ function portionText({ portions }: Product, units: Units, t: Texts): string {
 export function Pantry() {
   const t = useTexts()
   const units = useUnits()
-  const [products, setProducts] = useState<Product[] | null>(null)
+  const [products, setProducts] = useKept<Product[]>('products')
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<Product | 'new' | null>(null)
 
   // After every change the list is loaded again, so it always shows what is
   // really in the database.
-  const load = () =>
-    fetchProducts().then(
-      (loaded) => {
-        setProducts(loaded)
-        setError('')
-      },
-      (reason: Error) => setError(reason.message),
-    )
+  const load = useCallback(
+    () =>
+      fetchProducts().then(
+        (loaded) => {
+          setProducts(loaded)
+          setError('')
+        },
+        (reason: Error) => setError(reason.message),
+      ),
+    [setProducts],
+  )
 
   useEffect(() => {
     load()
-  }, [])
+  }, [load])
 
   async function setInStock(product: Product, in_stock: boolean) {
     try {

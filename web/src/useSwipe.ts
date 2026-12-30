@@ -7,6 +7,8 @@ const SLOP = 10
 const EDGE = 24
 /** Faster than this (px per ms), a short swipe is enough to change the page. */
 const FLICK = 0.4
+/** How long (ms) the pages take to their final place. The same as in index.css. */
+const SETTLE = 300
 
 interface Swipe {
   pointer: number
@@ -148,7 +150,7 @@ export function useSwipe(index: number, count: number, onChange: (index: number)
 
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     move(change ? direction * width : 0, true)
-    timer.current = window.setTimeout(() => settle.current?.(), calm ? 0 : 220)
+    timer.current = window.setTimeout(() => settle.current?.(), calm ? 0 : SETTLE)
     settle.current = () => {
       clearTimeout(timer.current)
       settle.current = null

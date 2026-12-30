@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import { type Account, type ApiError, fetchAccount, SIGNED_OUT } from './api.ts'
+import { type Account, type ApiError, fetchAccount, fetchProducts, SIGNED_OUT } from './api.ts'
 import type { Fields } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { LANGUAGES, TEXTS, TextsContext } from './language.ts'
@@ -12,6 +12,7 @@ import { Settings } from './Settings.tsx'
 import { SignIn } from './SignIn.tsx'
 import { Tabs } from './Tabs.tsx'
 import { UNITS, UnitsContext } from './units.ts'
+import { forget, preload } from './useKept.ts'
 import { useRemembered } from './useRemembered.ts'
 import { useSwipe } from './useSwipe.ts'
 
@@ -51,6 +52,7 @@ export default function App() {
 
   /** Everything of the last account has to be gone before the next one. */
   function changeAccount(next: Account | null) {
+    forget()
     setEdits({})
     setError('')
     setAccount(next)
@@ -58,7 +60,10 @@ export default function App() {
   }
 
   useEffect(() => {
-    const onSignedOut = () => setAccount(null)
+    const onSignedOut = () => {
+      forget()
+      setAccount(null)
+    }
     window.addEventListener(SIGNED_OUT, onSignedOut)
 
     fetchAccount()
@@ -68,7 +73,10 @@ export default function App() {
       })
       .finally(() => setLoading(false))
 
-    return () => window.removeEventListener(SIGNED_OUT, onSignedOut)
+    return () => {
+      forget()
+      window.removeEventListener(SIGNED_OUT, onSignedOut)
+    }
   }, [])
 
   const onboarding = account?.is_new ?? false
@@ -78,6 +86,10 @@ export default function App() {
     0,
   )
   const hasTabs = account !== null && !onboarding
+  useEffect(() => {
+    // The first swipe to the pantry should not show an empty page.
+    if (hasTabs) preload('products', fetchProducts)
+  }, [hasTabs])
   const { next, handlers } = useSwipe(current, hasTabs ? TABS.length : 0, (index) => {
     // Unlike setting the hash, this does not scroll before the next page is there.
     history.pushState(null, '', TABS[index].page || location.pathname)

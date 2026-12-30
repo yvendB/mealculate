@@ -39,6 +39,7 @@ function stubFetch(fetchMock: typeof fetch) {
   vi.stubGlobal('fetch', (async (path, init) => {
     if (path === '/api/account') return Response.json({ email: 'me@example.com' })
     if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, entries: [] })
+    if (path === '/api/products') return Response.json([])
     return fetchMock(path, init)
   }) as typeof fetch)
 }
@@ -291,7 +292,6 @@ test('the tabs switch the page and start it at the top', async () => {
 })
 
 test('swiping sideways changes the page, scrolling does not', async () => {
-  mockApi(200, []) // The pantry
   await renderApp()
   const main = screen.getByRole('main')
   Element.prototype.setPointerCapture = vi.fn()
@@ -326,4 +326,29 @@ test('swiping sideways changes the page, scrolling does not', async () => {
   fireEvent.click(screen.getByRole('link', { name: 'Pantry' }))
   await waitFor(() => expect(open()).toBe('Pantry'))
   expect(document.querySelectorAll('.page')).toHaveLength(1)
+})
+
+test('a page that is opened again is complete right away, but not for another account', async () => {
+  mockApi(200, { suggestions: [RICE_AND_BEANS] })
+  await renderApp()
+  fill({ 'Calories left': '620' })
+  await screen.findByText('Rice')
+
+  await openSettings()
+  expect(screen.queryByText('Rice')).toBeNull()
+  // From now on nothing is answered.
+  vi.stubGlobal('fetch', () => new Promise(() => {}))
+  fireEvent.click(screen.getByRole('link', { name: 'Meals' }))
+  await waitFor(() => expect(screen.getByText('Rice')).toBeTruthy())
+
+  window.dispatchEvent(new Event('signed-out'))
+  await screen.findByRole('button', { name: 'Sign in' })
+  vi.stubGlobal('fetch', async (path: string) =>
+    path === '/api/session' ? Response.json({ email: 'you@example.com' }) : new Promise(() => {}),
+  )
+  fill({ Email: 'you@example.com', Password: 'a password' })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('link', { name: 'Pantry' })
+  fill({ 'Calories left': '620' })
+  expect(screen.queryByText('Rice')).toBeNull()
 })
