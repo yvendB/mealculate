@@ -18,7 +18,7 @@ import {
 } from './api.ts'
 import { ActivityDialog } from './ActivityDialog.tsx'
 import { AdjustDialog } from './AdjustDialog.tsx'
-import { allLeft, EMPTY, type Fields, goalState, MAX_KCAL, nextMeal, recommended, toBudget, total, withSport } from './budget.ts'
+import { allLeft, type Edits, EMPTY, goalState, macrosFor, MAX_KCAL, nextMeal, recommended, toBudget, total, withSport } from './budget.ts'
 import { type Body, complete, dailyCalories } from './calories.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FilterDialog } from './FilterDialog.tsx'
@@ -38,8 +38,8 @@ import { useSuggestions } from './useSuggestions.ts'
 import { useToday } from './useToday.ts'
 
 interface Props {
-  edits: Partial<Fields>
-  onEdit: (edits: Partial<Fields>) => void
+  edits: Edits
+  onEdit: (edits: Edits) => void
   /** The account was created today. */
   firstDay: boolean
 }
@@ -75,7 +75,10 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     () => ({ ...EMPTY, ...recommended(day, meal, firstDay), meal }),
     [day, meal, firstDay],
   )
-  const fields = useMemo(() => ({ ...planned, ...edits }), [planned, edits])
+  const fields = useMemo(() => {
+    const other = edits.kcal && edits.kcal !== planned.kcal
+    return { ...planned, ...edits, ...(other && macrosFor(day, Number(edits.kcal))) }
+  }, [day, planned, edits])
   /** Food that has to be in every suggestion. */
   const [wanted, setWanted] = useState<Product[]>([])
   const budget = useMemo(() => {
@@ -115,14 +118,11 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   const suggestions = (budget && answer?.suggestions) || []
   // Every answer has new suggestions, so it starts with the best match again.
   const current = suggestions.find((one) => one === selected) ?? suggestions[0]
-  const changed =
-    goal !== null &&
-    (Object.keys(EMPTY) as (keyof Fields)[]).some((name) => fields[name] !== planned[name])
+  const changed = goal !== null && fields.kcal !== planned.kcal
 
   const most = allLeft(day)
-  const atMax = (Object.keys(most) as (keyof Fields)[]).every((name) => fields[name] === most[name])
 
-  function edit(change: Partial<Fields>) {
+  function edit(change: Edits) {
     // Another meal comes with its own recommendation.
     onEdit(change.meal && goal ? change : { ...edits, ...change })
   }
@@ -251,9 +251,9 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
         day={day}
         changed={changed}
         onReset={() => onEdit({ meal })}
-        canMax={'kcal' in most}
-        atMax={atMax}
-        onMax={() => edit(most)}
+        canMax={most !== null}
+        atMax={fields.kcal === most}
+        onMax={() => edit({ kcal: most! })}
         onEditGoal={() => setDialog('goal')}
         onAddFood={() => setDialog('food')}
         onAddActivity={() => setDialog('activity')}

@@ -15,6 +15,7 @@ import {
 import { BarcodeField } from './BarcodeField.tsx'
 import { apiText, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
+import { openDialog } from './openDialog.ts'
 import { Section } from './Section.tsx'
 import { useUnits } from './units.ts'
 import { WeightField } from './WeightField.tsx'
@@ -88,7 +89,7 @@ export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
   const [confirming, setConfirming] = useState(false)
 
   useEffect(() => {
-    dialog.current!.showModal()
+    openDialog(dialog.current!)
     // Only now, because the dialog that is opened last is on top.
     if (scan) dialog.current!.querySelector<HTMLButtonElement>('.scan')!.click()
   }, [scan])

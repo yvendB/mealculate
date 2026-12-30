@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchProducts, MAX_WANTED, type Product } from './api.ts'
 import { apiText, useTexts } from './language.ts'
+import { openDialog } from './openDialog.ts'
 
 interface Props {
   wanted: Product[]
@@ -16,7 +17,7 @@ export function FilterDialog({ wanted, onChange, onClose }: Props) {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    dialog.current!.showModal()
+    openDialog(dialog.current!)
     fetchProducts().then(
       (loaded) => setProducts(loaded.filter((product) => product.in_stock)),
       (reason: Error) => setError(reason.message),

@@ -133,6 +133,8 @@ function startServer(start: Partial<Day>) {
 }
 
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label, { exact: false })
+/** What is planned of a macro, like "83 g". */
+const macro = (name: string) => screen.getByText(name, { selector: '.macro span' }).nextSibling!.textContent
 const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } })
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
 const caloriesLeft = (value: string) => screen.findByText(`of ${value} kcal left`)
@@ -199,9 +201,11 @@ test('every meal gets its share of what is left', async () => {
   // Only a snack can still follow, so dinner gets 30 of 40 parts.
   await caloriesLeft('1200')
   expect(field('For dinner').value).toBe('900')
-  expect(field('Protein').value).toBe('83')
+  expect(macro('Protein')).toBe('83 g')
   // No goal for carbs, so any amount is fine.
-  expect(field('Carbs').value).toBe('')
+  expect(macro('Carbs')).toBe('any')
+  // Rice has 11 g of the 83 g.
+  expect((await screen.findAllByText('−72 g'))[0].className).toContain('under')
 
   // Breakfast is unusual at that time, but dinner and a snack still follow: 25 of 65.
   fireEvent.click(screen.getByLabelText('breakfast'))
@@ -255,9 +259,20 @@ test('other numbers can be tried without changing what is left', async () => {
 
   fill('For dinner', '600')
   expect(field('For dinner').value).toBe('600')
+  // The macros follow, and are not there to be typed in.
+  expect(macro('Protein')).toBe('45 g')
+  expect(screen.queryByLabelText('Protein')).toBeNull()
 
   await click('Back to the recommended amount')
   expect(field('For dinner').value).toBe('1500')
+})
+
+test('a dialog opens without anything in it looking chosen', async () => {
+  startServer({ goal: GOAL, entries: [] })
+  render(<App />)
+  await caloriesLeft('2000')
+  await click('Add food')
+  expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Add food' }))
 })
 
 test('max plans everything that is left of the day', async () => {
@@ -271,8 +286,8 @@ test('max plans everything that is left of the day', async () => {
   expect(field('For snack').value).toBe('300')
   fireEvent.click(max())
   expect(field('For snack').value).toBe('1200')
-  expect(field('Protein').value).toBe('110')
-  expect(field('Carbs').value).toBe('')
+  expect(macro('Protein')).toBe('110 g')
+  expect(macro('Carbs')).toBe('any')
   expect(max().disabled).toBe(true)
 
   await click('Back to the recommended amount')
@@ -523,8 +538,8 @@ test('the macros are shares of the calories', async () => {
 
   // Dinner gets three quarters of the 225 g and 150 g.
   await caloriesLeft('2000')
-  expect(field('Carbs').value).toBe('169')
-  expect(field('Protein').value).toBe('113')
+  expect(macro('Carbs')).toBe('169 g')
+  expect(macro('Protein')).toBe('113 g')
 
   // The shares are worked out again from the saved grams.
   await openGoal()

@@ -4,6 +4,7 @@ import { total } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, useTexts } from './language.ts'
 import { MealContent } from './MealContent.tsx'
+import { openDialog } from './openDialog.ts'
 import { withGrams } from './portions.ts'
 import { amountText, useUnits } from './units.ts'
 
@@ -26,7 +27,7 @@ export function AdjustDialog({ suggestion, budget, error, busy, onChoose, onClos
   const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
   const card = useRef<HTMLElement>(null)
-  useEffect(() => dialog.current!.showModal(), [])
+  useEffect(() => openDialog(dialog.current!), [])
 
   // All foods stay in here, so that one that was removed can come back.
   const [foods, setFoods] = useState(suggestion.items)

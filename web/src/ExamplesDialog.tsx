@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { ACTIVITIES, type DailyLife } from './calories.ts'
 import { useTexts } from './language.ts'
+import { openDialog } from './openDialog.ts'
 
 /** Explains the choices for the daily life. Opens on top of the goal. */
 export function ExamplesDialog({ onClose }: { onClose: () => void }) {
   const t = useTexts()
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => dialog.current!.showModal(), [])
+  useEffect(() => openDialog(dialog.current!), [])
 
   return (
     <dialog

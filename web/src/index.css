@@ -269,6 +269,11 @@ dialog {
   outline-offset: 2px;
 }
 
+/* It only has the focus so that nothing in it has, see openDialog.ts. */
+dialog:focus-visible {
+  outline: 0;
+}
+
 /* ---------- budget form ---------- */
 
 .budget {
@@ -480,11 +485,6 @@ input::placeholder {
   line-height: 18px;
 }
 
-.macro label {
-  display: grid;
-  cursor: text;
-}
-
 /* What was eaten of the day's goal, like "90 / 250 g". */
 .of-goal {
   font-size: 13px;
@@ -529,31 +529,9 @@ input::placeholder {
   background: var(--accent);
 }
 
-.macro:focus-within {
-  outline: 2px solid var(--ink);
-}
-
-.field {
-  display: flex;
-  gap: 4px;
+.macro .planned {
   color: var(--ink);
   font: 500 16px/20px var(--body);
-}
-
-/* 16px or more, otherwise iOS zooms in on focus. */
-.field input {
-  width: 100%;
-  outline: 0;
-  font: inherit;
-}
-
-/* The unit follows the number directly where the browser can do that. */
-@supports (field-sizing: content) {
-  .field input {
-    width: auto;
-    max-width: 100%;
-    field-sizing: content;
-  }
 }
 
 input:placeholder-shown + .unit {
