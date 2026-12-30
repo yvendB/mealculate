@@ -31,8 +31,12 @@ export function AccountSettings({ account, onLeave, onWithdrawn }: Props) {
 
   function remove(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const password = String(new FormData(event.currentTarget).get('password'))
-    run(() => deleteAccount(password))
+    const confirmation = String(new FormData(event.currentTarget).get('confirmation'))
+    run(() =>
+      deleteAccount(
+        account.has_password ? { password: confirmation } : { email: confirmation },
+      ),
+    )
   }
 
   return (
@@ -65,14 +69,14 @@ export function AccountSettings({ account, onLeave, onWithdrawn }: Props) {
         <form className="group" onSubmit={remove}>
           <p>{t.deleteAccountHelp}</p>
           <label className="input">
-            {t.yourPassword}
+            {account.has_password ? t.yourPassword : t.yourEmail}
             <span>
               <input
-                type="password"
-                name="password"
+                type={account.has_password ? 'password' : 'email'}
+                name="confirmation"
                 required
                 maxLength={200}
-                autoComplete="current-password"
+                autoComplete={account.has_password ? 'current-password' : 'off'}
               />
             </span>
           </label>

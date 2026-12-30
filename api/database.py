@@ -63,7 +63,7 @@ def migrate(db: Connection[Row]) -> None:
 # --- accounts and sessions ---
 
 
-def insert_account(db: Connection[Row], email: str, password_hash: str) -> Row | None:
+def insert_account(db: Connection[Row], email: str, password_hash: str | None) -> Row | None:
     """None if there already is an account with this email."""
     return db.execute(
         "INSERT INTO account (email, password_hash) VALUES (%s, %s)"
@@ -90,6 +90,53 @@ def set_password(db: Connection[Row], email: str, password_hash: str) -> Row | N
         "UPDATE account SET password_hash = %s WHERE email = %s RETURNING *",
         [password_hash, email],
     ).fetchone()
+
+
+def account_by_identity(db: Connection[Row], provider: str, subject: str) -> Row | None:
+    return db.execute(
+        "SELECT account.* FROM identity JOIN account ON account.id = identity.account_id"
+        " WHERE provider = %s AND subject = %s",
+        [provider, subject],
+    ).fetchone()
+
+
+def identities_of(db: Connection[Row], account_id: int) -> list[Row]:
+    return db.execute(
+        "SELECT provider, subject FROM identity WHERE account_id = %s", [account_id]
+    ).fetchall()
+
+
+def insert_identity(db: Connection[Row], provider: str, subject: str, account_id: int) -> None:
+    db.execute(
+        "INSERT INTO identity VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
+        [provider, subject, account_id],
+    )
+
+
+def delete_identities(db: Connection[Row], account_id: int) -> None:
+    db.execute("DELETE FROM identity WHERE account_id = %s", [account_id])
+
+
+def insert_pending_identity(
+    db: Connection[Row], token_hash: bytes, provider: str, subject: str, email: str, minutes: int
+) -> None:
+    db.execute("DELETE FROM pending_identity WHERE expires_at < now()")
+    db.execute(
+        "INSERT INTO pending_identity"
+        " VALUES (%s, %s, %s, %s, now() + make_interval(mins => %s))",
+        [token_hash, provider, subject, email, minutes],
+    )
+
+
+def pending_identity(db: Connection[Row], token_hash: bytes) -> Row | None:
+    return db.execute(
+        "SELECT * FROM pending_identity WHERE token_hash = %s AND expires_at > now()",
+        [token_hash],
+    ).fetchone()
+
+
+def delete_pending_identity(db: Connection[Row], token_hash: bytes) -> None:
+    db.execute("DELETE FROM pending_identity WHERE token_hash = %s", [token_hash])
 
 
 def save_email_code(db: Connection[Row], email: str, code: str, minutes: int) -> None:
@@ -138,7 +185,7 @@ def withdraw_consent(db: Connection[Row], account_id: int) -> None:
 
 
 def delete_account(db: Connection[Row], account_id: int) -> None:
-    """Sessions, products, entries and activities go with it (ON DELETE CASCADE)."""
+    """Sessions, identities, products, entries and activities go with it (ON DELETE CASCADE)."""
     db.execute("DELETE FROM account WHERE id = %s", [account_id])
 
 

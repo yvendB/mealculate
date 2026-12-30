@@ -263,7 +263,10 @@ def test_deleting_the_account_deletes_everything_of_it(client, stranger, db):
 
 def test_products_from_before_accounts_go_to_the_first_account(visitor, db):
     # The database as the first version of the app left it.
-    db.execute("DROP TABLE migration, product, session, entry, activity, account, email_code, food")
+    db.execute(
+        "DROP TABLE migration, product, session, entry, activity, identity, pending_identity,"
+        " account, email_code, food"
+    )
     db.execute((database.MIGRATIONS / "001_products.sql").read_text(encoding="utf-8"))
     db.execute(
         "INSERT INTO product (name, kcal, carbs_g, protein_g, fat_g, step_g, min_g, max_g, meals)"

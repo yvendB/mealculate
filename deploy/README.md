@@ -41,6 +41,31 @@ The server picks them up within 5 minutes. `SMTP_PORT` is 465 unless you set it,
 `MAIL_FROM` is only needed if the user name is not the address to send from. If no
 email arrives, `sudo docker compose logs app` says why.
 
+## Sign in with Google
+
+Without the lines below the app works too, but has no Google button.
+
+1. Open <https://console.cloud.google.com/auth/overview>, best with the Gmail account of
+   the app, and create a project. It is free and needs no credit card.
+2. Click Get started: the name of the app, a support email, Audience **External**, a
+   contact email.
+3. Clients, Create client: type **Web application**. Under Authorized redirect URIs add
+   `https://DOMAIN/api/google/callback` with your own domain, exactly like this. Copy
+   the client ID and the client secret.
+4. Audience, **Publish app**. The app only asks for the email, so Google does not have
+   to review it. The name and the logo only show up at Google after a brand
+   verification. That needs the privacy policy from below, a start page that describes the
+   app, and proof in the Search Console that the domain is yours. Until then Google shows
+   the domain.
+5. Add both values to `/opt/mealculate/.env`, like the ones for emails:
+
+```
+GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
+```
+
+The button is there within 5 minutes.
+
 ## Legal notice and privacy policy
 
 A German app that others can use needs both. They are at `/imprint` and `/privacy` once
