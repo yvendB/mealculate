@@ -146,7 +146,7 @@ export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
       <form onSubmit={save}>
         <h2>{product ? t.changeProduct : t.addProduct}</h2>
 
-        {!product && <FoodSearch busy={busy} run={run} onSearch={() => setFound(null)} onChoose={fillIn} />}
+        {!product && <FoodSearch busy={busy} onType={() => setFound(null)} onChoose={fillIn} />}
 
         <BarcodeField
           label={t.barcodeOptional}

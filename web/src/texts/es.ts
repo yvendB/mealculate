@@ -161,6 +161,7 @@ export const es: Texts = {
   chooseProduct: 'Elige un producto.',
   scanFirst: 'Escanea primero un código de barras.',
   nameOrBrand: 'Buscar por nombre o marca',
+  searchWorldwide: 'Buscar en todos los países',
   searching: 'Buscando…',
   nothingFound: 'No hay resultados. Revisa la ortografía o usa menos palabras.',
   results: 'Resultados',

@@ -82,8 +82,13 @@ device, only the number is sent. Browsers allow the camera only over HTTPS and o
 localhost, so over the Wi-Fi address the number has to be typed in.
 
 Food can also be searched by name or brand. Open Food Facts allows 10 searches a minute,
-and all users share that limit because the API asks for them. So the app searches only
-when told to, not on every key, and the API remembers the answers for the day.
+and all users share that limit because the API asks for them. So the foods sold in
+Germany with all values, about 236,000, are in our own PostgreSQL. There the search is fast
+enough for every key and forgives typos, with the extension `pg_trgm`. Once a week
+[`api/build_foods.py`](api/build_foods.py) picks them from the export of Open Food Facts on GitHub
+Actions, and [`api/load_foods.py`](api/load_foods.py) loads the finished list. To have
+them on your computer too, run `python load_foods.py` in `api/` once. "Search in all
+countries" asks Open Food Facts itself, and the API remembers those answers for the day.
 
 Create an account on the first visit. Every account has its own pantry, which
 starts empty. The first visit asks for the language, the goal and what is at home. The

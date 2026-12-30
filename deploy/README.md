@@ -1,7 +1,7 @@
 # The app on AWS
 
-One small server (EC2 `t4g.micro`) runs three containers: Caddy for
-HTTPS, the app, and PostgreSQL. [`aws.yaml`](aws.yaml) describes the server,
+One small server (EC2 `t4g.micro`) runs four containers: Caddy for
+HTTPS, the app, PostgreSQL, and one that keeps the foods for the search up to date. [`aws.yaml`](aws.yaml) describes the server,
 [`compose.yaml`](compose.yaml) what runs on it.
 
 It uses about $12 a month before tax. On the AWS **Free Plan** that comes out of the
@@ -91,6 +91,9 @@ server, so change them together with what the app stores or who gets data.
   emails a day.
 - **New versions:** the server looks for a new image and a new `compose.yaml` every 5
   minutes. So a merge into `main` is online shortly after its tests have passed.
+- **Foods for the search:** GitHub makes a new list every Wednesday (Actions, Foods), and
+  the server loads it within a day. GitHub switches the schedule off after 60 days without
+  a commit, and sends an email first. `sudo docker compose logs foods` shows what was loaded.
 - **Backups:** AWS copies the disk every night and keeps 7 copies (EC2, Snapshots).
 - **Look inside:** EC2, Instances, Connect, Session Manager opens a terminal. Then
   `cd /opt/mealculate`, `sudo docker compose logs` or `cat /var/log/mealculate.log`.

@@ -362,8 +362,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
               <FoodSearch
                 key={list.length}
                 busy={busy}
-                run={run}
-                onSearch={() => choose(null, null)}
+                onType={() => choose(null, null)}
                 onChoose={(match) => {
                   const digits = match.barcode ?? ''
                   if (!chooseOwn(digits)) chooseMatch(match, digits)

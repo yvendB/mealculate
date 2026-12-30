@@ -184,8 +184,8 @@ def lookup(barcode: str, timeout: float = 15.0) -> Match | None:
     return _to_match(product)
 
 
-# Words the service ignores, so nothing would be found if they had to match.
-_IGNORED = set(
+# The search service ignores these, so nothing would be found if they had to match.
+SMALL_WORDS = set(
     "a and at by for in no of on or the to with aus der die das den dem ein eine für im mit"
     " ohne und vom von zum zur à au aux avec de des du en et la le les sans sur un une"
     " al con del el los las para por sin y".split()
@@ -202,7 +202,7 @@ def _query(text: str) -> str:
     # Everything else means something in the query language, like "(" or ":".
     words = re.findall(r"\d+[.,]\d+|\w+", text.lower())
     parts = []
-    for word in [word for word in words if word not in _IGNORED] or words:
+    for word in [word for word in words if word not in SMALL_WORDS] or words:
         if word[0].isdigit():
             numbers = {word, word.replace(",", "."), word.replace(".", ",")}
             parts.append("(" + " OR ".join(f'"{number}"' for number in sorted(numbers)) + ")")

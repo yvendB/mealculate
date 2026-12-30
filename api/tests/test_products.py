@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import products
 import psycopg
 import pytest
 
@@ -164,70 +163,3 @@ def test_barcode_lookup_without_open_food_facts(client, monkeypatch):
     monkeypatch.setattr(openfoodfacts, "lookup", fail)
 
     assert client.get("/api/barcodes/96385074").status_code == 502
-
-
-def skyr(code="4006381333931", name="Skyr"):
-    known = {"kcal": 62, "carbs_g": 4, "protein_g": 11, "fat_g": 0.2}
-    return openfoodfacts.Match(code, name, "Brand", "400 g", 400, Nutrition(**known), (), known)
-
-
-@pytest.fixture
-def searches(monkeypatch):
-    """What Open Food Facts was asked for. It always finds the same."""
-    asked = []
-
-    def search(query, limit, language):
-        asked.append((query, language))
-        return [skyr(), skyr(name=""), skyr(code="123", name="Quark"), skyr(code="96385074")]
-
-    products.find_foods.cache_clear()
-    monkeypatch.setattr(openfoodfacts, "search", search)
-    yield asked
-    products.find_foods.cache_clear()
-
-
-def test_search_by_name_shows_every_food_once(client, searches):
-    skyr = {
-        "barcode": "4006381333931",
-        "name": "Skyr (Brand)",
-        "pack_g": 400,
-        "nutrition": {"kcal": 62, "carbs_g": 4, "protein_g": 11, "fat_g": 0.2},
-    }
-
-    assert client.get("/api/foods", params={"q": "skyr"}).json() == [
-        skyr,
-        {**skyr, "barcode": None, "name": "Quark (Brand)"},
-    ]
-    assert client.get("/api/foods", params={"q": " a "}).status_code == 422
-
-
-def test_the_same_search_is_only_sent_once(client, searches):
-    for q in ["Skyr  Exquisa", "skyr exquisa "]:
-        client.get("/api/foods", params={"q": q, "language": "de"})
-
-    assert searches == [("skyr exquisa", "de")]
-
-
-def test_searches_stay_below_the_limit_of_open_food_facts(client, stranger, searches):
-    for number in range(9):
-        assert client.get("/api/foods", params={"q": f"skyr {number}"}).status_code == 200
-
-    # The limit is for everyone together, but known answers do not count.
-    assert stranger.get("/api/foods", params={"q": "quark"}).status_code == 429
-    assert stranger.get("/api/foods", params={"q": "skyr 1"}).status_code == 200
-    assert len(searches) == 9
-
-
-def test_a_failed_search_is_not_remembered(client, searches, monkeypatch):
-    def fail(*_, **__):
-        raise openfoodfacts.LookupFailed("busy")
-
-    with monkeypatch.context() as patch:
-        patch.setattr(openfoodfacts, "search", fail)
-        assert client.get("/api/foods", params={"q": "skyr"}).status_code == 502
-
-    assert client.get("/api/foods", params={"q": "skyr"}).status_code == 200
-
-
-def test_search_needs_an_account(visitor, searches):
-    assert visitor.get("/api/foods", params={"q": "skyr"}).status_code == 401
