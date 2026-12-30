@@ -9,6 +9,9 @@ export interface Fields {
   meal: Meal
 }
 
+/** What the user has changed. The macros always follow the calories. */
+export type Edits = Partial<Pick<Fields, 'kcal' | 'meal'>>
+
 export const EMPTY: Fields = {
   kcal: '',
   carbs_g: '',
@@ -19,6 +22,7 @@ export const EMPTY: Fields = {
 
 /** The API allows no larger meals and goals. */
 export const MAX_KCAL = 5000
+const MAX_GRAMS = 1000
 
 /** An empty field means "no target", which is not the same as a target of 0. */
 function numberOrNull(text: string): number | null {
@@ -38,7 +42,7 @@ export function toBudget(fields: Fields): Budget | null {
   const valid =
     budget.kcal > 0 &&
     budget.kcal <= MAX_KCAL &&
-    macros.every((grams) => grams === null || (grams >= 0 && grams <= 1000))
+    macros.every((grams) => grams === null || (grams >= 0 && grams <= MAX_GRAMS))
   return valid ? budget : null
 }
 
@@ -128,18 +132,32 @@ export function recommended(day: Day | null, meal: Meal, firstDay: boolean): Par
   return fields
 }
 
-/** Everything that is left of the day, as form fields. Empty without a goal and
-    once it is reached. */
-export function allLeft(day: Day | null): Partial<Fields> {
+/** The macros for another number of calories than the recommended one. Up to what is
+    left of the day they get the same part of what is missing, and calories on top
+    are split like the goal. */
+export function macrosFor(day: Day | null, kcal: number): Partial<Fields> {
   const left = kcalLeft(day)
-  if (left === null || goalState(day) !== null) return {}
-  // With a lot of sport there can be more left than one meal may have.
-  const fields: Partial<Fields> = { kcal: String(Math.min(left, MAX_KCAL)) }
+  if (left === null) return {}
+  const done = goalState(day) !== null
+  const share = done ? 0 : Math.min(kcal / left, 1)
+  const onTop = withKcal(day!.goal!, done ? kcal : Math.max(kcal - left, 0))
+
+  const fields: Partial<Fields> = {}
   for (const macro of MACROS) {
     const grams = gramsLeft(day, macro)
-    if (grams !== null) fields[macro] = String(Math.round(grams))
+    if (grams !== null)
+      fields[macro] = String(Math.min(Math.round(grams * share + onTop[macro]!), MAX_GRAMS))
   }
   return fields
+}
+
+/** All the calories left of the day, as a form field. null without a goal and once
+    it is reached. */
+export function allLeft(day: Day | null): string | null {
+  const left = kcalLeft(day)
+  if (left === null || goalState(day) !== null) return null
+  // With a lot of sport there can be more left than one meal may have.
+  return String(Math.min(left, MAX_KCAL))
 }
 
 /** What was eaten, added up. A macro that is not known counts as 0. */

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
+import { openDialog } from './openDialog.ts'
 
 /** The names of the texts. */
 type Problem = 'cameraBlocked' | 'cameraFailed' | 'cameraNeedsHttps'
@@ -89,7 +90,7 @@ export function Scanner({ onClose, onFound }: Props) {
       }
     }
 
-    dialog.current!.showModal()
+    openDialog(dialog.current!)
     if (navigator.mediaDevices) {
       scan().catch((reason) => {
         if (stopped) return

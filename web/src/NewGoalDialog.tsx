@@ -4,6 +4,7 @@ import { withKcal } from './budget.ts'
 import { type Body, dailyCalories, warning } from './calories.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, numberText, useTexts } from './language.ts'
+import { openDialog } from './openDialog.ts'
 import { KG_PER_POUND, oneDecimal, useUnits } from './units.ts'
 
 interface Props {
@@ -19,7 +20,7 @@ export function NewGoalDialog({ goal, body, onClose }: Props) {
   const t = useTexts()
   const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => dialog.current!.showModal(), [])
+  useEffect(() => openDialog(dialog.current!), [])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 

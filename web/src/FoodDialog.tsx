@@ -21,6 +21,7 @@ import { gramsAsFood, total } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, packUnit, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
+import { openDialog } from './openDialog.ts'
 import { type Pack, piecesAsFood } from './portions.ts'
 import { Section } from './Section.tsx'
 import type { Texts } from './texts/en.ts'
@@ -121,7 +122,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    dialog.current!.showModal()
+    openDialog(dialog.current!)
     fetchProducts().then(setProducts, (reason: Error) => setMessage(reason.message))
   }, [])
 

@@ -1,5 +1,5 @@
 import { type Day, MEALS } from './api.ts'
-import { type Fields, goalState, kcalLeft, total } from './budget.ts'
+import { type Edits, type Fields, goalState, kcalLeft, total } from './budget.ts'
 import { CalorieRing } from './CalorieRing.tsx'
 import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
@@ -23,7 +23,7 @@ const FULL_TURN_KCAL = 1500
 interface Props {
   fields: Fields
   /** Gets only what has changed. */
-  onChange: (change: Partial<Fields>) => void
+  onChange: (change: Edits) => void
   /** null until it has loaded. */
   day: Day | null
   /** The user has set other numbers than the recommended ones. */
@@ -129,42 +129,30 @@ export function BudgetForm(props: Props) {
         </button>
       )}
 
-      <div className="macros">
-        {MACROS.map(({ name, label }) => {
-          const grams = Math.round(eaten[name])
-          const target = goal?.[name]
-          return (
-            <div className="macro" key={name}>
-              {state ? (
-                // Nothing left to plan, so only what was eaten counts.
+      {/* Only shown: the goal decides how the calories are split. */}
+      {goal && (
+        <div className="macros">
+          {MACROS.map(({ name, label }) => {
+            const grams = Math.round(eaten[name])
+            const target = goal[name]
+            return (
+              <div className="macro" key={name}>
                 <span>{t[label]}</span>
-              ) : (
-                <label>
-                  <span>{t[label]}</span>
-                  <span className="field">
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={1000}
-                      placeholder={t.any}
-                      value={fields[name]}
-                      onChange={(event) => onChange({ [name]: event.target.value })}
-                    />
-                    <span className="unit">g</span>
+                {/* Nothing left to plan, so only what was eaten counts. */}
+                {!state && (
+                  <span className="planned">{fields[name] ? `${fields[name]} g` : t.any}</span>
+                )}
+                {(state || target) && (
+                  <span className={state ? 'of-goal done' : 'of-goal'}>
+                    {target ? `${grams} / ${Math.round(target)} g` : `${grams} g`}
                   </span>
-                </label>
-              )}
-              {(state || target) && (
-                <span className={state ? 'of-goal done' : 'of-goal'}>
-                  {target ? `${grams} / ${Math.round(target)} g` : `${grams} g`}
-                </span>
-              )}
-              {target ? <progress aria-hidden="true" max={target} value={eaten[name]} /> : null}
-            </div>
-          )
-        })}
-      </div>
+                )}
+                {target ? <progress aria-hidden="true" max={target} value={eaten[name]} /> : null}
+              </div>
+            )
+          })}
+        </div>
+      )}
 
       <fieldset>
         <legend>{t.meal}</legend>

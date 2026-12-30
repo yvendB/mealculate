@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { type Account, type ApiError, fetchAccount, fetchProducts, SIGNED_OUT } from './api.ts'
-import type { Fields } from './budget.ts'
+import type { Edits } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { LANGUAGES, TEXTS, TextsContext } from './language.ts'
 import { useLook } from './look.ts'
@@ -48,7 +48,7 @@ export default function App() {
 
   // What the user has typed in instead of what is recommended. Kept
   // here so the numbers are still there after a visit to the pantry.
-  const [edits, setEdits] = useState<Partial<Fields>>({})
+  const [edits, setEdits] = useState<Edits>({})
 
   /** Everything of the last account has to be gone before the next one. */
   function changeAccount(next: Account | null) {

@@ -90,20 +90,19 @@ test('shows suggestions while the budget is being filled in', async () => {
   await renderApp()
   expect(fetchMock).not.toHaveBeenCalled()
 
-  fill({ 'Calories left': '620', Protein: '20' })
+  fill({ 'Calories left': '620' })
 
   expect(await screen.findByText('Rice')).toBeTruthy()
   expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('625 kcal')
   expect(screen.getByText('5 kcal over').className).toContain('over')
-  expect((await screen.findByText('−2 g')).className).toContain('under')
   expect(screen.getByText('Uses up the open pack')).toBeTruthy()
 
-  // Empty macro fields must go out as null, not as a target of 0.
+  // Without a goal the macros must go out as null, not as a target of 0.
   await waitFor(() =>
     expect(sentBudgets(fetchMock).at(-1)).toEqual({
       kcal: 620,
       carbs_g: null,
-      protein_g: 20,
+      protein_g: null,
       fat_g: null,
       meal: 'dinner',
     }),

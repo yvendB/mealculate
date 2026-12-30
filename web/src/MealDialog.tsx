@@ -4,6 +4,7 @@ import { total } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, useTexts } from './language.ts'
 import { MealContent } from './MealContent.tsx'
+import { openDialog } from './openDialog.ts'
 
 interface Props {
   meal: Meal
@@ -20,7 +21,7 @@ interface Props {
 export function MealDialog({ meal, entries, error, busy, toast, onRemove, onClose }: Props) {
   const t = useTexts()
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => dialog.current!.showModal(), [])
+  useEffect(() => openDialog(dialog.current!), [])
 
   return (
     <dialog ref={dialog} className="meal" aria-label={t.meals[meal]} onClose={onClose}>

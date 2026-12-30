@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type Activity, addActivity, type SavedBody, setBody } from './api.ts'
 import { apiText, useTexts } from './language.ts'
+import { openDialog } from './openDialog.ts'
 import { burnedKcal, INTENSITIES, type Kind, SPORTS } from './sports.ts'
 import { KG_PER_POUND, oneDecimal, useUnits } from './units.ts'
 
@@ -18,7 +19,7 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
   const units = useUnits()
   const kgPerUnit = units === 'us' ? KG_PER_POUND : 1
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => dialog.current!.showModal(), [])
+  useEffect(() => openDialog(dialog.current!), [])
 
   const [kind, setKind] = useState<Kind | ''>('')
   const [minutes, setMinutes] = useState('')

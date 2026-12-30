@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Day, Entry } from './api.ts'
-import { recommended } from './budget.ts'
+import { macrosFor, recommended } from './budget.ts'
 
 const goal = { kcal: 2000, carbs_g: null, protein_g: 150, fat_g: null }
 const NOTHING_YET: Day = { goal, entries: [], next_goal: null, body: null, activities: [] }
@@ -23,4 +23,15 @@ test('on the first day a meal gets no more than its usual part', () => {
   expect(recommended(NOTHING_YET, 'dinner', true)).toEqual({ kcal: '600', protein_g: '45' })
   // 400 kcal are left, three quarters of them for dinner.
   expect(recommended(ate(1600), 'dinner', true).kcal).toBe('300')
+})
+
+test('the macros follow other calories', () => {
+  // 1000 kcal and all of the 150 g are left.
+  expect(macrosFor(ate(1000), 500)).toEqual({ protein_g: '75' })
+  expect(macrosFor(ate(1000), 1000)).toEqual({ protein_g: '150' })
+  // More than what is left is split like the goal: 150 g for 2000 kcal.
+  expect(macrosFor(ate(1000), 1400)).toEqual({ protein_g: '180' })
+  // The goal is reached, so all of it is on top.
+  expect(macrosFor(ate(1980), 400)).toEqual({ protein_g: '30' })
+  expect(macrosFor(null, 400)).toEqual({})
 })
