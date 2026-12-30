@@ -22,4 +22,6 @@ COPY --from=web /web/dist ../web/dist
 RUN useradd app
 USER app
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0"]
+# No access log: it would keep the IP address of every visitor, and the privacy policy
+# says that nothing does.
+CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--no-access-log"]

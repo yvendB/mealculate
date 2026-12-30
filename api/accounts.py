@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 import database
 import diary
+import legal
 import login_limit
 import mail
 import products
@@ -81,18 +82,30 @@ class SignUpRules(BaseModel):
     # Whether a new account needs a code from an email. Only then can a forgotten
     # password be replaced.
     sends_mail: bool
+    # Whether there is a legal notice and a privacy policy to link to.
+    legal: bool
 
 
 class AccountOut(BaseModel):
     email: str
     # Until the first steps are done: language, goal, pantry.
     is_new: bool
+    # To storing data about body, food and sport. None if this server does not ask.
+    consent: Literal["missing", "given"] | None
     created_at: datetime
+
+
+def account_out(account: Row) -> AccountOut:
+    consent = None
+    if legal.published():
+        consent = "given" if account["consent_at"] else "missing"
+    return AccountOut(**account, consent=consent)
 
 
 class Export(BaseModel):
     email: str
     created_at: datetime
+    consent_at: datetime | None
     goal: diary.Goal | None
     next_goal: diary.Goal | None
     body: diary.Body | None
@@ -133,7 +146,11 @@ def use_code(db: Database, email: str, code: str) -> None:
 @router.get("/sign-up-rules")
 def sign_up_rules() -> SignUpRules:
     """Tells the page what to ask for."""
-    return SignUpRules(invite_needed=bool(INVITE_CODE), sends_mail=bool(mail.HOST))
+    return SignUpRules(
+        invite_needed=bool(INVITE_CODE),
+        sends_mail=bool(mail.HOST),
+        legal=legal.published(),
+    )
 
 
 @router.post("/email-codes", status_code=204)
@@ -175,7 +192,7 @@ def create_account(
         raise HTTPException(409, "There already is an account with this email.")
     database.adopt_products(db, account["id"])
     sessions.start(db, response, account["id"])
-    return AccountOut(**account)
+    return account_out(account)
 
 
 @router.post("/account/password", status_code=201)
@@ -190,17 +207,28 @@ def reset_password(reset: PasswordReset, response: Response, db: Database) -> Ac
     database.delete_sessions(db, account["id"])
     login_limit.passwords.succeeded(reset.email)
     sessions.start(db, response, account["id"])
-    return AccountOut(**account)
+    return account_out(account)
 
 
 @router.get("/account")
 def get_account(account: CurrentAccount) -> AccountOut:
-    return AccountOut(**account)
+    return account_out(account)
 
 
 @router.put("/account/onboarded", status_code=204)
 def finish_onboarding(account: CurrentAccount, db: Database) -> None:
     database.finish_onboarding(db, account["id"])
+
+
+@router.put("/account/consent", status_code=204)
+def give_consent(account: CurrentAccount, db: Database) -> None:
+    database.give_consent(db, account["id"])
+
+
+@router.delete("/account/consent", status_code=204)
+def withdraw_consent(account: CurrentAccount, db: Database) -> None:
+    """Also deletes everything that needed it. The pantry stays."""
+    database.withdraw_consent(db, account["id"])
 
 
 @router.get("/account/export")
@@ -209,6 +237,7 @@ def export(account: CurrentAccount, response: Response, db: Database) -> Export:
     return Export(
         email=account["email"],
         created_at=account["created_at"],
+        consent_at=account["consent_at"],
         goal=diary.goal_of(account, date.today()),
         next_goal=diary.next_goal_of(account, date.today()),
         body=diary.body_of(account),
@@ -233,7 +262,7 @@ def sign_in(credentials: Credentials, response: Response, db: Database) -> Accou
     account = database.account_by_email(db, credentials.email)
     check_password(credentials.email, account, credentials.password)
     sessions.start(db, response, account["id"])
-    return AccountOut(**account)
+    return account_out(account)
 
 
 @router.delete("/session", status_code=204)

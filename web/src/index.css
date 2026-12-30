@@ -1412,6 +1412,20 @@ a.button {
   text-decoration: none;
 }
 
+/* The legal notice and the privacy policy. */
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+}
+
+.legal a {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 44px;
+}
+
 /* ---------- pantry ---------- */
 
 .pantry {
@@ -1582,7 +1596,7 @@ dialog form,
   transition: transform var(--move);
 }
 
-.section[open] summary::after {
+.section[open] > summary::after {
   transform: translateY(2px) rotate(-135deg);
 }
 

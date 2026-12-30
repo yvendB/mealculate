@@ -11,6 +11,7 @@ from psycopg.rows import dict_row
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import database  # noqa: E402
+import legal  # noqa: E402
 import login_limit  # noqa: E402
 import mail  # noqa: E402
 from main import app  # noqa: E402
@@ -63,6 +64,14 @@ def mails(monkeypatch):
     monkeypatch.setattr(mail, "SENDER", "app@example.com")
     monkeypatch.setattr(mail, "connect", Inbox)
     return sent
+
+
+@pytest.fixture
+def published(monkeypatch):
+    """The server knows who runs it, so it has a legal notice and a privacy policy."""
+    monkeypatch.setattr(legal, "NAME", "Kim <Example>")
+    monkeypatch.setattr(legal, "ADDRESS", "Some Street 1, 12345 Some City")
+    monkeypatch.setattr(mail, "SENDER", "app@example.com")
 
 
 @pytest.fixture

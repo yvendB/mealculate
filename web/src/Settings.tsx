@@ -4,6 +4,7 @@ import type { Account } from './api.ts'
 import { Choice } from './Choice.tsx'
 import { apiText, type Language, useTexts } from './language.ts'
 import { LanguageChoice } from './LanguageChoice.tsx'
+import { LegalLinks } from './LegalLinks.tsx'
 import { DESIGNS, type Look, THEMES } from './look.ts'
 import { GoalDialog } from './GoalDialog.tsx'
 import { UNITS, type Units } from './units.ts'
@@ -59,11 +60,12 @@ interface Props {
   account: Account | null
   /** Called after signing out and after deleting the account. */
   onLeave: () => void
+  onWithdrawn: () => void
   onGoalSaved: () => void
 }
 
 export function Settings(props: Props) {
-  const { look, units, onUnits, language, onLanguage, account, onLeave, onGoalSaved } = props
+  const { look, units, onUnits, language, onLanguage, account, onLeave, onWithdrawn, onGoalSaved } = props
   const t = useTexts()
   return (
     <section className="narrow" aria-label={t.settings}>
@@ -121,7 +123,10 @@ export function Settings(props: Props) {
         </Choice>
       </div>
 
-      {account && <AccountSettings account={account} onLeave={onLeave} />}
+      {account && (
+        <AccountSettings account={account} onLeave={onLeave} onWithdrawn={onWithdrawn} />
+      )}
+      {account?.consent && <LegalLinks language={language} />}
     </section>
   )
 }

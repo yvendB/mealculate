@@ -225,6 +225,8 @@ export interface Account {
   email: string
   /** Until the first steps are done. */
   is_new: boolean
+  /** To storing data about body, food and sport. null if the server does not ask. */
+  consent: 'missing' | 'given' | null
   created_at: string
 }
 
@@ -234,6 +236,8 @@ export interface SignUpRules {
   invite_needed: boolean
   /** A new account needs a code from an email, and a forgotten password can be replaced. */
   sends_mail: boolean
+  /** There is a legal notice and a privacy policy. */
+  legal: boolean
 }
 
 export const fetchSignUpRules = () => call<SignUpRules>('GET', '/api/sign-up-rules')
@@ -252,6 +256,11 @@ export const resetPassword = (email: string, password: string, code: string) =>
   call<Account>('POST', '/api/account/password', { email, password, code })
 
 export const finishOnboarding = () => call<void>('PUT', '/api/account/onboarded')
+
+export const giveConsent = () => call<void>('PUT', '/api/account/consent')
+
+/** Also deletes the goal, the body, and everything eaten and done. */
+export const withdrawConsent = () => call<void>('DELETE', '/api/account/consent')
 
 export const signIn = (email: string, password: string) =>
   call<Account>('POST', '/api/session', { email, password })

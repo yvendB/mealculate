@@ -41,6 +41,22 @@ The server picks them up within 5 minutes. `SMTP_PORT` is 465 unless you set it,
 `MAIL_FROM` is only needed if the user name is not the address to send from. If no
 email arrives, `sudo docker compose logs app` says why.
 
+## Legal notice and privacy policy
+
+A German app that others can use needs both. They are at `/imprint` and `/privacy` once
+the server knows who runs it. Add this to `/opt/mealculate/.env` as above, and never to
+this repository, because its history is public forever:
+
+```
+OPERATOR_NAME=First Last
+OPERATOR_ADDRESS=Street 1, 12345 City
+```
+
+`OPERATOR_PHONE` is optional. The email on both pages is the one from "Emails", so set
+that up first. From then on everyone is asked once for consent to storing data about
+body, food and sport. The texts are in [`api/legal/`](../api/legal). They describe this
+server, so change them together with what the app stores or who gets data.
+
 ## Good to know
 
 - **Open it to everyone:** delete the `INVITE_CODE` line in `compose.yaml` and merge.
