@@ -6,7 +6,9 @@ export default defineConfig({
   server: {
     // The browser only ever talks to Vite; /api is passed on to FastAPI. Same
     // origin for the browser, so no CORS setup is needed.
-    proxy: { '/api': 'http://127.0.0.1:8000' },
+    proxy: Object.fromEntries(
+      ['/api', '/imprint', '/privacy'].map((path) => [path, 'http://127.0.0.1:8000']),
+    ),
   },
   test: { environment: 'jsdom' },
 })

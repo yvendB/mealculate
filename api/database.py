@@ -159,6 +159,29 @@ def finish_onboarding(db: Connection[Row], account_id: int) -> None:
     db.execute("UPDATE account SET is_new = false WHERE id = %s", [account_id])
 
 
+def give_consent(db: Connection[Row], account_id: int) -> None:
+    """Keeps the time of the first consent if it is given twice."""
+    db.execute(
+        "UPDATE account SET consent_at = coalesce(consent_at, now()) WHERE id = %s", [account_id]
+    )
+
+
+def withdraw_consent(db: Connection[Row], account_id: int) -> None:
+    """Deletes the goals, the body, and everything eaten and done."""
+    db.execute("DELETE FROM entry WHERE account_id = %s", [account_id])
+    db.execute("DELETE FROM activity WHERE account_id = %s", [account_id])
+    db.execute(
+        "UPDATE account SET consent_at = NULL,"
+        " goal_kcal = NULL, goal_carbs_g = NULL, goal_protein_g = NULL, goal_fat_g = NULL,"
+        " next_goal_day = NULL, next_goal_kcal = NULL, next_goal_carbs_g = NULL,"
+        " next_goal_protein_g = NULL, next_goal_fat_g = NULL,"
+        " body_weight_kg = NULL, body_height_cm = NULL, body_age = NULL, body_sex = NULL,"
+        " body_activity = NULL, body_direction = NULL, body_kg_per_week = NULL"
+        " WHERE id = %s",
+        [account_id],
+    )
+
+
 def delete_account(db: Connection[Row], account_id: int) -> None:
     """Sessions, identities, products, entries and activities go with it (ON DELETE CASCADE)."""
     db.execute("DELETE FROM account WHERE id = %s", [account_id])

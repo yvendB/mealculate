@@ -10,6 +10,7 @@ import {
 } from './api.ts'
 import { GoogleButton } from './GoogleButton.tsx'
 import { apiText, type Language, useTexts } from './language.ts'
+import { LegalLinks } from './LegalLinks.tsx'
 
 interface Props {
   /** Shown until the first try, for example when the API is not running. */
@@ -169,6 +170,7 @@ export function SignIn({ error, language, onSignedIn }: Props) {
           {rules?.google && goal !== 'newPassword' && <GoogleButton />}
         </>
       )}
+      {rules?.legal && <LegalLinks language={language} />}
     </form>
   )
 }

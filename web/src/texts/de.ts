@@ -248,6 +248,22 @@ export const de: Texts = {
   delete: 'Löschen',
   deleteForGood: 'Endgültig löschen?',
 
+  imprint: 'Impressum',
+  privacy: 'Datenschutz',
+  yourData: 'Deine Daten',
+  consentWhat:
+    'Mealculate speichert dein Ziel, dein Gewicht und andere Körperdaten, was du isst und welchen Sport du machst. Damit berechnet die App, was vom Tag noch übrig ist und welche Mahlzeiten passen.',
+  consentAsk:
+    'Das kann etwas über deine Gesundheit aussagen, deshalb braucht die App deine ausdrückliche Einwilligung. Du musst mindestens 16 Jahre alt sein.',
+  consentWithdraw:
+    'Du kannst sie jederzeit in den Einstellungen widerrufen. Dann werden diese Daten gelöscht.',
+  agree: 'Ich willige ein',
+  disagree: 'Ich willige nicht ein',
+  disagreeHelp:
+    'Dann lässt sich die App nicht nutzen, weil sie mit diesen Daten arbeitet. Du kannst dich abmelden oder dein Konto löschen.',
+  withdrawConsent: 'Einwilligung widerrufen',
+  withdrawConsentHelp:
+    'Löscht dein Ziel, deine Körperdaten und alles eingetragene Essen und Training endgültig. Dein Vorrat bleibt.',
   account: 'Konto',
   signOut: 'Abmelden',
   downloadData: 'Meine Daten herunterladen',

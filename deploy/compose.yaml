@@ -2,6 +2,12 @@
 # server holds the values that are written as ${...} here.
 name: mealculate
 
+# Error logs can contain an IP address or an email address. So they stay small, and old
+# entries are overwritten, as the privacy policy says.
+x-small-log: &small-log
+  driver: json-file
+  options: { max-size: 1m, max-file: '2' }
+
 services:
   # Gets a certificate for the domain by itself, renews it, and passes everything
   # on to the app. The app and the database cannot be reached from outside.
@@ -13,6 +19,7 @@ services:
       - '443:443'
     volumes:
       - certificates:/data
+    logging: *small-log
     restart: unless-stopped
 
   app:
@@ -35,6 +42,11 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       APP_URL: https://${DOMAIN}
+      # For the legal notice and the privacy policy, see "Legal notice" in README.md.
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      OPERATOR_ADDRESS: ${OPERATOR_ADDRESS:-}
+      OPERATOR_PHONE: ${OPERATOR_PHONE:-}
+    logging: *small-log
     depends_on:
       database:
         condition: service_healthy

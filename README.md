@@ -101,6 +101,10 @@ With `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set, people can also sign in 
 Google ([`api/google_sign_in.py`](api/google_sign_in.py)). If there already is an account
 with the same email, its password is needed once to connect the two. `APP_URL` is the
 address of the page, `http://localhost:5173` unless it is set.
+The legal notice and the privacy policy ([`api/legal.py`](api/legal.py)) are pages of their
+own at `/imprint` and `/privacy`. They only exist when `OPERATOR_NAME` and `OPERATOR_ADDRESS`
+are set. Then the app also asks for consent before it stores data about body, food and
+sport, and withdrawing it in the settings deletes that data.
 To change the tables, add a new file to `api/migrations/`; the API runs it once at
 the next start.
 

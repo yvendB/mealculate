@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { type Account, deleteAccount, signOut } from './api.ts'
+import { type Account, deleteAccount, signOut, withdrawConsent } from './api.ts'
 import { apiText, useTexts } from './language.ts'
 import { Section } from './Section.tsx'
 
@@ -7,20 +7,22 @@ interface Props {
   account: Account
   /** Called after signing out and after deleting the account. */
   onLeave: () => void
+  /** Not needed where consent is only being asked for. */
+  onWithdrawn?: () => void
 }
 
 /** The last part of the settings. */
-export function AccountSettings({ account, onLeave }: Props) {
+export function AccountSettings({ account, onLeave, onWithdrawn }: Props) {
   const t = useTexts()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, onDone = onLeave) {
     setBusy(true)
     setMessage('')
     try {
       await action()
-      onLeave()
+      onDone()
     } catch (reason) {
       setMessage((reason as Error).message)
       setBusy(false)
@@ -47,6 +49,21 @@ export function AccountSettings({ account, onLeave }: Props) {
       <a className="button" href="/api/account/export" download>
         {t.downloadData}
       </a>
+
+      {account.consent === 'given' && onWithdrawn && (
+        <Section title={t.withdrawConsent} open={false}>
+          <p>{t.withdrawConsentHelp}</p>
+          <p role="status">{apiText(message, t)}</p>
+          <button
+            type="button"
+            className="button"
+            disabled={busy}
+            onClick={() => run(withdrawConsent, onWithdrawn)}
+          >
+            {t.withdrawConsent}
+          </button>
+        </Section>
+      )}
 
       <Section title={t.deleteAccount} open={false}>
         <form className="group" onSubmit={remove}>

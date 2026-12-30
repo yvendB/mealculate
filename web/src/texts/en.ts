@@ -262,6 +262,23 @@ export const en = {
   delete: 'Delete',
   deleteForGood: 'Delete for good?',
 
+  // Legal and consent
+  imprint: 'Legal notice',
+  privacy: 'Privacy policy',
+  yourData: 'Your data',
+  consentWhat:
+    'Mealculate stores your goal, your weight and other body details, what you eat and what sport you do. It uses them to work out what is left of the day and which meals fit.',
+  consentAsk:
+    'This can say something about your health, so the app needs your explicit consent. You have to be at least 16 years old.',
+  consentWithdraw: 'You can withdraw it at any time in the settings. This data is then deleted.',
+  agree: 'I agree',
+  disagree: 'I do not agree',
+  disagreeHelp:
+    'Then the app cannot be used, because it works with this data. You can sign out or delete your account.',
+  withdrawConsent: 'Withdraw consent',
+  withdrawConsentHelp:
+    'This deletes your goal, your body details, and all food and sport you tracked for good. Your pantry stays.',
+
   // Account
   account: 'Account',
   signOut: 'Sign out',

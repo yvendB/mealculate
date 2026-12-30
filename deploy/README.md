@@ -54,7 +54,9 @@ Without the lines below the app works too, but has no Google button.
    the client ID and the client secret.
 4. Audience, **Publish app**. The app only asks for the email, so Google does not have
    to review it. The name and the logo only show up at Google after a brand
-   verification, which needs a privacy policy. Until then it shows the domain.
+   verification. That needs the privacy policy from below, a start page that describes the
+   app, and proof in the Search Console that the domain is yours. Until then Google shows
+   the domain.
 5. Add both values to `/opt/mealculate/.env`, like the ones for emails:
 
 ```
@@ -63,6 +65,23 @@ GOOGLE_CLIENT_SECRET=...
 ```
 
 The button is there within 5 minutes.
+
+## Legal notice and privacy policy
+
+A German app that others can use needs both. They are at `/imprint` and `/privacy` once
+the server knows who runs it. Add this to `/opt/mealculate/.env` as above, and never to
+this repository, because its history is public forever:
+
+```
+OPERATOR_NAME=First Last
+OPERATOR_ADDRESS=Street 1, 12345 City, GERMANY
+OPERATOR_PHONE=(+49) 123456789
+```
+
+The phone number is optional. The email on both pages is the one from "Emails", so set
+that up first. From then on everyone is asked once for consent to storing data about
+body, food and sport. The texts are in [`api/legal/`](../api/legal). They describe this
+server, so change them together with what the app stores or who gets data.
 
 ## Good to know
 

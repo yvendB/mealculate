@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 import database
 import diary
+import legal
 import login_limit
 import mail
 import products
@@ -92,6 +93,8 @@ class SignUpRules(BaseModel):
     # password be replaced.
     sends_mail: bool
     google: bool
+    # Whether there is a legal notice and a privacy policy to link to.
+    legal: bool
 
 
 class AccountOut(BaseModel):
@@ -100,11 +103,17 @@ class AccountOut(BaseModel):
     is_new: bool
     # False if it was created with Google.
     has_password: bool
+    # To storing data about body, food and sport. None if this server does not ask.
+    consent: Literal["missing", "given"] | None
     created_at: datetime
 
 
 def account_out(account: Row) -> AccountOut:
-    return AccountOut(**account, has_password=account["password_hash"] is not None)
+    consent = None
+    if legal.published():
+        consent = "given" if account["consent_at"] else "missing"
+    has_password = account["password_hash"] is not None
+    return AccountOut(**account, has_password=has_password, consent=consent)
 
 
 class Identity(BaseModel):
@@ -116,6 +125,7 @@ class Export(BaseModel):
     email: str
     created_at: datetime
     identities: list[Identity]
+    consent_at: datetime | None
     goal: diary.Goal | None
     next_goal: diary.Goal | None
     body: diary.Body | None
@@ -161,6 +171,7 @@ def sign_up_rules() -> SignUpRules:
         invite_needed=bool(INVITE_CODE),
         sends_mail=bool(mail.HOST),
         google=bool(GOOGLE_CLIENT_ID),
+        legal=legal.published(),
     )
 
 
@@ -233,6 +244,17 @@ def finish_onboarding(account: CurrentAccount, db: Database) -> None:
     database.finish_onboarding(db, account["id"])
 
 
+@router.put("/account/consent", status_code=204)
+def give_consent(account: CurrentAccount, db: Database) -> None:
+    database.give_consent(db, account["id"])
+
+
+@router.delete("/account/consent", status_code=204)
+def withdraw_consent(account: CurrentAccount, db: Database) -> None:
+    """Also deletes everything that needed it. The pantry stays."""
+    database.withdraw_consent(db, account["id"])
+
+
 @router.get("/account/export")
 def export(account: CurrentAccount, response: Response, db: Database) -> Export:
     response.headers["Content-Disposition"] = 'attachment; filename="mealculate.json"'
@@ -240,6 +262,7 @@ def export(account: CurrentAccount, response: Response, db: Database) -> Export:
         email=account["email"],
         created_at=account["created_at"],
         identities=database.identities_of(db, account["id"]),
+        consent_at=account["consent_at"],
         goal=diary.goal_of(account, date.today()),
         next_goal=diary.next_goal_of(account, date.today()),
         body=diary.body_of(account),

@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { type Account, type ApiError, fetchAccount, fetchProducts, SIGNED_OUT } from './api.ts'
 import type { Edits } from './budget.ts'
+import { Consent } from './Consent.tsx'
 import { GoogleStep } from './GoogleStep.tsx'
 import { Icon } from './Icon.tsx'
 import { LANGUAGES, TEXTS, TextsContext } from './language.ts'
@@ -92,7 +93,7 @@ export default function App() {
     TABS.findIndex((tab) => tab.page === page),
     0,
   )
-  const hasTabs = account !== null && !onboarding
+  const hasTabs = account !== null && !onboarding && account.consent !== 'missing'
   useEffect(() => {
     // The first swipe to the pantry should not show an empty page.
     if (hasTabs) preload('products', fetchProducts)
@@ -107,10 +108,24 @@ export default function App() {
     if (account && onboarding)
       return (
         <Onboarding
+          account={account}
           language={language}
           onLanguage={setLanguage}
+          onConsent={() => setAccount({ ...account, consent: 'given' })}
           onFinished={() => changeAccount({ ...account, is_new: false })}
+          onLeave={() => changeAccount(null)}
         />
+      )
+    if (account?.consent === 'missing')
+      return (
+        <section className="narrow" aria-label={t.yourData}>
+          <Consent
+            account={account}
+            language={language}
+            onGiven={() => changeAccount({ ...account, consent: 'given' })}
+            onLeave={() => changeAccount(null)}
+          />
+        </section>
       )
     if (loading) return null
     if (page === '#settings')
@@ -123,6 +138,7 @@ export default function App() {
           onLanguage={setLanguage}
           account={account}
           onLeave={() => changeAccount(null)}
+          onWithdrawn={() => changeAccount({ ...account!, consent: 'missing' })}
           onGoalSaved={() => setEdits({})}
         />
       )

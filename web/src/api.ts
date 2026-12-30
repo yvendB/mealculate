@@ -227,6 +227,8 @@ export interface Account {
   is_new: boolean
   /** False if it was created with Google. */
   has_password: boolean
+  /** To storing data about body, food and sport. null if the server does not ask. */
+  consent: 'missing' | 'given' | null
   created_at: string
 }
 
@@ -238,6 +240,8 @@ export interface SignUpRules {
   sends_mail: boolean
   /** People can sign in with Google. */
   google: boolean
+  /** There is a legal notice and a privacy policy. */
+  legal: boolean
 }
 
 export const fetchSignUpRules = () => call<SignUpRules>('GET', '/api/sign-up-rules')
@@ -272,6 +276,11 @@ export const linkGoogle = (password: string) =>
   call<Account>('POST', '/api/google/link', { password })
 
 export const finishOnboarding = () => call<void>('PUT', '/api/account/onboarded')
+
+export const giveConsent = () => call<void>('PUT', '/api/account/consent')
+
+/** Also deletes the goal, the body, and everything eaten and done. */
+export const withdrawConsent = () => call<void>('DELETE', '/api/account/consent')
 
 export const signIn = (email: string, password: string) =>
   call<Account>('POST', '/api/session', { email, password })
