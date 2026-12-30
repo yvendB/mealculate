@@ -71,7 +71,6 @@ export function FoodSearch({ busy, onType, onChoose }: Props) {
             enterKeyHint="search"
             autoComplete="off"
             maxLength={100}
-            placeholder="Skyr Exquisa"
             value={text}
             onChange={(event) => {
               setText(event.target.value)
