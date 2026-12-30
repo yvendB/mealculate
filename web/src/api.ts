@@ -128,6 +128,8 @@ export interface Activity {
 
 export interface Day {
   goal: Goal | null
+  /** Starts tomorrow. */
+  next_goal: Goal | null
   body: SavedBody | null
   entries: Entry[]
   activities: Activity[]
@@ -187,13 +189,20 @@ export const deleteProduct = (id: number) => call<void>('DELETE', `/api/products
 export const lookUpBarcode = (code: string) =>
   call<BarcodeMatch>('GET', `/api/barcodes/${encodeURIComponent(code)}`)
 
-/** Today's date where the user is, like 2026-12-29. Swedish happens to write
-    dates the way the API wants them. */
-const today = () => new Date().toLocaleDateString('sv-SE')
+/** A date where the user is, like 2026-12-29. Swedish happens to write dates the
+    way the API wants them. */
+const dayText = (date: Date) => date.toLocaleDateString('sv-SE')
+const today = () => dayText(new Date())
 
 export const fetchToday = () => call<Day>('GET', `/api/days/${today()}`)
 
 export const setGoal = (goal: Goal) => call<Goal>('PUT', '/api/goal', goal)
+
+export function setGoalFromTomorrow(goal: Goal) {
+  const day = new Date()
+  day.setDate(day.getDate() + 1)
+  return call<Goal>('PUT', `/api/goal/from/${dayText(day)}`, goal)
+}
 
 /** What is left out is forgotten. */
 export const setBody = (body: Partial<SavedBody>) => call<SavedBody>('PUT', '/api/body', body)

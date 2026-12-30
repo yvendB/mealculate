@@ -17,8 +17,8 @@ export const EMPTY: Fields = {
   meal: 'dinner',
 }
 
-/** The API does not suggest larger meals. */
-const MAX_KCAL = 5000
+/** The API allows no larger meals and goals. */
+export const MAX_KCAL = 5000
 
 /** An empty field means "no target", which is not the same as a target of 0. */
 function numberOrNull(text: string): number | null {
@@ -69,23 +69,23 @@ function shareOf(meal: Meal, day: Day): number {
   return SHARES[meal] / others.reduce((sum, other) => sum + SHARES[other], SHARES[meal])
 }
 
-/** What was burned with sport can be eaten on top, so the goal of the day grows. The
-    macros grow with it and keep their shares, or else the calories on top would
-    belong to none of them. */
+/** The same goal with other calories. The macros keep their shares of them, or else
+    the calories that are new would belong to none of them. */
+export function withKcal(goal: Goal, kcal: number): Goal {
+  const resize = (grams: number | null) => grams && (grams * kcal) / goal.kcal
+  return {
+    kcal,
+    carbs_g: resize(goal.carbs_g),
+    protein_g: resize(goal.protein_g),
+    fat_g: resize(goal.fat_g),
+  }
+}
+
+/** What was burned with sport can be eaten on top, so the goal of the day grows. */
 export function withSport(day: Day | null): Day | null {
   if (!day?.goal) return day
-  const { kcal, carbs_g, protein_g, fat_g } = day.goal
-  const factor = 1 + day.activities.reduce((sum, one) => sum + one.kcal, 0) / kcal
-  const grow = (grams: number | null) => grams && grams * factor
-  return {
-    ...day,
-    goal: {
-      kcal: kcal * factor,
-      carbs_g: grow(carbs_g),
-      protein_g: grow(protein_g),
-      fat_g: grow(fat_g),
-    },
-  }
+  const burned = day.activities.reduce((sum, one) => sum + one.kcal, 0)
+  return { ...day, goal: withKcal(day.goal, day.goal.kcal + burned) }
 }
 
 /** kcal until the goal, negative when over it. null without a goal. */

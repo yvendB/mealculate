@@ -17,6 +17,7 @@ function GoalSetting({ onSaved }: { onSaved: () => void }) {
   const { day, error, load } = useToday()
   const [editing, setEditing] = useState(false)
   const goal = day?.goal ?? null
+  const next = day?.next_goal
 
   return (
     <>
@@ -30,6 +31,7 @@ function GoalSetting({ onSaved }: { onSaved: () => void }) {
         <strong>{t.dailyGoal}</strong>{' '}
         {day && <span>{goal ? `${Math.round(goal.kcal)} kcal` : t.notSet}</span>}
       </button>
+      {next && <p className="detail">{t.goalFromTomorrow(Math.round(next.kcal))}</p>}
       <p role="status">{apiText(error, t)}</p>
       {editing && (
         <GoalDialog

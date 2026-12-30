@@ -10,6 +10,7 @@ import {
   type Budget,
   type Entry,
   type Food,
+  type Goal,
   type Meal,
   MEALS,
   type Product,
@@ -17,7 +18,8 @@ import {
 } from './api.ts'
 import { ActivityDialog } from './ActivityDialog.tsx'
 import { AdjustDialog } from './AdjustDialog.tsx'
-import { allLeft, EMPTY, type Fields, goalState, nextMeal, recommended, toBudget, total, withSport } from './budget.ts'
+import { allLeft, EMPTY, type Fields, goalState, MAX_KCAL, nextMeal, recommended, toBudget, total, withSport } from './budget.ts'
+import { type Body, complete, dailyCalories } from './calories.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FilterDialog } from './FilterDialog.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
@@ -25,6 +27,7 @@ import { GoalDialog } from './GoalDialog.tsx'
 import { Icon } from './Icon.tsx'
 import { apiText, useTexts } from './language.ts'
 import { MealDialog } from './MealDialog.tsx'
+import { NewGoalDialog } from './NewGoalDialog.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
 import { Toast } from './Toast.tsx'
 import { type Row, Today } from './Today.tsx'
@@ -86,6 +89,11 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   /** The suggestion that is open to change its amounts. Kept with its budget,
       because there can be new suggestions in the meantime. */
   const [adjusting, setAdjusting] = useState<{ suggestion: Suggestion; budget: Budget } | null>(
+    null,
+  )
+
+  /** Set while the question is open whether the goal should follow a new weight. */
+  const [newWeight, setNewWeight] = useState<{ body: Body; goal: Goal; then: () => void } | null>(
     null,
   )
 
@@ -345,17 +353,36 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
         <ActivityDialog
           body={saved?.body ?? null}
           onClose={() => setDialog(null)}
-          onSaved={async (activity) => {
+          onSaved={async (activity, newBody) => {
             setDialog(null)
             await load()
             // What is recommended has changed with the goal.
             onEdit({})
-            report(
-              t.added(t.sports[activity.kind]),
-              () => deleteActivity(activity.id),
-              activityRow(activity).key,
-            )
-            showRing(false)
+            const finish = () => {
+              report(
+                t.added(t.sports[activity.kind]),
+                () => deleteActivity(activity.id),
+                activityRow(activity).key,
+              )
+              showRing(false)
+            }
+            const body = complete(newBody)
+            const goal = saved?.next_goal ?? saved?.goal
+            const kcal = body && dailyCalories(body)
+            if (body && kcal && goal && kcal <= MAX_KCAL && kcal !== Math.round(goal.kcal))
+              setNewWeight({ body, goal, then: finish })
+            else finish()
+          }}
+        />
+      )}
+      {newWeight && (
+        <NewGoalDialog
+          goal={newWeight.goal}
+          body={newWeight.body}
+          onClose={() => {
+            setNewWeight(null)
+            load()
+            newWeight.then()
           }}
         />
       )}

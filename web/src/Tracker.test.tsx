@@ -81,7 +81,7 @@ const EGGS_AND_CORN = {
 
 /** A small server that remembers the goal and the entries. */
 function startServer(start: Partial<Day>) {
-  let day: Day = { goal: null, body: null, entries: [], activities: [], ...start }
+  let day: Day = { goal: null, next_goal: null, body: null, entries: [], activities: [], ...start }
   let nextId = 100
   let nuts = NUTS
   const answer = (method: string, path: string, body: unknown): unknown => {
@@ -97,7 +97,11 @@ function startServer(start: Partial<Day>) {
     if (method === 'PUT' && path === '/api/products/8') return (nuts = body as typeof NUTS)
     if (method === 'GET' && path.startsWith('/api/days/')) return day
     if (path === '/api/goal') day = { ...day, goal: body as Goal }
-    if (path === '/api/body') day = { ...day, body: body as Day['body'] }
+    if (path === '/api/body') {
+      day = { ...day, body: body as Day['body'] }
+      return body
+    }
+    if (path.startsWith('/api/goal/from/')) day = { ...day, next_goal: body as Goal }
     if (method === 'POST' && path === '/api/activities') {
       const added = { ...(body as Activity), id: nextId++ }
       day = { ...day, activities: [...day.activities, added] }
@@ -817,18 +821,47 @@ test('the calculator remembers pounds, feet and inches', async () => {
   )
 })
 
-test('a weight changed for sport is used for the next goal', async () => {
-  const body = { weight_kg: 80, height_cm: 180, age: 30, sex: 'male', activity: 'sitting', direction: 'keep', kg_per_week: 0 } as const
-  startServer({ goal: { ...GOAL, kcal: 2140 }, body })
-  render(<App />)
-  await caloriesLeft('2140')
+const BODY = { weight_kg: 80, height_cm: 180, age: 30, sex: 'male', activity: 'sitting', direction: 'keep', kg_per_week: 0 } as const
 
+async function runWith(weight: string) {
   await click('Add activity')
   fill('Sport or intensity', 'running')
   fill('Duration', '60')
-  fill('Weight', '90')
+  fill('Weight', weight)
   await click('Add')
+}
+
+test('a new weight can change the goal from tomorrow on', async () => {
+  startServer({ goal: { ...GOAL, kcal: 2140, protein_g: 107 }, body: BODY })
+  render(<App />)
+  await caloriesLeft('2140')
+
+  await runWith('90')
+  expect(await screen.findByText(/^With 90 kg it is 2260 kcal instead of 2140,/)).toBeTruthy()
+  await click('From tomorrow')
+  await screen.findByText('Running (10 km/h) added')
+  // Today only the sport counts.
   await caloriesLeft('2887')
+  expect(fetch).toHaveBeenCalledWith(
+    expect.stringMatching(/^\/api\/goal\/from\/\d{4}-\d\d-\d\d$/),
+    expect.objectContaining({ body: JSON.stringify({ kcal: 2260, carbs_g: null, protein_g: 113, fat_g: null }) }),
+  )
+
+  // The same weight again is no reason to ask.
+  await runWith('90')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  await openGoal()
+  expect(screen.getByText('From tomorrow: 2260 kcal')).toBeTruthy()
+})
+
+test('the goal can also stay, and the calculator starts with the new weight', async () => {
+  startServer({ goal: { ...GOAL, kcal: 2140 }, body: BODY })
+  render(<App />)
+  await caloriesLeft('2140')
+  await runWith('90')
+  await click('Keep it')
+  await screen.findByText('Running (10 km/h) added')
 
   await openGoal()
   // The goal itself has not changed.

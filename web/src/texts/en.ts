@@ -172,6 +172,12 @@ export const en = {
     standing: 'Mostly standing or walking',
     physical: 'Hard physical work',
   },
+  adjustGoal: 'Adjust your daily goal?',
+  adjustGoalHelp: (weight: string, kcal: number, before: number) =>
+    `With ${weight} it is ${kcal} kcal instead of ${before}, if everything else stays the same.`,
+  keepGoal: 'Keep it',
+  fromTomorrow: 'From tomorrow',
+  goalFromTomorrow: (kcal: number) => `From tomorrow: ${kcal} kcal`,
   examples: 'Examples',
   activityExamples: {
     sitting: 'Working from home or studying, hardly any walking.',

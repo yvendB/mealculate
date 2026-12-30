@@ -38,7 +38,7 @@ function mockApi(status: number, body: unknown) {
 function stubFetch(fetchMock: typeof fetch) {
   vi.stubGlobal('fetch', (async (path, init) => {
     if (path === '/api/account') return Response.json({ email: 'me@example.com' })
-    if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, body: null, entries: [], activities: [] })
+    if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, next_goal: null, body: null, entries: [], activities: [] })
     if (path === '/api/products') return Response.json([])
     return fetchMock(path, init)
   }) as typeof fetch)
@@ -231,7 +231,7 @@ test('a visitor signs in first, and is asked again when the session ends', async
       if (path === '/api/session' && init!.method === 'POST') signedIn = true
       if (path === '/api/sign-up-rules') return Response.json({})
       if (!signedIn) return Response.json({ detail: 'Please sign in.' }, { status: 401 })
-      if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, body: null, entries: [], activities: [] })
+      if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, next_goal: null, body: null, entries: [], activities: [] })
       return Response.json({ email: 'me@example.com' })
     }),
   )

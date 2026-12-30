@@ -162,6 +162,12 @@ export const de: Texts = {
     standing: 'Meist stehend oder gehend',
     physical: 'Körperlich harte Arbeit',
   },
+  adjustGoal: 'Tagesziel anpassen?',
+  adjustGoalHelp: (weight, kcal, before) =>
+    `Mit ${weight} sind es ${kcal} statt ${before} kcal, wenn alles andere gleich bleibt.`,
+  keepGoal: 'So lassen',
+  fromTomorrow: 'Ab morgen',
+  goalFromTomorrow: (kcal) => `Ab morgen: ${kcal} kcal`,
   examples: 'Beispiele',
   activityExamples: {
     sitting: 'Homeoffice oder Lernen zu Hause, kaum Wege.',

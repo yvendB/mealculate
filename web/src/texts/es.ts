@@ -162,6 +162,12 @@ export const es: Texts = {
     standing: 'Sobre todo de pie o caminando',
     physical: 'Trabajo físico duro',
   },
+  adjustGoal: '¿Ajustar tu objetivo?',
+  adjustGoalHelp: (weight, kcal, before) =>
+    `Con ${weight} son ${kcal} kcal en lugar de ${before}, si todo lo demás sigue igual.`,
+  keepGoal: 'Dejarlo así',
+  fromTomorrow: 'Desde mañana',
+  goalFromTomorrow: (kcal) => `Desde mañana: ${kcal} kcal`,
   examples: 'Ejemplos',
   activityExamples: {
     sitting: 'Teletrabajo o estudiar en casa, casi sin caminar.',

@@ -9,7 +9,7 @@ function mockApi(fails: (request: string, body: { name?: string }) => boolean = 
     if (init!.method === 'GET') {
       if (path === '/api/account') return Response.json({ email: 'me@example.com', is_new: true })
       if (path === '/api/products') return Response.json([])
-      return Response.json({ goal: null, body: null, entries: [], activities: [] })
+      return Response.json({ goal: null, next_goal: null, body: null, entries: [], activities: [] })
     }
     const request = `${init!.method} ${path}`
     const body = init!.body ? JSON.parse(init!.body as string) : {}

@@ -10,6 +10,16 @@ ALTER TABLE account
     ADD COLUMN body_direction   text CHECK (body_direction IN ('lose', 'keep', 'gain')),
     ADD COLUMN body_kg_per_week double precision CHECK (body_kg_per_week >= 0);
 
+-- A goal that is already decided but only starts on a later day. From that day on it
+-- counts instead of the other one. All NULL if there is none.
+ALTER TABLE account
+    ADD COLUMN next_goal_day       date,
+    ADD COLUMN next_goal_kcal      double precision CHECK (next_goal_kcal > 0),
+    ADD COLUMN next_goal_carbs_g   double precision CHECK (next_goal_carbs_g >= 0),
+    ADD COLUMN next_goal_protein_g double precision CHECK (next_goal_protein_g >= 0),
+    ADD COLUMN next_goal_fat_g     double precision CHECK (next_goal_fat_g >= 0),
+    ADD CHECK ((next_goal_day IS NULL) = (next_goal_kcal IS NULL));
+
 -- One row for every time someone did sport. The calories are a copy, like those of
 -- an entry: a new weight does not change what was burned before.
 CREATE TABLE activity (

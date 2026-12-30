@@ -6,7 +6,7 @@ what is left (web/src/budget.ts).
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -84,15 +84,30 @@ class ActivityOut(ActivityIn):
 
 class DayOut(BaseModel):
     goal: Goal | None
+    next_goal: Goal | None
     body: Body | None
     entries: list[EntryOut]
     activities: list[ActivityOut]
 
 
-def goal_of(account: Row) -> Goal | None:
-    if account["goal_kcal"] is None:
+def goal_of(account: Row, day: date) -> Goal | None:
+    """The goal that counts on this day."""
+    if account["next_goal_day"] is not None and account["next_goal_day"] <= day:
+        return stored_goal(account, "next_goal")
+    return stored_goal(account, "goal")
+
+
+def next_goal_of(account: Row, day: date) -> Goal | None:
+    """A goal that only starts after this day."""
+    if account["next_goal_day"] is None or account["next_goal_day"] <= day:
         return None
-    return Goal(**{name: account[f"goal_{name}"] for name in Goal.model_fields})
+    return stored_goal(account, "next_goal")
+
+
+def stored_goal(account: Row, prefix: str) -> Goal | None:
+    if account[f"{prefix}_kcal"] is None:
+        return None
+    return Goal(**{name: account[f"{prefix}_{name}"] for name in Goal.model_fields})
 
 
 def body_of(account: Row) -> Body | None:
@@ -107,6 +122,17 @@ def set_goal(goal: Goal, account: CurrentAccount, db: Database) -> Goal:
     return goal
 
 
+@router.put("/goal/from/{day}")
+def set_next_goal(day: date, goal: Goal, account: CurrentAccount, db: Database) -> Goal:
+    """The goal until then stays the way it is."""
+    until_then = goal_of(account, day - timedelta(days=1))
+    if until_then is not None:
+        # This may be the last next goal, whose place is needed now.
+        database.set_goal(db, account["id"], until_then.model_dump())
+    database.set_next_goal(db, account["id"], day, goal.model_dump())
+    return goal
+
+
 @router.put("/body")
 def set_body(body: Body, account: CurrentAccount, db: Database) -> Body:
     database.set_body(db, account["id"], body.model_dump())
@@ -116,7 +142,8 @@ def set_body(body: Body, account: CurrentAccount, db: Database) -> Body:
 @router.get("/days/{day}")
 def get_day(day: date, account: CurrentAccount, db: Database) -> DayOut:
     return DayOut(
-        goal=goal_of(account),
+        goal=goal_of(account, day),
+        next_goal=next_goal_of(account, day),
         body=body_of(account),
         entries=database.entries_of_day(db, account["id"], day),
         activities=database.activities_of_day(db, account["id"], day),

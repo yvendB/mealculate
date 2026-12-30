@@ -8,7 +8,8 @@ interface Props {
   /** With the last weight. null if it is not known yet. */
   body: SavedBody | null
   onClose: () => void
-  onSaved: (activity: Activity) => void
+  /** With the body if its weight has changed. */
+  onSaved: (activity: Activity, newBody: SavedBody | null) => void
 }
 
 /** Adds sport by its kind or intensity, and how long it took. */
@@ -43,8 +44,8 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
     setBusy(true)
     try {
       // The calculator for the goal starts with it the next time.
-      if (kg !== body?.weight_kg) await setBody({ ...body, weight_kg: kg })
-      onSaved(await addActivity({ kind, minutes: Number(minutes), kcal }))
+      const newBody = kg === body?.weight_kg ? null : await setBody({ ...body, weight_kg: kg })
+      onSaved(await addActivity({ kind, minutes: Number(minutes), kcal }), newBody)
     } catch (reason) {
       setMessage((reason as Error).message)
       setBusy(false)

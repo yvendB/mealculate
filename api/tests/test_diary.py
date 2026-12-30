@@ -18,7 +18,7 @@ LUNCH = {"day": "2026-12-29", "meal": "lunch", "foods": [RICE, BEANS]}
 # Only the calories are known.
 CAKE = {"day": "2026-12-29", "meal": "snack", "foods": [{"name": "Cake", "kcal": 400}]}
 
-EMPTY_DAY = {"goal": None, "body": None, "entries": [], "activities": []}
+EMPTY_DAY = {"goal": None, "next_goal": None, "body": None, "entries": [], "activities": []}
 BODY = {
     "weight_kg": 80,
     "height_cm": 180,
@@ -46,6 +46,27 @@ def test_the_goal_can_be_set_and_changed(client):
     assert client.put("/api/goal", json=GOAL).status_code == 200
 
     assert client.get("/api/days/2026-12-29").json()["goal"] == GOAL
+
+
+def test_a_goal_can_start_on_a_later_day(client):
+    def goals(day):
+        answer = client.get(f"/api/days/{day}").json()
+        return [goal and goal["kcal"] for goal in (answer["goal"], answer["next_goal"])]
+
+    client.put("/api/goal", json=GOAL)
+    client.put("/api/goal/from/2026-12-30", json={**GOAL, "kcal": 2300})
+    assert goals("2026-12-29") == [2200, 2300]
+    assert goals("2026-12-30") == [2300, None]
+
+    # Changing one's mind on the same day.
+    client.put("/api/goal/from/2026-12-30", json={**GOAL, "kcal": 2400})
+    assert goals("2026-12-29") == [2200, 2400]
+    # The next day, so 2400 is the goal that is kept until then.
+    client.put("/api/goal/from/2026-12-31", json={**GOAL, "kcal": 2500})
+    assert goals("2026-12-30") == [2400, 2500]
+    # A new goal right away replaces both.
+    client.put("/api/goal", json=GOAL)
+    assert goals("2026-12-31") == [2200, None]
 
 
 def test_a_day_has_only_its_own_entries(client):

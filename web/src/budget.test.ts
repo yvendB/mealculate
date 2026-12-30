@@ -3,11 +3,11 @@ import type { Day, Entry } from './api.ts'
 import { recommended } from './budget.ts'
 
 const goal = { kcal: 2000, carbs_g: null, protein_g: 150, fat_g: null }
-const NOTHING_YET: Day = { goal, entries: [], body: null, activities: [] }
+const NOTHING_YET: Day = { goal, entries: [], next_goal: null, body: null, activities: [] }
 const ate = (kcal: number): Day => ({
   goal,
   entries: [{ meal: 'lunch', kcal, carbs_g: null, protein_g: null, fat_g: null } as Entry],
-  body: null,
+  next_goal: null, body: null,
   activities: [],
 })
 

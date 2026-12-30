@@ -181,10 +181,22 @@ def delete_product(db: Connection[Row], account_id: int, product_id: int) -> boo
 
 
 def set_goal(db: Connection[Row], account_id: int, goal: Row) -> None:
+    """Counts right away, also instead of a goal that would have started later."""
     db.execute(
         "UPDATE account SET goal_kcal = %(kcal)s, goal_carbs_g = %(carbs_g)s,"
-        " goal_protein_g = %(protein_g)s, goal_fat_g = %(fat_g)s WHERE id = %(id)s",
+        " goal_protein_g = %(protein_g)s, goal_fat_g = %(fat_g)s, next_goal_day = NULL,"
+        " next_goal_kcal = NULL, next_goal_carbs_g = NULL, next_goal_protein_g = NULL,"
+        " next_goal_fat_g = NULL WHERE id = %(id)s",
         {**goal, "id": account_id},
+    )
+
+
+def set_next_goal(db: Connection[Row], account_id: int, day: date, goal: Row) -> None:
+    db.execute(
+        "UPDATE account SET next_goal_day = %(day)s, next_goal_kcal = %(kcal)s,"
+        " next_goal_carbs_g = %(carbs_g)s, next_goal_protein_g = %(protein_g)s,"
+        " next_goal_fat_g = %(fat_g)s WHERE id = %(id)s",
+        {**goal, "day": day, "id": account_id},
     )
 
 
