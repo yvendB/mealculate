@@ -1690,12 +1690,9 @@ dialog fieldset.two label {
 
 .examples {
   display: grid;
-  gap: 8px;
-  padding: 4px;
+  gap: 16px;
   list-style: none;
   color: var(--muted);
-  font-size: 14px;
-  line-height: 20px;
 }
 
 .examples strong {

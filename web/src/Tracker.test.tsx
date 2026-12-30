@@ -464,7 +464,12 @@ test('the goal can be calculated', async () => {
   expect(field('Calories per day').value).toBe('2380')
 
   await click('Examples')
-  expect(screen.getByRole('list', { name: 'Examples' }).children).toHaveLength(4)
+  const examples = within(screen.getByRole('dialog', { name: 'Your days, without sport' }))
+  expect(examples.getAllByRole('listitem')).toHaveLength(4)
+  fireEvent.click(examples.getByRole('button', { name: 'Close' }))
+  // Only the examples are closed, and what was typed in is still there.
+  expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  expect(field('Weight').value).toBe('80')
 
   fireEvent.click(screen.getByLabelText('Lose'))
   expect(field('Calories per day').value).toBe('1830')

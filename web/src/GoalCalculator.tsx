@@ -8,11 +8,10 @@ import {
   type Direction,
   warning,
 } from './calories.ts'
+import { ExamplesDialog } from './ExamplesDialog.tsx'
 import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
 import { CM_PER_INCH, KG_PER_POUND, oneDecimal, type Units, useUnits } from './units.ts'
-
-const DAILY_LIVES = Object.keys(ACTIVITIES) as DailyLife[]
 
 /** With a usual change per week, in kg or in pounds. */
 const DIRECTIONS: { value: Direction; perWeek: Record<Units, string> }[] = [
@@ -154,7 +153,7 @@ export function GoalCalculator({ saved, onResult }: Props) {
               value={fields.activity}
               onChange={(event) => change({ activity: event.target.value as DailyLife })}
             >
-              {DAILY_LIVES.map((name) => (
+              {(Object.keys(ACTIVITIES) as DailyLife[]).map((name) => (
                 <option key={name} value={name}>
                   {t.activities[name]}
                 </option>
@@ -166,21 +165,12 @@ export function GoalCalculator({ saved, onResult }: Props) {
           type="button"
           className="button info"
           aria-label={t.examples}
-          aria-expanded={explained}
-          onClick={() => setExplained(!explained)}
+          onClick={() => setExplained(true)}
         >
           <Icon path="M12 11v6M12 7v.01M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0z" />
         </button>
       </div>
-      {explained && (
-        <ul className="examples" aria-label={t.examples}>
-          {DAILY_LIVES.map((name) => (
-            <li key={name}>
-              <strong>{t.activities[name]}</strong> {t.activityExamples[name]}
-            </li>
-          ))}
-        </ul>
-      )}
+      {explained && <ExamplesDialog onClose={() => setExplained(false)} />}
       <fieldset className="three">
         <legend>{t.weightGoal}</legend>
         {DIRECTIONS.map(({ value, perWeek }) => (
