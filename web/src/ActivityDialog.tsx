@@ -1,8 +1,10 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type Activity, addActivity, type SavedBody, setBody } from './api.ts'
+import { Choice } from './Choice.tsx'
 import { apiText, useTexts } from './language.ts'
 import { openDialog } from './openDialog.ts'
-import { burnedKcal, INTENSITIES, type Kind, SPORTS } from './sports.ts'
+import { SportField } from './SportField.tsx'
+import { burnedKcal, INTENSITIES, type Intensity, type Sport } from './sports.ts'
 import { KG_PER_POUND, oneDecimal, useUnits } from './units.ts'
 
 interface Props {
@@ -13,7 +15,7 @@ interface Props {
   onSaved: (activity: Activity, newBody: SavedBody | null) => void
 }
 
-/** Adds sport by its kind or intensity, and how long it took. */
+/** Adds sport: which one, how hard and how long. */
 export function ActivityDialog({ body, onClose, onSaved }: Props) {
   const t = useTexts()
   const units = useUnits()
@@ -21,7 +23,8 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => openDialog(dialog.current!), [])
 
-  const [kind, setKind] = useState<Kind | ''>('')
+  const [sport, setSport] = useState<Sport | null>(null)
+  const [intensity, setIntensity] = useState<Intensity>('moderate')
   const [minutes, setMinutes] = useState('')
   const [lastWeight] = useState(body ? String(oneDecimal(body.weight_kg / kgPerUnit)) : '')
   const [weight, setWeight] = useState(lastWeight)
@@ -30,23 +33,16 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
 
   // Not converted from what is shown, because that is rounded.
   const kg = body && weight === lastWeight ? body.weight_kg : Number(weight) * kgPerUnit
-  const kcal = kind && burnedKcal(kind, Number(minutes), kg)
-
-  const options = (kinds: object) =>
-    (Object.keys(kinds) as Kind[]).map((kind) => (
-      <option key={kind} value={kind}>
-        {t.sports[kind]}
-      </option>
-    ))
+  const kcal = sport ? burnedKcal(sport, intensity, Number(minutes), kg) : 0
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!kind || !kcal) return
+    if (!sport) return setMessage(t.chooseSport)
     setBusy(true)
     try {
       // The calculator for the goal starts with it the next time.
       const newBody = kg === body?.weight_kg ? null : await setBody({ ...body, weight_kg: kg })
-      onSaved(await addActivity({ kind, minutes: Number(minutes), kcal }), newBody)
+      onSaved(await addActivity({ kind: sport, intensity, minutes: Number(minutes), kcal }), newBody)
     } catch (reason) {
       setMessage((reason as Error).message)
       setBusy(false)
@@ -57,20 +53,27 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
     <dialog ref={dialog} aria-label={t.addActivity} onClose={onClose}>
       <form onSubmit={save}>
         <h2>{t.addActivity}</h2>
-        <label className="input">
-          {t.sportOrIntensity}
-          <span>
-            <select
-              required
-              value={kind}
-              onChange={(event) => setKind(event.target.value as Kind | '')}
-            >
-              <option value="">{t.choose}</option>
-              <optgroup label={t.intensity}>{options(INTENSITIES)}</optgroup>
-              <optgroup label={t.sport}>{options(SPORTS)}</optgroup>
-            </select>
-          </span>
-        </label>
+        <SportField
+          sport={sport}
+          onChange={(next) => {
+            setSport(next)
+            setMessage('')
+          }}
+        />
+        <Choice
+          name={t.intensity}
+          className="three splits"
+          options={INTENSITIES}
+          value={intensity}
+          onChange={setIntensity}
+        >
+          {(option) => (
+            <>
+              <span>{t.intensities[option]}</span>
+              <small>{t.intensityHints[option]}</small>
+            </>
+          )}
+        </Choice>
         <label className="input">
           {t.duration}
           <span>

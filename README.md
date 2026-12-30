@@ -26,7 +26,7 @@ The goal can be calculated from weight and height with the Mifflin-St Jeor formu
 account, so the next time only the changes have to be typed in.
 The macros can follow a split of the calories, and start with 50/25/25.
 
-Sport is tracked by its kind or intensity and the minutes, and what it burned is added to
+Sport is tracked by its kind, intensity and minutes, and what it burned is added to
 the goal of the day. Calories, carbs, protein and fat all grow by the same factor. The
 calories are (MET - 1) × weight × hours, with the MET values of the
 [2024 Adult Compendium of Physical Activities](https://pacompendium.com)

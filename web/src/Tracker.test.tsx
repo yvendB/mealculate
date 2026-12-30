@@ -799,7 +799,7 @@ test('sport is added on top of the goal', async () => {
   await caloriesLeft('1200')
 
   await click('Add activity')
-  fill('Sport or intensity', 'running')
+  await click('Running Jogging')
   fill('Duration', '30')
   fill('Weight', '80')
   expect(screen.getByText('+332 kcal')).toBeTruthy()
@@ -809,14 +809,14 @@ test('sport is added on top of the goal', async () => {
   // The macros keep their shares of the calories.
   expect(screen.getByText('90 / 292 g')).toBeTruthy()
   const list = within(screen.getByRole('region', { name: 'Activity today' }))
-  expect(list.getByText('30 min')).toBeTruthy()
+  expect(list.getByText('30 min · Moderate')).toBeTruthy()
 
   await click('Add activity')
   expect(field('Weight').value).toBe('80')
   await click('Cancel')
 
-  await click('Remove Running (10 km/h)')
-  await click('Really remove Running (10 km/h)?')
+  await click('Remove Running')
+  await click('Really remove Running?')
   await caloriesLeft('1200')
   await click('Undo')
   await caloriesLeft('1532')
@@ -840,7 +840,7 @@ const BODY = { weight_kg: 80, height_cm: 180, age: 30, sex: 'male', activity: 's
 
 async function runWith(weight: string) {
   await click('Add activity')
-  fill('Sport or intensity', 'running')
+  await click('Running Jogging')
   fill('Duration', '60')
   fill('Weight', weight)
   await click('Add')
@@ -854,7 +854,7 @@ test('a new weight can change the goal from tomorrow on', async () => {
   await runWith('90')
   expect(await screen.findByText(/^With 90 kg it is 2260 kcal instead of 2140,/)).toBeTruthy()
   await click('From tomorrow')
-  await screen.findByText('Running (10 km/h) added')
+  await screen.findByText('Running added')
   // Today only the sport counts.
   await caloriesLeft('2887')
   expect(fetch).toHaveBeenCalledWith(
@@ -876,7 +876,7 @@ test('the goal can also stay, and the calculator starts with the new weight', as
   await caloriesLeft('2140')
   await runWith('90')
   await click('Keep it')
-  await screen.findByText('Running (10 km/h) added')
+  await screen.findByText('Running added')
 
   await openGoal()
   // The goal itself has not changed.
@@ -885,4 +885,27 @@ test('the goal can also stay, and the calculator starts with the new weight', as
   expect(field('Weight').value).toBe('90')
   expect(field('Height').value).toBe('180')
   await waitFor(() => expect(field('Calories per day').value).toBe('2260'))
+})
+
+test('a sport is found by another name, and its intensity counts', async () => {
+  startServer({ goal: GOAL, body: BODY })
+  render(<App />)
+  await caloriesLeft('2000')
+  await click('Add activity')
+
+  fill('Duration', '60')
+  await click('Add')
+  expect(screen.getByText('Choose a sport.')).toBeTruthy()
+
+  const search = screen.getByRole('searchbox', { name: 'Sport' })
+  fireEvent.change(search, { target: { value: 'weights' } })
+  expect(within(screen.getByRole('list', { name: 'Sport' })).getAllByRole('button')).toHaveLength(2)
+  fireEvent.keyDown(search, { key: 'Enter' })
+  expect(screen.getByText('+320 kcal')).toBeTruthy()
+  fireEvent.click(field('Vigorous'))
+  expect(screen.getByText('+400 kcal')).toBeTruthy()
+
+  await click('Add')
+  await caloriesLeft('2400')
+  expect(screen.getByText('60 min · Vigorous')).toBeTruthy()
 })

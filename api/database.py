@@ -260,8 +260,8 @@ def all_activities(db: Connection[Row], account_id: int) -> list[Row]:
 
 def insert_activity(db: Connection[Row], account_id: int, activity: Row) -> Row:
     return db.execute(
-        "INSERT INTO activity (account_id, day, kind, minutes, kcal) VALUES"
-        " (%(account_id)s, %(day)s, %(kind)s, %(minutes)s, %(kcal)s) RETURNING *",
+        "INSERT INTO activity (account_id, day, kind, intensity, minutes, kcal) VALUES"
+        " (%(account_id)s, %(day)s, %(kind)s, %(intensity)s, %(minutes)s, %(kcal)s) RETURNING *",
         {**activity, "account_id": account_id},
     ).fetchone()
 

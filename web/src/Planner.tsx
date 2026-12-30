@@ -222,7 +222,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   const activityRow = (activity: Activity): Row => ({
     key: `activity-${activity.id}`,
     name: t.sports[activity.kind],
-    detail: `${activity.minutes} min`,
+    detail: `${activity.minutes} min · ${t.intensities[activity.intensity]}`,
     kcal: activity.kcal,
     onRemove: (row) =>
       removeRow(
