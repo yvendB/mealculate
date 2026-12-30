@@ -176,6 +176,16 @@ def add_activity(activity: ActivityIn, account: CurrentAccount, db: Database) ->
     return database.insert_activity(db, account["id"], activity.model_dump())
 
 
+@router.put("/activities/{activity_id}")
+def change_activity(
+    activity_id: int, activity: ActivityIn, account: CurrentAccount, db: Database
+) -> ActivityOut:
+    changed = database.change_activity(db, account["id"], activity_id, activity.model_dump())
+    if changed is None:
+        raise HTTPException(404, "This entry no longer exists.")
+    return changed
+
+
 @router.delete("/activities/{activity_id}", status_code=204)
 def remove_activity(activity_id: int, account: CurrentAccount, db: Database) -> None:
     if not database.delete_activity(db, account["id"], activity_id):

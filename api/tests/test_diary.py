@@ -199,6 +199,24 @@ def test_an_activity_belongs_to_its_day_and_account(client, stranger):
     assert client.get("/api/days/2026-12-29").json()["activities"] == []
 
 
+def test_an_activity_can_be_changed(client, stranger):
+    first, second = (client.post("/api/activities", json=RUN).json() for _ in range(2))
+    path = f"/api/activities/{first['id']}"
+    longer = {**RUN, "intensity": "vigorous", "minutes": 45, "kcal": 600}
+
+    assert stranger.put(path, json=longer).status_code == 404
+    assert client.put(path, json={**longer, "minutes": 0}).status_code == 422
+    assert client.get("/api/days/2026-12-29").json()["activities"] == [first, second]
+
+    response = client.put(path, json=longer)
+    assert response.json() == {**longer, "id": first["id"]}
+    # It stays in its place.
+    assert client.get("/api/days/2026-12-29").json()["activities"] == [response.json(), second]
+
+    client.delete(path)
+    assert client.put(path, json=longer).status_code == 404
+
+
 @pytest.mark.parametrize("change", [{"minutes": 0}, {"minutes": 1441}, {"kcal": -1}, {"kind": ""}, {"intensity": "easy"}])
 def test_bad_activities_are_rejected(client, change):
     assert client.post("/api/activities", json={**RUN, **change}).status_code == 422
