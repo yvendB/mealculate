@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { type CSSProperties, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { type Account, type ApiError, fetchAccount, SIGNED_OUT } from './api.ts'
 import type { Fields } from './budget.ts'
 import { Icon } from './Icon.tsx'
@@ -6,12 +6,14 @@ import { LANGUAGES, TEXTS, TextsContext } from './language.ts'
 import { useLook } from './look.ts'
 import { Onboarding } from './Onboarding.tsx'
 import { Pantry } from './Pantry.tsx'
+import { GEAR, TABS } from './pages.ts'
 import { Planner } from './Planner.tsx'
 import { Settings } from './Settings.tsx'
 import { SignIn } from './SignIn.tsx'
-import { GEAR, Tabs } from './Tabs.tsx'
+import { Tabs } from './Tabs.tsx'
 import { UNITS, UnitsContext } from './units.ts'
 import { useRemembered } from './useRemembered.ts'
+import { useSwipe } from './useSwipe.ts'
 
 function onHashChange(callback: () => void) {
   window.addEventListener('hashchange', callback)
@@ -70,43 +72,52 @@ export default function App() {
   }, [])
 
   const onboarding = account?.is_new ?? false
-  let content = null
-  if (account && onboarding) {
-    content = (
-      <Onboarding
-        language={language}
-        onLanguage={setLanguage}
-        onFinished={() => changeAccount({ ...account, is_new: false })}
-      />
-    )
-  } else if (page === '#settings' && !loading) {
-    content = (
-      <Settings
-        look={look}
-        units={units}
-        onUnits={setUnits}
-        language={language}
-        onLanguage={setLanguage}
-        account={account}
-        onLeave={() => changeAccount(null)}
-        onGoalSaved={() => setEdits({})}
-      />
-    )
-  } else if (account) {
-    if (page === '#pantry') content = <Pantry />
-    else content = (
-        <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
+  // An unknown address shows the start page.
+  const current = Math.max(
+    TABS.findIndex((tab) => tab.page === page),
+    0,
+  )
+  const hasTabs = account !== null && !onboarding
+  const { next, handlers } = useSwipe(current, hasTabs ? TABS.length : 0, (index) => {
+    // Unlike setting the hash, this does not scroll before the next page is there.
+    history.pushState(null, '', TABS[index].page || location.pathname)
+    window.dispatchEvent(new Event('hashchange'))
+  })
+
+  function contentOf(page: string) {
+    if (account && onboarding)
+      return (
+        <Onboarding
+          language={language}
+          onLanguage={setLanguage}
+          onFinished={() => changeAccount({ ...account, is_new: false })}
+        />
       )
-  } else if (!loading) {
-    content = <SignIn error={error} onSignedIn={changeAccount} />
+    if (loading) return null
+    if (page === '#settings')
+      return (
+        <Settings
+          look={look}
+          units={units}
+          onUnits={setUnits}
+          language={language}
+          onLanguage={setLanguage}
+          account={account}
+          onLeave={() => changeAccount(null)}
+          onGoalSaved={() => setEdits({})}
+        />
+      )
+    if (!account) return <SignIn error={error} onSignedIn={changeAccount} />
+    if (page === '#pantry') return <Pantry />
+    return <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
   }
 
   return (
-    <main>
+    <main {...handlers}>
       <div className="top-edge" />
       <header className="top">
         <h1>WhatFits?</h1>
-        {account && !onboarding && <Tabs page={page} t={t} />}
+        {hasTabs && <Tabs current={current} t={t} />}
         {!account && page === '#settings' && (
           <a className="switch-page" href="#">
             {t.signIn}
@@ -120,7 +131,24 @@ export default function App() {
       </header>
 
       <TextsContext value={t}>
-        <UnitsContext value={units}>{content}</UnitsContext>
+        <UnitsContext value={units}>
+          <div className="pages">
+            {[current, next].map(
+              (index) =>
+                index !== null && (
+                  // The key keeps the next page as it is when it becomes the open one.
+                  <div
+                    key={index}
+                    className={index === current ? 'page' : 'page next'}
+                    style={{ '--side': index - current } as CSSProperties}
+                    inert={index !== current}
+                  >
+                    {contentOf(TABS[index].page)}
+                  </div>
+                ),
+            )}
+          </div>
+        </UnitsContext>
       </TextsContext>
     </main>
   )

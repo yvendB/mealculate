@@ -289,3 +289,35 @@ test('the tabs switch the page and start it at the top', async () => {
   expect(tab('Meals').getAttribute('aria-current')).toBeNull()
   expect(document.documentElement.scrollTop).toBe(0)
 })
+
+test('swiping sideways changes the page, scrolling does not', async () => {
+  mockApi(200, []) // The pantry
+  await renderApp()
+  const main = screen.getByRole('main')
+  Element.prototype.setPointerCapture = vi.fn()
+  vi.spyOn(main, 'clientWidth', 'get').mockReturnValue(400)
+
+  function swipe(...points: [x: number, y: number][]) {
+    const at = ([clientX, clientY]: [number, number]) => ({
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX,
+      clientY,
+    })
+    fireEvent.pointerDown(main, at(points[0]))
+    for (const point of points.slice(1)) fireEvent.pointerMove(main, at(point))
+    fireEvent.pointerUp(main, at(points.at(-1)!))
+  }
+  const open = () => document.querySelector('[aria-current]')!.getAttribute('aria-label')
+
+  swipe([300, 300], [295, 320], [60, 340])
+  expect(document.querySelectorAll('.page')).toHaveLength(1)
+
+  swipe([300, 300], [285, 300], [60, 300])
+  await waitFor(() => expect(open()).toBe('Pantry'))
+  expect(location.hash).toBe('#pantry')
+  expect(document.querySelectorAll('.page')).toHaveLength(1)
+
+  swipe([60, 300], [75, 300], [300, 300])
+  await waitFor(() => expect(open()).toBe('Meals'))
+})

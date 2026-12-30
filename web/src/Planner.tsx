@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   addToToday,
   deleteEntry,
@@ -307,7 +308,8 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
           onClose={() => setDialog(null)}
         />
       )}
-      {!(openMeal && eaten.length > 0) && toast}
+      {/* Not inside of the page, which moves when it is swiped away. */}
+      {!(openMeal && eaten.length > 0) && toast && createPortal(toast, document.body)}
     </>
   )
 }
