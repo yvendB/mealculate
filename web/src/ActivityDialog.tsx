@@ -60,20 +60,18 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
             setMessage('')
           }}
         />
-        <Choice
-          name={t.intensity}
-          className="three splits"
-          options={INTENSITIES}
-          value={intensity}
-          onChange={setIntensity}
-        >
-          {(option) => (
-            <>
-              <span>{t.intensities[option]}</span>
-              <small>{t.intensityHints[option]}</small>
-            </>
-          )}
-        </Choice>
+        <div className="titled">
+          <p aria-hidden="true">{t.intensity}</p>
+          <Choice
+            name={t.intensity}
+            className="three"
+            options={INTENSITIES}
+            value={intensity}
+            onChange={setIntensity}
+          >
+            {(option) => t.intensities[option]}
+          </Choice>
+        </div>
         <label className="input">
           {t.duration}
           <span>

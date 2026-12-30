@@ -87,11 +87,6 @@ export const de: Texts = {
   duration: 'Dauer',
   sportInGoal: 'Falls dein Tagesziel schon Sport enthält, berechne es in den Einstellungen neu.',
   intensities: { light: 'Leicht', moderate: 'Mittel', vigorous: 'Hart' },
-  intensityHints: {
-    light: 'Singen geht',
-    moderate: 'Reden geht',
-    vigorous: 'Reden schwer',
-  },
   sports: {
     aerobics: 'Aerobic',
     badminton: 'Badminton',

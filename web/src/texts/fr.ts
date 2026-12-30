@@ -88,11 +88,6 @@ export const fr: Texts = {
   duration: 'Durée',
   sportInGoal: 'Si ton objectif inclut déjà le sport, recalcule-le dans les réglages.',
   intensities: { light: 'Légère', moderate: 'Modérée', vigorous: 'Intense' },
-  intensityHints: {
-    light: 'chanter: oui',
-    moderate: 'parler: oui',
-    vigorous: 'parler: dur',
-  },
   sports: {
     aerobics: 'Aérobic',
     badminton: 'Badminton',

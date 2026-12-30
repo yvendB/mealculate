@@ -94,12 +94,6 @@ export const en = {
   duration: 'Duration',
   sportInGoal: 'If your daily goal already includes sport, calculate it again in the settings.',
   intensities: { light: 'Light', moderate: 'Moderate', vigorous: 'Vigorous' },
-  /** How to tell the intensity. Three of them are next to each other. */
-  intensityHints: {
-    light: 'can sing',
-    moderate: 'can talk',
-    vigorous: 'can hardly talk',
-  },
   sports: {
     aerobics: 'Aerobics',
     badminton: 'Badminton',
