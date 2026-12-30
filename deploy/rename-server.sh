@@ -20,10 +20,9 @@ flock 9
 for volume in mealculate_pantry mealculate_certificates; do
   ! docker volume inspect "$volume" > /dev/null 2>&1 || { echo "$volume exists already"; exit 1; }
 done
-address() { getent ahostsv4 "$1" | awk 'NR == 1 { print $1 }'; }
-old_domain=$(sed -n 's/^DOMAIN=//p' "$old/.env")
-[ -n "$(address "$domain")" ] && [ "$(address "$domain")" = "$(address "$old_domain")" ] ||
-  { echo "$domain does not point to the same address as $old_domain"; exit 1; }
+address=$(getent ahostsv4 "$domain" | awk 'NR == 1 { print $1 }')
+own_address=$(curl -fsS "${ADDRESS_URL:-https://checkip.amazonaws.com}")
+[ "$address" = "$own_address" ] || { echo "$domain points to '$address', not to $own_address"; exit 1; }
 
 undo() {
   trap - ERR
