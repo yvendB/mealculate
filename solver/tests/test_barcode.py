@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from whatfits import barcode
+from mealculate import barcode
 
 # Real codes, verified against Open Food Facts.
 NUTELLA = "3017620422003"          # EAN-13

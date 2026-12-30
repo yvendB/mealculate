@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, StringConstraints
 import database
 from database import Database, Row
 from sessions import CurrentAccount
-from whatfits import Meal
+from mealculate import Meal
 
 router = APIRouter(prefix="/api")
 

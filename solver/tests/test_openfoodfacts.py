@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from whatfits.openfoodfacts import Match, _to_match, parse_quantity
+from mealculate.openfoodfacts import Match, _to_match, parse_quantity
 
 
 # --------------------------------------------------------------------------

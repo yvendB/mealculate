@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from test_products import BEANS, RICE, add
-from whatfits import Budget, solve
+from mealculate import Budget, solve
 
 
 @pytest.fixture

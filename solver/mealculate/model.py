@@ -1,4 +1,4 @@
-"""Core data model for the WhatFits solver.
+"""Core data model for the Mealculate solver.
 
 The one idea that separates this from a plain calculator is the *portion
 grid*: every food declares the amounts a person can realistically serve, and

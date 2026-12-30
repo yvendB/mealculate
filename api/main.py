@@ -24,7 +24,7 @@ import diary
 import products
 from database import Database
 from sessions import CurrentAccount
-from whatfits import Budget, MassGrid, Meal, PackGrid, Portion, Suggestion, solve
+from mealculate import Budget, MassGrid, Meal, PackGrid, Portion, Suggestion, solve
 
 WEB_PAGE = Path(__file__).resolve().parent.parent / "web" / "dist"
 
@@ -40,7 +40,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
 
 
-app = FastAPI(title="WhatFits API", lifespan=lifespan)
+app = FastAPI(title="Mealculate API", lifespan=lifespan)
 app.include_router(accounts.router)
 app.include_router(products.router)
 app.include_router(diary.router)

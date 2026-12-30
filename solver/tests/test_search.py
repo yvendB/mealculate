@@ -7,8 +7,8 @@ import itertools
 import pytest
 
 from conftest import make_product
-from whatfits import Budget, MassGrid, Meal, PackGrid, Weights, load_pantry, score, solve
-from whatfits.scoring import DEFAULT_WEIGHTS
+from mealculate import Budget, MassGrid, Meal, PackGrid, Weights, load_pantry, score, solve
+from mealculate.scoring import DEFAULT_WEIGHTS
 
 W = DEFAULT_WEIGHTS
 

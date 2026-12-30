@@ -10,7 +10,7 @@ export interface Pack {
 const FRACTIONS: Record<number, string> = { 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' }
 
 /** "1 1/2 tins (190 g)", written like the solver does it (_format_packs in
-    solver/whatfits/model.py), so amountText() can translate it. */
+    solver/mealculate/model.py), so amountText() can translate it. */
 export function packAmount(count: number, pack: Pack): string {
   const whole = Math.floor(count)
   const fraction = FRACTIONS[count - whole]

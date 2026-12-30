@@ -1,6 +1,6 @@
 {
-  "name": "WhatFits?",
-  "short_name": "WhatFits",
+  "name": "Mealculate",
+  "short_name": "Mealculate",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#252a34",
