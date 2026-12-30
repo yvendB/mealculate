@@ -343,7 +343,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
       )}
       {dialog === 'activity' && (
         <ActivityDialog
-          weightKg={saved?.body?.weight_kg ?? null}
+          body={saved?.body ?? null}
           onClose={() => setDialog(null)}
           onSaved={async (activity) => {
             setDialog(null)

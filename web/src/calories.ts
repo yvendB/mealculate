@@ -1,5 +1,6 @@
 import { numberText } from './language.ts'
 import type { Texts } from './texts/en.ts'
+import type { SavedBody } from './api.ts'
 import { KG_PER_POUND, type Units } from './units.ts'
 
 /** How active the days are without sport, because sport is tracked on its own. */
@@ -22,6 +23,14 @@ export interface Body {
   activity: DailyLife
   direction: Direction
   kg_per_week: number
+}
+
+/** null if something is missing that the calories depend on. */
+export function complete(saved: SavedBody | null): Body | null {
+  if (!saved) return null
+  const { height_cm, activity, direction, kg_per_week } = saved
+  if (height_cm === null || !activity || !direction || kg_per_week === null) return null
+  return { ...saved, height_cm, activity, direction, kg_per_week }
 }
 
 /** Used when the age is not given. */

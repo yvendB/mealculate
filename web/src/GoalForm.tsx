@@ -1,10 +1,11 @@
 import { type FormEvent, useRef, useState } from 'react'
 import { type Goal, type SavedBody, setBody, setGoal } from './api.ts'
-import type { Body } from './calories.ts'
+import { type Body, complete, dailyCalories, warning as bodyWarningFor } from './calories.ts'
 import { GoalCalculator } from './GoalCalculator.tsx'
 import { Icon } from './Icon.tsx'
 import { apiText, useTexts } from './language.ts'
 import { Section } from './Section.tsx'
+import { useUnits } from './units.ts'
 import { splitProblem, SPLITS, toGrams, toPercent } from './macros.ts'
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
 
 export function GoalForm({ goal, body, submitText, cancelText, onCancel, onSaved }: Props) {
   const t = useTexts()
+  const units = useUnits()
   const firstShare = useRef<HTMLInputElement>(null)
   const [kcal, setKcal] = useState(goal ? String(goal.kcal) : '')
   // The shares of carbs, protein and fat in percent. Empty means no goal.
@@ -45,6 +47,12 @@ export function GoalForm({ goal, body, submitText, cancelText, onCancel, onSaved
   let summary = t.noGoal
   if (split) summary = t.splits[split.name]
   else if (shares.some((share) => share !== '')) summary = shares.map((share) => share || '–').join('/')
+
+  function calculated(body: Body) {
+    setNewBody(body)
+    setKcal(String(dailyCalories(body)))
+    setBodyWarning(bodyWarningFor(body, units, t))
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -83,15 +91,16 @@ export function GoalForm({ goal, body, submitText, cancelText, onCancel, onSaved
         </span>
       </label>
       {/* Someone without a goal probably does not know the number yet. */}
-      <Section title={t.calculator} open={goal === null}>
-        <GoalCalculator
-          saved={body}
-          onResult={(result, warning, body) => {
-            setNewBody(body)
-            setKcal(String(result))
-            setBodyWarning(warning)
-          }}
-        />
+      <Section
+        title={t.calculator}
+        open={goal === null}
+        onOpen={() => {
+          // The weight may be newer than the goal, because sport asks for it too.
+          const last = complete(body)
+          if (last && !newBody) calculated(last)
+        }}
+      >
+        <GoalCalculator saved={body} onResult={calculated} />
       </Section>
       <Section title={t.macros} summary={summary} open={problem !== ''}>
         <fieldset className="splits">

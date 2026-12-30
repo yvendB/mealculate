@@ -1,13 +1,6 @@
 import { useState } from 'react'
 import type { SavedBody } from './api.ts'
-import {
-  ACTIVITIES,
-  type Body,
-  type DailyLife,
-  dailyCalories,
-  type Direction,
-  warning,
-} from './calories.ts'
+import { ACTIVITIES, type Body, type DailyLife, type Direction } from './calories.ts'
 import { ExamplesDialog } from './ExamplesDialog.tsx'
 import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
@@ -78,10 +71,10 @@ interface Props {
   /** null if nothing was typed in before. */
   saved: SavedBody | null
   /** Called with every change that gives a result. */
-  onResult: (kcal: number, warning: string, body: Body) => void
+  onResult: (body: Body) => void
 }
 
-/** Works out the calories per day. */
+/** Asks for everything that the calories per day depend on. */
 export function GoalCalculator({ saved, onResult }: Props) {
   const t = useTexts()
   const units = useUnits()
@@ -94,7 +87,7 @@ export function GoalCalculator({ saved, onResult }: Props) {
     const next = { ...fields, ...part }
     setFields(next)
     const body = toBody(next, units)
-    if (body) onResult(dailyCalories(body), warning(body, units, t), body)
+    if (body) onResult(body)
   }
 
   const bodyUnit = units === 'us' ? 'lb' : 'kg'

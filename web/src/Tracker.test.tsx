@@ -774,7 +774,7 @@ test('cancelling leaves the suggestion as it was, and nothing cannot be tracked'
   expect(trackedFoods()).toEqual([])
 })
 
-test('sport is added on top of the goal, and asks for the weight only once', async () => {
+test('sport is added on top of the goal', async () => {
   startServer({ goal: { ...GOAL, carbs_g: 250 }, entries: [LUNCH] })
   render(<App />)
   await caloriesLeft('1200')
@@ -793,7 +793,7 @@ test('sport is added on top of the goal, and asks for the weight only once', asy
   expect(list.getByText('30 min')).toBeTruthy()
 
   await click('Add activity')
-  expect(screen.queryByLabelText(/^Weight/)).toBeNull()
+  expect(field('Weight').value).toBe('80')
   await click('Cancel')
 
   await click('Remove Running (10 km/h)')
@@ -815,4 +815,26 @@ test('the calculator remembers pounds, feet and inches', async () => {
   expect(values.map((label) => within(screen.getByRole('group', { name: 'Calculator' })).getByLabelText<HTMLInputElement>(label, { exact: false }).value)).toEqual(
     ['176.4', '5', '10.9', '30', 'male', 'standing', '1'],
   )
+})
+
+test('a weight changed for sport is used for the next goal', async () => {
+  const body = { weight_kg: 80, height_cm: 180, age: 30, sex: 'male', activity: 'sitting', direction: 'keep', kg_per_week: 0 } as const
+  startServer({ goal: { ...GOAL, kcal: 2140 }, body })
+  render(<App />)
+  await caloriesLeft('2140')
+
+  await click('Add activity')
+  fill('Sport or intensity', 'running')
+  fill('Duration', '60')
+  fill('Weight', '90')
+  await click('Add')
+  await caloriesLeft('2887')
+
+  await openGoal()
+  // The goal itself has not changed.
+  expect(field('Calories per day').value).toBe('2140')
+  fireEvent.click(screen.getByText('Calculator'))
+  expect(field('Weight').value).toBe('90')
+  expect(field('Height').value).toBe('180')
+  await waitFor(() => expect(field('Calories per day').value).toBe('2260'))
 })
