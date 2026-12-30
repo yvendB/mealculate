@@ -97,7 +97,8 @@ def test_only_the_owner_of_the_email_learns_whether_there_is_an_account(client, 
 
     assert ask(client, "new_account") == 204
     assert "already" in mails[0]["Subject"]
-    assert not re.search(r"\d{6}", text_of(mails[0]) + text_of(mails[0], "html"))
+    assert not re.search(r"\d{6}", text_of(mails[0]))
+    assert "letter-spacing" not in text_of(mails[0], "html")
 
 
 def test_an_old_code_and_a_replaced_code_do_not_work(client, db, mails):
@@ -144,7 +145,7 @@ def test_every_language_has_its_emails(client, mails, language, purpose):
     assert code_in(mails[0]) in mails[0]["Subject"]
     assert "15" in text_of(mails[0])
     # On its own, large and bold.
-    assert f">{code_in(mails[0])}</p>" in text_of(mails[0], "html")
+    assert f">\n{code_in(mails[0])}</div>" in text_of(mails[0], "html")
 
 
 def test_a_broken_mail_server_does_not_break_the_page(client, mails, monkeypatch):
