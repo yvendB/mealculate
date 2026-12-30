@@ -112,6 +112,7 @@ def send(to: str, kind: Kind, language: Language, code: str, minutes: int) -> No
     message["From"] = f"Mealculate <{SENDER}>"
     message["To"] = to
     message.set_content(text.format(code=code, minutes=minutes))
+    message.add_alternative(as_html(text).format(code=code, minutes=minutes), subtype="html")
     try:
         with connect() as server:
             if USER:
@@ -119,6 +120,13 @@ def send(to: str, kind: Kind, language: Language, code: str, minutes: int) -> No
             server.send_message(message)
     except (OSError, smtplib.SMTPException):  # OSError: no connection
         logging.getLogger("uvicorn.error").exception("Could not send an email")
+
+
+def as_html(text: str) -> str:
+    """The same text with a large code. No colours, so it also fits a dark inbox."""
+    code = '<p style="font-size: 36px; font-weight: 800; letter-spacing: 6px">{code}</p>'
+    paragraphs = [code if part == "{code}" else f"<p>{part}</p>" for part in text.split("\n\n")]
+    return f'<div style="font: 16px/1.5 sans-serif">{"".join(paragraphs)}</div>'
 
 
 def connect() -> smtplib.SMTP:
