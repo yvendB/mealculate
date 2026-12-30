@@ -194,7 +194,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     action: () => Promise<void>,
     undo: () => Promise<unknown>,
   ) {
-    const fold = foldAway(row)
+    const fold = foldAway([row])
     folded.current = fold ? { row, fold } : null
     const removed = await remove(
       what,

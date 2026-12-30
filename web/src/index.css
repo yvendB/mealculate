@@ -1569,8 +1569,110 @@ a.button.google {
   background: var(--danger);
 }
 
+/* ---------- selecting several products ---------- */
+
+.pantry-title {
+  display: flex;
+  align-items: center;
+}
+
+/* Holding a product selects it, and not its text. */
+.pantry .product {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The whole row can be tapped. Its button must not get smaller then, because the
+   area is placed inside of it as long as it is scaled. */
+.selecting li {
+  position: relative;
+}
+
+.selecting .product::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+
+.selecting .product:active {
+  scale: none;
+}
+
+.selecting .toggle {
+  opacity: 0.4;
+}
+
+.selecting li:has([aria-pressed='true']) {
+  background: var(--well);
+}
+
+.check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--muted);
+  color: transparent;
+}
+
+.check svg {
+  width: 16px;
+  height: 16px;
+}
+
+[aria-pressed='true'] ~ .check {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--ground);
+}
+
+/* The last product can be scrolled out from under the bar. */
+.selecting {
+  margin-bottom: 76px;
+}
+
+.selection {
+  position: fixed;
+  z-index: 2;
+  inset: auto 16px calc(var(--tab-bar) + 16px);
+  display: flex;
+  align-items: center;
+  max-width: 420px;
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 8px 4px 8px 16px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 1px var(--raised),
+    0 4px 24px rgb(0 0 0 / 45%);
+  font-weight: 600;
+  animation: toast var(--move);
+}
+
+.selection > span {
+  flex: 1;
+}
+
+.selection .button {
+  background: var(--raised);
+  transition: opacity var(--move);
+}
+
+/* The question needs its place. */
+.selection:has(.confirming) .button {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* The question covers the switch, so that the text next to it keeps its lines. */
-.pantry .trash.confirming {
+.pantry .trash.confirming,
+.selection .trash.confirming {
   margin-left: calc(52px - var(--asking));
   background: var(--card);
 }

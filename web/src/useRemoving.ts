@@ -13,7 +13,7 @@ export function useConfirming<Key>() {
 }
 
 /**
- * A row that is new in a list, or back in it, pushes the others apart.
+ * Rows that are new in a list, or back in it, push the others apart.
  *
  * @param keys of all rows in their order, undefined until they are loaded
  */
@@ -23,9 +23,8 @@ export function useUnfold(list: RefObject<HTMLElement | null>, keys?: (string | 
     const before = shown.current
     shown.current = keys
     if (!before) return
-    keys?.forEach((key, index) => {
-      if (!before.includes(key)) unfold(list.current!.children[index] as HTMLElement)
-    })
+    const rows = [...(list.current?.children ?? [])] as HTMLElement[]
+    unfold(rows.filter((_, index) => keys && !before.includes(keys[index])))
   })
 }
 

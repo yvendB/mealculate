@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { addProduct, changeProduct, deleteProduct, fetchProducts, type Product } from './api.ts'
+import { Icon } from './Icon.tsx'
 import { apiText, numberText, packUnit, useTexts } from './language.ts'
 import { ProductDialog } from './ProductDialog.tsx'
 import { foldAway } from './removed.ts'
 import type { Texts } from './texts/en.ts'
+import { SelectionBar } from './SelectionBar.tsx'
 import { Toast } from './Toast.tsx'
 import { TrashButton } from './TrashButton.tsx'
 import { foodWeight, fromGrams, type Units, useUnits } from './units.ts'
 import { useKept } from './useKept.ts'
+import { useLongPress } from './useLongPress.ts'
 import { useConfirming, useDone, useUnfold } from './useRemoving.ts'
 
 /** Keeps something short in one line. */
@@ -21,6 +24,13 @@ function portionText({ portions }: Product, units: Units, t: Texts): string {
     )
   const pack = t.packWeight(foodWeight(portions.pack_g, units, t), packUnit(portions.unit, t))
   return portions.open_g > 0 ? `${pack}, ${t.open(foodWeight(portions.open_g, units, t))}` : pack
+}
+
+/** Waits for all of them, also if one fails. */
+async function forEach<Item>(items: Item[], action: (item: Item) => Promise<unknown>) {
+  const results = await Promise.allSettled(items.map(action))
+  const failed = results.find((result) => result.status === 'rejected')
+  if (failed) throw failed.reason
 }
 
 /** Everything the suggestions are made from. */
@@ -58,6 +68,24 @@ export function Pantry() {
     load()
   }, [load])
 
+  /** Set while products are being selected. */
+  const [selection, setSelection] = useState<number[] | null>(null)
+  const chosen = products?.filter(({ id }) => selection?.includes(id)) ?? []
+
+  function select(ids: number[]) {
+    // Its message would be on top of the bar for the selection.
+    clear()
+    setConfirming(null)
+    setSelection(ids)
+  }
+  const press = useLongPress((product: Product) => selection ?? select([product.id]))
+
+  function tap(product: Product) {
+    if (!selection) return setEditing(product)
+    const { id } = product
+    setSelection(selection.includes(id) ? selection.filter((one) => one !== id) : [...selection, id])
+  }
+
   /** Says if it worked, and shows the error if not. */
   async function change(action: () => Promise<unknown>) {
     setBusy(true)
@@ -66,6 +94,8 @@ export function Pantry() {
       await load()
       return true
     } catch (reason) {
+      // With several products, some of them may have changed.
+      await load()
       setError((reason as Error).message)
       return false
     } finally {
@@ -73,28 +103,57 @@ export function Pantry() {
     }
   }
 
-  const setInStock = (product: Product, in_stock: boolean) =>
-    change(() => changeProduct(product.id, { ...product, in_stock }))
+  const nameOf = (some: Product[]) => (some.length === 1 ? some[0].name : t.foods(some.length))
 
-  async function remove(product: Product, row: HTMLElement) {
+  const setInStock = (some: Product[], in_stock: boolean) =>
+    change(() => forEach(some, (one) => changeProduct(one.id, { ...one, in_stock })))
+
+  async function switchChosen(in_stock: boolean) {
+    const changed = chosen.filter((one) => one.in_stock !== in_stock)
+    setSelection(null)
+    if (await setInStock(changed, in_stock))
+      report((in_stock ? t.switchedOn : t.switchedOff)(nameOf(changed)), () =>
+        forEach(changed, (one) => changeProduct(one.id, one)),
+      )
+  }
+
+  async function remove(some: Product[]) {
+    const ids = some.map(({ id }) => id)
+    const fold = foldAway(
+      products!.flatMap(({ id }, index) =>
+        ids.includes(id) ? [list.current!.children[index] as HTMLElement] : [],
+      ),
+    )
     setConfirming(null)
-    const fold = foldAway(row)
+    setSelection(null)
     const worked = await change(async () => {
       try {
-        await Promise.all([deleteProduct(product.id), fold?.finished])
-        // Without waiting for the new list, so that the row is gone in the same moment
+        await Promise.all([forEach(ids, deleteProduct), fold?.finished])
+        // Without waiting for the new list, so that the rows are gone in the same moment
         // in which the animation ends.
-        flushSync(() => setProducts(products!.filter(({ id }) => id !== product.id)))
+        flushSync(() => setProducts(products!.filter(({ id }) => !ids.includes(id))))
       } finally {
         fold?.end()
       }
     })
-    if (worked) report(t.removed(product.name), () => addProduct(product))
+    if (worked) report(t.removed(nameOf(some)), () => forEach(some, addProduct))
   }
 
   return (
     <section className="pantry" aria-label={t.pantry}>
-      <h2>{t.pantry}</h2>
+      <div className="pantry-title">
+        <h2>{t.pantry}</h2>
+        {(selection || (products && products.length > 0)) && (
+          <button
+            type="button"
+            className="button"
+            disabled={busy}
+            onClick={() => (selection ? setSelection(null) : select([]))}
+          >
+            {selection ? t.done : t.selectFoods}
+          </button>
+        )}
+      </div>
       <div className="pantry-head">
         <p>{t.pantryHelp}</p>
         <button type="button" className="button strong" onClick={() => setEditing('new')}>
@@ -106,10 +165,15 @@ export function Pantry() {
         {apiText(error, t) || (products?.length === 0 && t.pantryEmpty)}
       </p>
 
-      <ul className="products" ref={list}>
+      <ul className={selection ? 'products selecting' : 'products'} ref={list}>
         {products?.map((product) => (
           <li key={product.id} className={product.in_stock ? '' : 'out'}>
-            <button type="button" className="product" onClick={() => setEditing(product)}>
+            <button
+              type="button"
+              className="product"
+              aria-pressed={selection ? selection.includes(product.id) : undefined}
+              {...press(product, () => tap(product))}
+            >
               <span className="name">{product.name}</span>
               <span className="detail">
                 {together(`${numberText(product.kcal, t)} kcal ${t.per100g.toLowerCase()} ·`)}{' '}
@@ -127,15 +191,22 @@ export function Pantry() {
               className="toggle"
               aria-label={t.inStock(product.name)}
               checked={product.in_stock}
-              onChange={(event) => setInStock(product, event.target.checked)}
+              disabled={selection !== null}
+              onChange={(event) => setInStock([product], event.target.checked)}
             />
-            <TrashButton
-              name={product.name}
-              confirming={confirming === product.id}
-              disabled={busy}
-              onAsk={() => setConfirming(product.id)}
-              onRemove={(row) => remove(product, row)}
-            />
+            {selection ? (
+              <span className="check">
+                <Icon path="M5 12.5l4.5 4.5L19 7.5" />
+              </span>
+            ) : (
+              <TrashButton
+                name={product.name}
+                confirming={confirming === product.id}
+                disabled={busy}
+                onAsk={() => setConfirming(product.id)}
+                onRemove={() => remove([product])}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -151,6 +222,16 @@ export function Pantry() {
         />
       )}
       {/* Not inside of the page, which moves when it is swiped away. */}
+      {chosen.length > 0 &&
+        createPortal(
+          <SelectionBar
+            count={chosen.length}
+            on={chosen.every(({ in_stock }) => !in_stock)}
+            onSwitch={() => switchChosen(chosen.every(({ in_stock }) => !in_stock))}
+            onRemove={() => remove(chosen)}
+          />,
+          document.body,
+        )}
       {done &&
         createPortal(
           <Toast
