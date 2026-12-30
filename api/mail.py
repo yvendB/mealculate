@@ -107,16 +107,24 @@ TEXTS: dict[Language, dict[Kind, tuple[str, str]]] = {
 }
 
 
-def send(to: str, kind: Kind, language: Language, code: str, minutes: int) -> None:
-    """Runs after the answer has been sent, so a problem only shows up in the log."""
+def send(
+    to: str,
+    kind: Kind,
+    language: Language,
+    code: str,
+    minutes: int,
+    footer: tuple[str, str] | None = None,
+) -> None:
+    """Runs after the answer has been sent, so a problem only shows up in the log. The
+    footer is a link: its text and its address."""
     subject, text = TEXTS[language][kind]
     message = EmailMessage()
     message["Subject"] = subject.format(code=code)
     message["From"] = f"Mealculate <{SENDER}>"
     message["To"] = to
     text = text.format(code=code, minutes=minutes)
-    message.set_content(text)
-    message.add_alternative(as_html(text, code, language), subtype="html")
+    message.set_content(text + "\n\n{}: {}".format(*footer) if footer else text)
+    message.add_alternative(as_html(text, code, language, footer), subtype="html")
     # The banner is part of the email. Many mail apps block pictures from the internet.
     message.get_payload()[1].add_related(BANNER, "image", "png", cid="<banner>")
     try:
@@ -143,7 +151,7 @@ PAGE = """\
   style="display: block; width: 100%; height: auto; border-radius: 20px 20px 0 0"></td></tr>
 <tr><td style="padding: 16px 28px 20px">{content}</td></tr>
 </table>
-</td></tr>
+{footer}</td></tr>
 </table>
 </body>
 </html>
@@ -157,13 +165,23 @@ FIRST = '<p style="margin: 12px 0">{}</p>'
 REST = '<p style="margin: 12px 0; font-size: 14px; line-height: 21px; color: #4f5663">{}</p>'
 
 
-def as_html(text: str, code: str, language: Language) -> str:
+FOOTER = """\
+<p style="margin: 16px 0 0; font: 13px/20px Helvetica, Arial, sans-serif">
+<a href="{1}" style="color: #4f5663">{0}</a></p>
+"""
+
+
+def as_html(
+    text: str, code: str, language: Language, footer: tuple[str, str] | None = None
+) -> str:
     """The same text as in the plain version, with a large code."""
     first, *rest = text.split("\n\n")
     content = FIRST.format(first)
     for part in rest:
         content += CODE.format(code=code) if part == code else REST.format(part)
-    return PAGE.format(language=language, content=content)
+    return PAGE.format(
+        language=language, content=content, footer=FOOTER.format(*footer) if footer else ""
+    )
 
 
 def connect() -> smtplib.SMTP:
