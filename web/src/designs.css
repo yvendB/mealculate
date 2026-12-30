@@ -21,6 +21,10 @@
   --bar-2: #ff2e63;
   --bar-3: var(--ink);
 
+  /* The second half of the name, next to the accent. It is large text, so 3:1
+     is enough. */
+  --name-2: light-dark(#046463, #06a5a8);
+
   /* The card of the selected meal: a middle shade, so it is lighter than the
      other cards in dark mode and darker in light mode. */
   --chosen: light-dark(#6c758c, #586175);
@@ -44,6 +48,7 @@
   --accent: light-dark(#856b59, #ceab93);
   --bar-2: var(--ink);
   --bar-3: light-dark(#ceab93, #ad8b73);
+  --name-2: #ad8b73;
 
   --chosen: #83614c;
   --chosen-ink: #ffffff;
@@ -66,6 +71,7 @@
   --accent: light-dark(#4f8d90, #a6e3e9);
   --bar-2: var(--ink);
   --bar-3: light-dark(#a6e3e9, #71c9ce);
+  --name-2: light-dark(#28777d, #71c9ce);
 
   --chosen: #28777d;
   --chosen-ink: #ffffff;
@@ -88,6 +94,7 @@
   --accent: light-dark(#667164, #a2b29f);
   --bar-2: var(--ink);
   --bar-3: light-dark(#a2b29f, #798777);
+  --name-2: #798777;
 
   --chosen: #63705f;
   --chosen-ink: #ffffff;
@@ -110,6 +117,7 @@
   --accent: light-dark(#7071c8, #b1b2ff);
   --bar-2: var(--ink);
   --bar-3: light-dark(#aac4ff, #6d70d6);
+  --name-2: light-dark(#4f7fd6, #6d70d6);
 
   --chosen: #5b5dc0;
   --chosen-ink: #ffffff;

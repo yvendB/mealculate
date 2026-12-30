@@ -128,7 +128,9 @@ export default function App() {
     <main {...handlers}>
       <div className="top-edge" />
       <header className="top">
-        <h1>Mealculate</h1>
+        <h1>
+          <span>Meal</span>culate
+        </h1>
         {hasTabs && <Tabs current={current} t={t} />}
         {!account && page === '#settings' && (
           <a className="switch-page" href="#">

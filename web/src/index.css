@@ -114,7 +114,12 @@ main {
 
 h1 {
   flex: 1;
+  color: var(--name-2);
   font: 800 20px/44px var(--display);
+}
+
+h1 span {
+  color: var(--accent);
 }
 
 .switch-page {
