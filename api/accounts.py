@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 import database
@@ -137,14 +137,16 @@ def sign_up_rules() -> SignUpRules:
 
 
 @router.post("/email-codes", status_code=204)
-def send_code(request: CodeRequest, tasks: BackgroundTasks, db: Database) -> None:
+def send_code(
+    request: CodeRequest, http: Request, tasks: BackgroundTasks, db: Database
+) -> None:
     """The answer is the same with and without an account, and so is the time it
     takes, so nobody can find out which emails are registered."""
     if not mail.HOST:
         raise HTTPException(404, "This server does not send emails.")
     if request.purpose == "new_account":
         check_invite(request.invite_code)
-    login_limit.mails.start_try(request.email)
+    login_limit.start_mail(http.client.host, request.email, request.purpose == "new_account")
 
     code = f"{secrets.randbelow(1_000_000):06}"
     database.save_email_code(db, request.email, code, CODE_MINUTES)
@@ -155,14 +157,19 @@ def send_code(request: CodeRequest, tasks: BackgroundTasks, db: Database) -> Non
             kind = "known_account"
     elif kind == "new_password":
         return  # there is no password to replace
+    if kind == "new_password":
+        login_limit.password_mails.start_try(login_limit.EVERYONE)
     tasks.add_task(mail.send, request.email, kind, request.language, code, CODE_MINUTES)
 
 
 @router.post("/account", status_code=201)
-def create_account(new: NewAccount, response: Response, db: Database) -> AccountOut:
+def create_account(
+    new: NewAccount, http: Request, response: Response, db: Database
+) -> AccountOut:
     check_invite(new.invite_code)
     if mail.HOST:
         use_code(db, new.email, new.code)
+    login_limit.start_new_account(http.client.host)
     account = database.insert_account(db, new.email, hasher.hash(new.password))
     if account is None:
         raise HTTPException(409, "There already is an account with this email.")

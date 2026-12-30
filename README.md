@@ -94,12 +94,15 @@ that scripts cannot read. After 10 wrong passwords an email has to wait 15 minut
 With `SMTP_HOST`, `SMTP_USER` and `SMTP_PASSWORD` set, the app sends emails
 ([`api/mail.py`](api/mail.py)): a new account needs a six-digit code from its inbox,
 and so does replacing a forgotten password. It is a code and not a link, because a link
-would open the browser instead of the app on the home screen.
+would open the browser instead of the app on the home screen. How many emails and new
+accounts there can be a day, from one IP address and in total, is in
+[`api/login_limit.py`](api/login_limit.py).
 To change the tables, add a new file to `api/migrations/`; the API runs it once at
 the next start.
 
-A server that everyone can reach needs two settings: `COOKIE_SECURE=1` sends the
-cookie only over HTTPS, and with `INVITE_CODE=...` only people who know the code can
+A server that everyone can reach needs these settings: `COOKIE_SECURE=1` sends the
+cookie only over HTTPS. Behind a proxy, `FORWARDED_ALLOW_IPS` says which proxy may tell
+the app the IP address of a visitor, or the limits count everyone as one. With `INVITE_CODE=...` only people who know the code can
 create an account. [`deploy/`](deploy/README.md) sets up such a server on AWS.
 
 To run the whole app the way a server does, in one Docker image and without

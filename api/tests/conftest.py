@@ -37,8 +37,9 @@ def db():
 def visitor(db):
     """A browser that is not signed in."""
     app.dependency_overrides[database.get_connection] = lambda: db
-    for limit in (login_limit.passwords, login_limit.codes, login_limit.mails):
-        limit.tries.clear()
+    for limit in vars(login_limit).values():
+        if isinstance(limit, login_limit.Limit):
+            limit.tries.clear()
     yield TestClient(app)
     app.dependency_overrides.clear()
 

@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 
 import pytest
+from fastapi.testclient import TestClient
 
 import accounts
 import login_limit
 from conftest import PASSWORD
+from main import app
 
 ME = "me@example.com"
 NEW_PASSWORD = "a completely new one"
@@ -154,3 +156,31 @@ def test_a_broken_mail_server_does_not_break_the_page(client, mails, monkeypatch
 
     monkeypatch.setattr("mail.connect", connect)
     assert ask(client, "new_password") == 204
+
+
+def test_one_ip_address_cannot_ask_for_many_codes(client, mails):
+    for i in range(login_limit.mails_per_ip.most):
+        assert ask(client, "new_account", f"{i}@example.com") == 204
+    assert ask(client, "new_account", "one.more@example.com") == 429
+    assert ask(client, "new_password") == 429
+    assert len(mails) == login_limit.mails_per_ip.most
+
+    # The refused tries do not count against the email itself.
+    elsewhere = TestClient(app, client=("192.0.2.1", 1))
+    assert ask(elsewhere, "new_password") == 204
+
+
+def test_masses_of_sign_ups_do_not_block_new_passwords(client, mails, monkeypatch):
+    monkeypatch.setattr(login_limit.sign_up_mails, "most", 1)
+    assert ask(client, "new_account", "a@example.com") == 204
+    assert ask(client, "new_account", "b@example.com") == 429
+    assert ask(client, "new_password") == 204
+
+
+def test_the_limit_for_new_passwords_does_not_tell_who_has_an_account(client, mails, monkeypatch):
+    monkeypatch.setattr(login_limit.password_mails, "most", 1)
+    # Without an account no email is sent, so it does not count.
+    assert ask(client, "new_password", "nobody@example.com") == 204
+    assert ask(client, "new_password") == 204
+    assert ask(client, "new_password") == 429
+    assert ask(client, "new_password", "nobody@example.com") == 429

@@ -319,6 +319,10 @@ export const de: Texts = {
       'Zu viele falsche Codes. Versuch es in # Minuten nochmal.',
     'Too many emails. Try again in # minutes.':
       'Zu viele E-Mails. Versuch es in # Minuten nochmal.',
+    'Too many emails today. Try again tomorrow.':
+      'Heute wurden zu viele E-Mails verschickt. Versuch es morgen nochmal.',
+    'Too many new accounts today. Try again tomorrow.':
+      'Heute gab es zu viele neue Konten. Versuch es morgen nochmal.',
     'This entry no longer exists.': 'Diesen Eintrag gibt es nicht mehr.',
     'This product no longer exists.': 'Dieses Produkt gibt es nicht mehr.',
     'This barcode has a typo.': 'Dieser Barcode hat einen Tippfehler.',
