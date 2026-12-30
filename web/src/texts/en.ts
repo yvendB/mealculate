@@ -194,6 +194,14 @@ export const en = {
   inviteCode: 'Invite code',
   haveAccount: 'I already have an account',
   newHere: 'I am new here',
+  forgotPassword: 'Forgot password?',
+  chooseNewPassword: 'Choose a new password',
+  sendCode: 'Send code',
+  sendNewCode: 'Send a new code',
+  codeFromEmail: 'Code from the email',
+  codeSent: (email: string) => `We sent an email to ${email}. It can take a minute, or be in spam.`,
+  codeSentIfKnown: (email: string) =>
+    `If ${email} has an account, a code is on its way. It can take a minute, or be in spam.`,
 
   // First steps
   step: (n: number, of: number) => `Step ${n} of ${of}`,

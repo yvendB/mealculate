@@ -82,6 +82,10 @@ set `DATABASE_URL`.
 
 Passwords are stored as Argon2 hashes, sessions as a random token in a cookie
 that scripts cannot read. After 10 wrong passwords an email has to wait 15 minutes.
+With `SMTP_HOST`, `SMTP_USER` and `SMTP_PASSWORD` set, the app sends emails
+([`api/mail.py`](api/mail.py)): a new account needs a six-digit code from its inbox,
+and so does replacing a forgotten password. It is a code and not a link, because a link
+would open the browser instead of the app on the home screen.
 To change the tables, add a new file to `api/migrations/`; the API runs it once at
 the next start.
 

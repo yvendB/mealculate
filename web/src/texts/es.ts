@@ -183,6 +183,15 @@ export const es: Texts = {
   inviteCode: 'Código de invitación',
   haveAccount: 'Ya tengo una cuenta',
   newHere: 'Es mi primera vez aquí',
+  forgotPassword: '¿Has olvidado la contraseña?',
+  chooseNewPassword: 'Elegir una contraseña nueva',
+  sendCode: 'Enviar código',
+  sendNewCode: 'Enviar un código nuevo',
+  codeFromEmail: 'Código del correo',
+  codeSent: (email) =>
+    `Hemos enviado un correo a ${email}. Puede tardar un minuto. Mira también en spam.`,
+  codeSentIfKnown: (email) =>
+    `Si ${email} tiene una cuenta, te llegará un código. Puede tardar un minuto. Mira también en spam.`,
 
   step: (n, of) => `Paso ${n} de ${of}`,
   next: 'Siguiente',
@@ -227,6 +236,12 @@ export const es: Texts = {
     'There already is an account with this email.': 'Ya existe una cuenta con este correo.',
     'Too many wrong passwords. Try again in # minutes.':
       'Demasiadas contraseñas incorrectas. Inténtalo de nuevo en # minutos.',
+    'This code is wrong or too old.': 'Este código es incorrecto o demasiado antiguo.',
+    'This server does not send emails.': 'Este servidor no envía correos.',
+    'Too many wrong codes. Try again in # minutes.':
+      'Demasiados códigos incorrectos. Inténtalo de nuevo en # minutos.',
+    'Too many emails. Try again in # minutes.':
+      'Demasiados correos. Inténtalo de nuevo en # minutos.',
     'This entry no longer exists.': 'Esta entrada ya no existe.',
     'This product no longer exists.': 'Este producto ya no existe.',
     'This barcode has a typo.': 'Este código de barras tiene un error.',

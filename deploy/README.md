@@ -21,6 +21,26 @@ sign-up credit of $100 and nothing is charged. The account closes after 6 months
 5. **Connect them:** when the stack is done, copy `IpAddress` from its Outputs to
    Duck DNS. The page works about 10 minutes later.
 
+## Emails
+
+With emails a new account needs a code from its inbox, and a forgotten password can be
+replaced. Without the lines below the app works too, but has neither.
+
+Any provider with SMTP works. For a few hundred emails a day a Gmail account of its own
+is enough: turn on 2-Step Verification, then create an app password at
+<https://myaccount.google.com/apppasswords>. In the terminal of the server (see "Look
+inside" below), `sudo nano /opt/mealculate/.env` and add:
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_USER=the-address@gmail.com
+SMTP_PASSWORD=the app password without spaces
+```
+
+The server picks them up within 5 minutes. `SMTP_PORT` is 465 unless you set it, and
+`MAIL_FROM` is only needed if the user name is not the address to send from. If no
+email arrives, `sudo docker compose logs app` says why.
+
 ## Good to know
 
 - **New versions:** the server looks for a new image and a new `compose.yaml` every 5

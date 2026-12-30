@@ -184,6 +184,15 @@ export const fr: Texts = {
   inviteCode: 'Code d’invitation',
   haveAccount: 'J’ai déjà un compte',
   newHere: 'Je suis nouveau ici',
+  forgotPassword: 'Mot de passe oublié\u00a0?',
+  chooseNewPassword: 'Choisir un nouveau mot de passe',
+  sendCode: 'Envoyer le code',
+  sendNewCode: 'Envoyer un nouveau code',
+  codeFromEmail: 'Code reçu par e-mail',
+  codeSent: (email) =>
+    `Nous avons envoyé un e-mail à ${email}. Cela peut prendre une minute. Regarde aussi dans les spams.`,
+  codeSentIfKnown: (email) =>
+    `Si ${email} a un compte, un code arrive. Cela peut prendre une minute. Regarde aussi dans les spams.`,
 
   step: (n, of) => `Étape ${n} sur ${of}`,
   next: 'Suivant',
@@ -228,6 +237,11 @@ export const fr: Texts = {
     'There already is an account with this email.': 'Il existe déjà un compte avec cet e-mail.',
     'Too many wrong passwords. Try again in # minutes.':
       'Trop de mots de passe incorrects. Réessaie dans # minutes.',
+    'This code is wrong or too old.': 'Ce code est incorrect ou trop ancien.',
+    'This server does not send emails.': 'Ce serveur n’envoie pas d’e-mails.',
+    'Too many wrong codes. Try again in # minutes.':
+      'Trop de codes incorrects. Réessaie dans # minutes.',
+    'Too many emails. Try again in # minutes.': 'Trop d’e-mails. Réessaie dans # minutes.',
     'This entry no longer exists.': 'Cette entrée n’existe plus.',
     'This product no longer exists.': 'Ce produit n’existe plus.',
     'This barcode has a typo.': 'Ce code-barres contient une faute de frappe.',

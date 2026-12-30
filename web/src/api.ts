@@ -1,5 +1,7 @@
 // The shapes here mirror the Pydantic models in api/.
 
+import type { Language } from './language.ts'
+
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const
 export type Meal = (typeof MEALS)[number]
 
@@ -195,10 +197,26 @@ export interface Account {
 
 export const fetchAccount = () => call<Account>('GET', '/api/account')
 
-export const fetchSignUpRules = () => call<{ invite_needed: boolean }>('GET', '/api/sign-up-rules')
+export interface SignUpRules {
+  invite_needed: boolean
+  /** A new account needs a code from an email, and a forgotten password can be replaced. */
+  sends_mail: boolean
+}
 
-export const createAccount = (email: string, password: string, inviteCode: string) =>
-  call<Account>('POST', '/api/account', { email, password, invite_code: inviteCode })
+export const fetchSignUpRules = () => call<SignUpRules>('GET', '/api/sign-up-rules')
+
+export const sendCode = (
+  purpose: 'new_account' | 'new_password',
+  email: string,
+  inviteCode: string,
+  language: Language,
+) => call<void>('POST', '/api/email-codes', { purpose, email, invite_code: inviteCode, language })
+
+export const createAccount = (email: string, password: string, inviteCode: string, code: string) =>
+  call<Account>('POST', '/api/account', { email, password, invite_code: inviteCode, code })
+
+export const resetPassword = (email: string, password: string, code: string) =>
+  call<Account>('POST', '/api/account/password', { email, password, code })
 
 export const finishOnboarding = () => call<void>('PUT', '/api/account/onboarded')
 

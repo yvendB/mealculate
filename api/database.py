@@ -82,6 +82,32 @@ def account_by_session(db: Connection[Row], token_hash: bytes) -> Row | None:
     ).fetchone()
 
 
+def set_password(db: Connection[Row], email: str, password_hash: str) -> Row | None:
+    """None if there is no account with this email."""
+    return db.execute(
+        "UPDATE account SET password_hash = %s WHERE email = %s RETURNING *",
+        [password_hash, email],
+    ).fetchone()
+
+
+def save_email_code(db: Connection[Row], email: str, code: str, minutes: int) -> None:
+    """Replaces the last code for this email."""
+    db.execute("DELETE FROM email_code WHERE expires_at < now()")
+    db.execute(
+        "INSERT INTO email_code VALUES (%s, %s, now() + make_interval(mins => %s))"
+        " ON CONFLICT (email) DO UPDATE"
+        " SET code = excluded.code, expires_at = excluded.expires_at",
+        [email, code, minutes],
+    )
+
+
+def use_email_code(db: Connection[Row], email: str, code: str) -> bool:
+    """False if the code is wrong or too old. Checks and deletes in one step, so a
+    code cannot be used twice at the same moment."""
+    query = "DELETE FROM email_code WHERE email = %s AND code = %s AND expires_at > now()"
+    return db.execute(query, [email, code]).rowcount == 1
+
+
 def finish_onboarding(db: Connection[Row], account_id: int) -> None:
     db.execute("UPDATE account SET is_new = false WHERE id = %s", [account_id])
 
@@ -101,6 +127,10 @@ def insert_session(db: Connection[Row], token_hash: bytes, account_id: int, days
 
 def delete_session(db: Connection[Row], token_hash: bytes) -> None:
     db.execute("DELETE FROM session WHERE token_hash = %s", [token_hash])
+
+
+def delete_sessions(db: Connection[Row], account_id: int) -> None:
+    db.execute("DELETE FROM session WHERE account_id = %s", [account_id])
 
 
 # --- products: every query is limited to one account ---
