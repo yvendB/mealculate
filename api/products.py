@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import date
+from functools import lru_cache
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 import database
+import login_limit
+import mail
 from database import Database, Row
 from sessions import CurrentAccount
 from mealculate import (
@@ -106,7 +110,8 @@ class KnownNutrition(BaseModel):
 class LookupOut(BaseModel):
     """What Open Food Facts knows. The portions are up to the user."""
 
-    barcode: str
+    # None if the number is not a real one, for example from a shop's own scales.
+    barcode: str | None
     name: str
     pack_g: float | None
     nutrition: KnownNutrition
@@ -194,9 +199,40 @@ def look_up_barcode(code: str, _: CurrentAccount) -> LookupOut:
         raise HTTPException(502, "Open Food Facts did not answer. Try again.") from error
     if match is None:
         raise HTTPException(404, "Open Food Facts does not know this barcode.")
+    return to_lookup(code, match)
+
+
+def to_lookup(code: str, match: openfoodfacts.Match) -> LookupOut:
     return LookupOut(
-        barcode=barcode.normalise(code),
+        barcode=barcode.normalise(code) if barcode.is_valid(code) else None,
         name=match.label if match.name else "",
         pack_g=match.pack_g,
         nutrition=KnownNutrition(**match.known),
     )
+
+
+@router.get("/foods")
+def search_foods(
+    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100), Query()],
+    _: CurrentAccount,
+    language: mail.Language = "en",
+) -> list[LookupOut]:
+    """Finds food by name or brand. Not for searching while someone types."""
+    try:
+        return find_foods(" ".join(q.lower().split()), language, date.today())
+    except openfoodfacts.LookupFailed as error:
+        raise HTTPException(502, "Open Food Facts did not answer. Try again.") from error
+
+
+@lru_cache(maxsize=1000)
+def find_foods(q: str, language: str, _today: date) -> list[LookupOut]:
+    """Remembers its answers for the day, so the same search only counts once for the
+    limit. Errors are not remembered."""
+    login_limit.searches.start_try(login_limit.EVERYONE)
+    foods: dict[tuple[str, str], LookupOut] = {}
+    for match in openfoodfacts.search(q, limit=50, language=language):
+        if match.name:
+            food = to_lookup(match.barcode, match)
+            # Fresh meat is often there many times, with the same values.
+            foods.setdefault((food.name.lower(), str(food.nutrition)), food)
+    return list(foods.values())

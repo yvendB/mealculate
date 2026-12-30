@@ -13,6 +13,7 @@ import {
   type ProductInput,
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
+import { FoodSearch } from './FoodSearch.tsx'
 import { apiText, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
 import { openDialog } from './openDialog.ts'
@@ -127,14 +128,14 @@ export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
   const lookUp = (code: string) =>
     run(async () => {
       setFound(null)
-      const match = await lookUpBarcode(code)
-      setFound(match)
-      setMessage(
-        isComplete(match.nutrition)
-          ? t.foundIt
-          : t.valuesMissing,
-      )
+      fillIn(await lookUpBarcode(code))
     })
+
+  function fillIn(match: BarcodeMatch) {
+    dialog.current!.querySelector<HTMLInputElement>('[name=barcode]')!.value = match.barcode ?? ''
+    setFound(match)
+    setMessage(isComplete(match.nutrition) ? t.foundIt : t.valuesMissing)
+  }
 
   const values = product ?? found?.nutrition
   const pack = product?.portions.kind === 'pack' ? product.portions : null
@@ -144,6 +145,8 @@ export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
     <dialog ref={dialog} aria-label={product ? t.changeProduct : t.addProduct} onClose={onClose}>
       <form onSubmit={save}>
         <h2>{product ? t.changeProduct : t.addProduct}</h2>
+
+        {!product && <FoodSearch busy={busy} run={run} onSearch={() => setFound(null)} onChoose={fillIn} />}
 
         <BarcodeField
           label={t.barcodeOptional}

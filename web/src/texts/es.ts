@@ -144,6 +144,7 @@ export const es: Texts = {
 
   addFood: 'Añadir alimento',
   from: 'Origen',
+  search: 'Buscar',
   barcode: 'Código',
   calories: 'Calorías',
   product: 'Producto',
@@ -159,6 +160,12 @@ export const es: Texts = {
   somethingElse: 'Otra cosa',
   chooseProduct: 'Elige un producto.',
   scanFirst: 'Escanea primero un código de barras.',
+  nameOrBrand: 'Buscar por nombre o marca',
+  searching: 'Buscando…',
+  nothingFound: 'No hay resultados. Revisa la ortografía o usa menos palabras.',
+  results: 'Resultados',
+  noCalories: 'Calorías desconocidas',
+  searchFirst: 'Busca primero un alimento.',
   valuesMissing: 'Faltan algunos valores. Cópialos del envase.',
   productUnknown: 'Open Food Facts no lo conoce. Copia los valores del envase.',
 
@@ -343,6 +350,8 @@ export const es: Texts = {
     'This entry no longer exists.': 'Esta entrada ya no existe.',
     'This product no longer exists.': 'Este producto ya no existe.',
     'This barcode has a typo.': 'Este código de barras tiene un error.',
+    'Too many searches right now. Try again in a minute.':
+      'Hay demasiadas búsquedas ahora mismo. Inténtalo de nuevo en un minuto.',
     'Open Food Facts did not answer. Try again.':
       'Open Food Facts no responde. Inténtalo de nuevo.',
     'Open Food Facts does not know this barcode.':

@@ -17,6 +17,7 @@ import {
   type Product,
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
+import { FoodSearch } from './FoodSearch.tsx'
 import { gramsAsFood, total } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, packUnit, useTexts } from './language.ts'
@@ -28,7 +29,7 @@ import { Section } from './Section.tsx'
 import type { Texts } from './texts/en.ts'
 import { amountText, foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
 
-const SOURCES = ['pantry', 'barcode', 'calories'] as const
+const SOURCES = ['pantry', 'search', 'barcode', 'calories'] as const
 type Source = (typeof SOURCES)[number]
 
 /** The most that can be added at once, and the most grams of one food. */
@@ -97,7 +98,8 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [products, setProducts] = useState<Product[]>([])
   /** Set if the food is from the pantry. */
   const [product, setProduct] = useState<Product | null>(null)
-  /** The barcode of a food that is not in the pantry, and whether it should be. */
+  /** The barcode of a food that is not in the pantry ('' without one), and whether
+      it should be. */
   const [newCode, setNewCode] = useState<string | null>(null)
   const [keep, setKeep] = useState(false)
   const [food, setFood] = useState<KnownFood | null>(null)
@@ -188,31 +190,35 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
       choose(null, null)
       // The user's own values come first, they may have been corrected.
       const digits = code.replace(/\D/g, '')
-      const own = products.find(({ barcode }) => barcode && barcode === digits)
-      if (own) {
-        chooseProduct(String(own.id))
-      } else {
-        const match = await lookUpBarcode(code).catch((reason) => {
-          if (reason instanceof ApiError && reason.status === 404) return null
-          throw reason
-        })
-        if (match && isComplete(match.nutrition)) {
-          choose({ name: match.name || t.unnamedProduct, per100g: match.nutrition }, match.pack_g)
-          setNewCode(digits)
-        } else {
-          choose(null, match?.pack_g ?? null)
-          setGaps(match ?? NOTHING_KNOWN)
-          setNewCode(digits)
-          setMessage(
-            match
-              ? t.valuesMissing
-              : t.productUnknown,
-          )
-          return
-        }
-      }
-      amount.current!.focus()
+      if (chooseOwn(digits)) return
+      const match = await lookUpBarcode(code).catch((reason) => {
+        if (reason instanceof ApiError && reason.status === 404) return null
+        throw reason
+      })
+      chooseMatch(match, digits)
     })
+
+  /** Chooses the food with this barcode, if it is in the pantry. */
+  function chooseOwn(digits: string) {
+    const own = products.find(({ barcode }) => barcode && barcode === digits)
+    if (!own) return false
+    chooseProduct(String(own.id))
+    amount.current!.focus()
+    return true
+  }
+
+  /** null if Open Food Facts does not have it. */
+  function chooseMatch(match: BarcodeMatch | null, digits: string) {
+    if (match && isComplete(match.nutrition)) {
+      choose({ name: match.name || t.unnamedProduct, per100g: match.nutrition }, match.pack_g)
+      amount.current!.focus()
+    } else {
+      choose(null, match?.pack_g ?? null)
+      setGaps(match ?? NOTHING_KNOWN)
+      setMessage(match ? t.valuesMissing : t.productUnknown)
+    }
+    setNewCode(digits)
+  }
 
   /** The food in the form. Without one, a message says what is missing. */
   function readForm(form: HTMLFormElement): Food | null {
@@ -227,7 +233,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
       }
     }
     if (food || gaps) return measured(food ?? readFood(form, t))
-    setMessage(source === 'pantry' ? t.chooseProduct : t.scanFirst)
+    setMessage({ pantry: t.chooseProduct, search: t.searchFirst, barcode: t.scanFirst }[source])
     return null
   }
 
@@ -245,13 +251,13 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   /** Puts a scanned food into the pantry if the user wants that. For one that is
       already there it saves what a piece weighs, so that is only asked once. */
   async function updatePantry(form: HTMLFormElement) {
-    if (newCode && keep) {
+    if (newCode !== null && keep) {
       const { name, per100g } = food ?? readFood(form, t)
       const pieces = measure === 'pieces' ? Number(typed) : null
       const grams = pieces === null ? toGrams(Number(typed), units) : pieces * piece.pack_g
       const added = await addProduct({
         name: name.slice(0, 100),
-        barcode: newCode,
+        barcode: newCode || null,
         in_stock: true,
         ...per100g,
         portions: portionsFor(grams, pieces),
@@ -272,8 +278,9 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
-    // A number that was typed in but not looked up must not get lost silently.
-    const listOnly = list.length > 0 && empty && !new FormData(form).get('barcode')
+    // A number or name that was typed in but not looked up must not get lost silently.
+    const data = new FormData(form)
+    const listOnly = list.length > 0 && empty && !data.get('barcode') && !data.get('search')
     const last = listOnly ? null : readForm(form)
     if (!last && !listOnly) return
     run(async () => {
@@ -304,7 +311,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           ))}
         </fieldset>
 
-        <fieldset className="three">
+        <fieldset>
           <legend>{t.from}</legend>
           {SOURCES.map((option) => (
             <label key={option}>
@@ -339,9 +346,22 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           </label>
         )}
 
-        {source === 'barcode' && (
+        {(source === 'barcode' || source === 'search') && (
           <>
-            <BarcodeField key={list.length} label={t.barcodeNumber} busy={busy} onLookUp={lookUp} />
+            {source === 'barcode' ? (
+              <BarcodeField key={list.length} label={t.barcodeNumber} busy={busy} onLookUp={lookUp} />
+            ) : (
+              <FoodSearch
+                key={list.length}
+                busy={busy}
+                run={run}
+                onSearch={() => choose(null, null)}
+                onChoose={(match) => {
+                  const digits = match.barcode ?? ''
+                  if (!chooseOwn(digits)) chooseMatch(match, digits)
+                }}
+              />
+            )}
             {food && <p className="name">{food.name}</p>}
             {gaps && (
               <>
@@ -449,7 +469,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
                 </span>
               </label>
             )}
-            {newCode && (
+            {newCode !== null && (
               <label className="keep">
                 {t.addToPantry}
                 <input

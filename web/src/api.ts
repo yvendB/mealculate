@@ -88,7 +88,8 @@ export const isComplete = (nutrition: KnownNutrition): nutrition is Nutrition =>
   Object.values(nutrition).every((value) => value !== null)
 
 export interface BarcodeMatch {
-  barcode: string
+  /** null if a food found by name has no real one. */
+  barcode: string | null
   name: string
   pack_g: number | null
   nutrition: KnownNutrition
@@ -189,6 +190,13 @@ export const deleteProduct = (id: number) => call<void>('DELETE', `/api/products
 
 export const lookUpBarcode = (code: string) =>
   call<BarcodeMatch>('GET', `/api/barcodes/${encodeURIComponent(code)}`)
+
+/** In the language of the page. */
+export const searchFoods = (text: string) =>
+  call<BarcodeMatch[]>(
+    'GET',
+    `/api/foods?${new URLSearchParams({ q: text, language: document.documentElement.lang || 'en' })}`,
+  )
 
 /** A date where the user is, like 2026-12-29. Swedish happens to write dates the
     way the API wants them. */

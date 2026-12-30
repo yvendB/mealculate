@@ -1124,6 +1124,11 @@ dd {
   list-style: none;
 }
 
+.sports.found {
+  height: auto;
+  max-height: 220px;
+}
+
 .sports button {
   display: block;
   width: 100%;
@@ -1135,6 +1140,16 @@ dd {
   font: 500 16px/22px var(--body);
   text-align: left;
   cursor: pointer;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.hint:empty {
+  display: none;
 }
 
 .sports button:focus-visible {
