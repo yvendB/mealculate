@@ -97,6 +97,10 @@ and so does replacing a forgotten password. It is a code and not a link, because
 would open the browser instead of the app on the home screen. How many emails and new
 accounts there can be a day, from one IP address and in total, is in
 [`api/login_limit.py`](api/login_limit.py).
+With `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set, people can also sign in with
+Google ([`api/google_sign_in.py`](api/google_sign_in.py)). If there already is an account
+with the same email, its password is needed once to connect the two. `APP_URL` is the
+address of the page, `http://localhost:5173` unless it is set.
 To change the tables, add a new file to `api/migrations/`; the API runs it once at
 the next start.
 

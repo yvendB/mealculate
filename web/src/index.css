@@ -1412,6 +1412,17 @@ a.button {
   text-decoration: none;
 }
 
+/* Google allows only these colours. */
+a.button.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: light-dark(#ffffff, #131314);
+  box-shadow: inset 0 0 0 1px light-dark(#747775, #8e918f);
+  color: light-dark(#1f1f1f, #e3e3e3);
+}
+
 /* ---------- pantry ---------- */
 
 .pantry {

@@ -427,3 +427,64 @@ test('a page that is opened again is complete right away, but not for another ac
   fill({ 'Calories left': '620' })
   expect(screen.queryByText('Rice')).toBeNull()
 })
+
+/** Someone who comes back from Google. Returns what the page has sent. */
+function comeBackFromGoogle(pending: object | null) {
+  location.hash = '#google'
+  const sent: [path: unknown, body: unknown][] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (path, init) => {
+      if (path === '/api/google/pending' && pending) return Response.json(pending)
+      if (path === '/api/google/pending')
+        return Response.json(
+          { detail: 'Signing in with Google did not work. Try again.' },
+          { status: 403 },
+        )
+      if (init!.method === 'GET') return Response.json({}, { status: 401 })
+      sent.push([path, JSON.parse(init!.body as string)])
+      return Response.json({ email: 'me@example.com' })
+    }),
+  )
+  render(<App />)
+  return sent
+}
+
+test('creates an account with Google', async () => {
+  const sent = comeBackFromGoogle({
+    email: 'me@example.com',
+    has_account: false,
+    invite_needed: true,
+  })
+
+  await screen.findByText(/me@example.com has no Mealculate account yet/)
+  fill({ 'Invite code': 'let-me-in' })
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+  expect(await screen.findByRole('link', { name: 'Pantry' })).toBeTruthy()
+  expect(sent[0]).toEqual(['/api/google/account', { invite_code: 'let-me-in' }])
+  expect(location.hash).toBe('')
+})
+
+test('connects an account with Google by its password', async () => {
+  const sent = comeBackFromGoogle({
+    email: 'me@example.com',
+    has_account: true,
+    invite_needed: true,
+  })
+
+  fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'my password' } })
+  expect(screen.queryByLabelText('Invite code')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Connect Google' }))
+
+  expect(await screen.findByRole('link', { name: 'Pantry' })).toBeTruthy()
+  expect(sent[0]).toEqual(['/api/google/link', { password: 'my password' }])
+})
+
+test('says when Google did not work, and offers it again', async () => {
+  comeBackFromGoogle(null)
+
+  await screen.findByText('Signing in with Google did not work. Try again.')
+  const again = screen.getByRole('link', { name: 'Continue with Google' })
+  expect(again.getAttribute('href')).toBe('/api/google')
+})

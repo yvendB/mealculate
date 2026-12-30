@@ -225,6 +225,8 @@ export interface Account {
   email: string
   /** Until the first steps are done. */
   is_new: boolean
+  /** False if it was created with Google. */
+  has_password: boolean
   created_at: string
 }
 
@@ -234,6 +236,8 @@ export interface SignUpRules {
   invite_needed: boolean
   /** A new account needs a code from an email, and a forgotten password can be replaced. */
   sends_mail: boolean
+  /** People can sign in with Google. */
+  google: boolean
 }
 
 export const fetchSignUpRules = () => call<SignUpRules>('GET', '/api/sign-up-rules')
@@ -251,6 +255,22 @@ export const createAccount = (email: string, password: string, inviteCode: strin
 export const resetPassword = (email: string, password: string, code: string) =>
   call<Account>('POST', '/api/account/password', { email, password, code })
 
+/** Someone who has signed in at Google, but has no account here that belongs to it. */
+export interface PendingGoogle {
+  email: string
+  /** There is an account with this email. Its password connects it with Google. */
+  has_account: boolean
+  invite_needed: boolean
+}
+
+export const fetchPendingGoogle = () => call<PendingGoogle>('GET', '/api/google/pending')
+
+export const createGoogleAccount = (inviteCode: string) =>
+  call<Account>('POST', '/api/google/account', { invite_code: inviteCode })
+
+export const linkGoogle = (password: string) =>
+  call<Account>('POST', '/api/google/link', { password })
+
 export const finishOnboarding = () => call<void>('PUT', '/api/account/onboarded')
 
 export const signIn = (email: string, password: string) =>
@@ -258,5 +278,6 @@ export const signIn = (email: string, password: string) =>
 
 export const signOut = () => call<void>('DELETE', '/api/session')
 
-export const deleteAccount = (password: string) =>
-  call<void>('POST', '/api/account/delete', { password })
+/** Needs the password, or the email for an account without one. */
+export const deleteAccount = (confirmation: { password: string } | { email: string }) =>
+  call<void>('POST', '/api/account/delete', confirmation)

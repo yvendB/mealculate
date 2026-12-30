@@ -254,6 +254,7 @@ export const es: Texts = {
   deleteAccountHelp:
     'Elimina para siempre tu cuenta, tu despensa y todo lo que has registrado.',
   yourPassword: 'Tu contraseña',
+  yourEmail: 'Tu correo',
   createAccount: 'Crear cuenta',
   email: 'Correo electrónico',
   password: 'Contraseña',
@@ -270,6 +271,12 @@ export const es: Texts = {
     `Hemos enviado un correo a ${email}. Puede tardar un minuto. Mira también en spam.`,
   codeSentIfKnown: (email) =>
     `Si ${email} tiene una cuenta, te llegará un código. Puede tardar un minuto. Mira también en spam.`,
+  continueWithGoogle: 'Continuar con Google',
+  googleNewAccount: (email) =>
+    `${email} todavía no tiene cuenta de Mealculate. ¿Quieres crear una?`,
+  googleKnownAccount: (email) =>
+    `Ya existe una cuenta con ${email}. Introduce una vez su contraseña para conectarla con Google.`,
+  connectGoogle: 'Conectar con Google',
 
   step: (n, of) => `Paso ${n} de ${of}`,
   next: 'Siguiente',
@@ -315,6 +322,12 @@ export const es: Texts = {
     'Too many wrong passwords. Try again in # minutes.':
       'Demasiadas contraseñas incorrectas. Inténtalo de nuevo en # minutos.',
     'This code is wrong or too old.': 'Este código es incorrecto o demasiado antiguo.',
+    'Signing in with Google did not work. Try again.':
+      'No se ha podido iniciar sesión con Google. Inténtalo de nuevo.',
+    'This is not the email of this account.':
+      'Este no es el correo de esta cuenta.',
+    'This server does not offer Google.':
+      'Este servidor no ofrece Google.',
     'This server does not send emails.': 'Este servidor no envía correos.',
     'Too many wrong codes. Try again in # minutes.':
       'Demasiados códigos incorrectos. Inténtalo de nuevo en # minutos.',

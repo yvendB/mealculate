@@ -2,8 +2,8 @@
 
 This file only translates: JSON in, solver call, JSON out. Everything about
 which meal is a good one stays in the solver package. The pantry is in
-products.py, the tracker is in diary.py, signing in is in accounts.py and
-sessions.py, and all SQL is in database.py.
+products.py, the tracker is in diary.py, signing in is in accounts.py,
+google_sign_in.py and sessions.py, and all SQL is in database.py.
 
     python -m uvicorn main:app --reload
 """
@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 import accounts
 import database
 import diary
+import google_sign_in
 import products
 from database import Database
 from sessions import CurrentAccount
@@ -42,6 +43,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Mealculate API", lifespan=lifespan)
 app.include_router(accounts.router)
+app.include_router(google_sign_in.router)
 app.include_router(products.router)
 app.include_router(diary.router)
 

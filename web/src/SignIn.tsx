@@ -8,6 +8,7 @@ import {
   signIn,
   type SignUpRules,
 } from './api.ts'
+import { GoogleButton } from './GoogleButton.tsx'
 import { apiText, type Language, useTexts } from './language.ts'
 
 interface Props {
@@ -165,6 +166,7 @@ export function SignIn({ error, language, onSignedIn }: Props) {
           >
             {goal === 'signIn' ? t.newHere : goal === 'newAccount' ? t.haveAccount : t.back}
           </button>
+          {rules?.google && goal !== 'newPassword' && <GoogleButton />}
         </>
       )}
     </form>

@@ -32,6 +32,9 @@ UNKNOWN_ACCOUNT = hasher.hash("nobody has this password")
 # account. Without it, as at home, everyone can.
 INVITE_CODE = os.environ.get("INVITE_CODE", "")
 
+# Without it nobody can sign in with Google, see google_sign_in.py.
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+
 CODE_MINUTES = 15
 
 Email = Annotated[
@@ -76,23 +79,43 @@ class Password(BaseModel):
     password: str = Field(max_length=200)
 
 
+class Confirmation(BaseModel):
+    """The password, or the email for an account that has none."""
+
+    password: str = Field(default="", max_length=200)
+    email: str = Field(default="", max_length=254)
+
+
 class SignUpRules(BaseModel):
     invite_needed: bool
     # Whether a new account needs a code from an email. Only then can a forgotten
     # password be replaced.
     sends_mail: bool
+    google: bool
 
 
 class AccountOut(BaseModel):
     email: str
     # Until the first steps are done: language, goal, pantry.
     is_new: bool
+    # False if it was created with Google.
+    has_password: bool
     created_at: datetime
+
+
+def account_out(account: Row) -> AccountOut:
+    return AccountOut(**account, has_password=account["password_hash"] is not None)
+
+
+class Identity(BaseModel):
+    provider: str
+    subject: str
 
 
 class Export(BaseModel):
     email: str
     created_at: datetime
+    identities: list[Identity]
     goal: diary.Goal | None
     next_goal: diary.Goal | None
     body: diary.Body | None
@@ -102,14 +125,15 @@ class Export(BaseModel):
 
 
 def check_password(email: str, account: Row | None, password: str) -> None:
-    """Takes equally long without an account, so the time does not tell which
-    emails are registered."""
+    """Takes equally long without an account or without a password, so the time does
+    not tell which emails are registered."""
     login_limit.passwords.start_try(email)
+    password_hash = account["password_hash"] if account else None
     try:
-        hasher.verify(account["password_hash"] if account else UNKNOWN_ACCOUNT, password)
+        hasher.verify(password_hash or UNKNOWN_ACCOUNT, password)
     except VerifyMismatchError:
-        account = None
-    if account is None:
+        password_hash = None
+    if password_hash is None:
         raise HTTPException(403, "Email or password is wrong.")
     login_limit.passwords.succeeded(email)
 
@@ -133,7 +157,11 @@ def use_code(db: Database, email: str, code: str) -> None:
 @router.get("/sign-up-rules")
 def sign_up_rules() -> SignUpRules:
     """Tells the page what to ask for."""
-    return SignUpRules(invite_needed=bool(INVITE_CODE), sends_mail=bool(mail.HOST))
+    return SignUpRules(
+        invite_needed=bool(INVITE_CODE),
+        sends_mail=bool(mail.HOST),
+        google=bool(GOOGLE_CLIENT_ID),
+    )
 
 
 @router.post("/email-codes", status_code=204)
@@ -175,7 +203,7 @@ def create_account(
         raise HTTPException(409, "There already is an account with this email.")
     database.adopt_products(db, account["id"])
     sessions.start(db, response, account["id"])
-    return AccountOut(**account)
+    return account_out(account)
 
 
 @router.post("/account/password", status_code=201)
@@ -186,16 +214,18 @@ def reset_password(reset: PasswordReset, response: Response, db: Database) -> Ac
     if account is None:
         # Nobody gets here by accident: without an account no code is sent.
         raise HTTPException(403, "This code is wrong or too old.")
-    # Whoever knew the old password is signed out everywhere.
+    # Whoever could get in before cannot any more. Connecting Google again only
+    # takes the new password.
     database.delete_sessions(db, account["id"])
+    database.delete_identities(db, account["id"])
     login_limit.passwords.succeeded(reset.email)
     sessions.start(db, response, account["id"])
-    return AccountOut(**account)
+    return account_out(account)
 
 
 @router.get("/account")
 def get_account(account: CurrentAccount) -> AccountOut:
-    return AccountOut(**account)
+    return account_out(account)
 
 
 @router.put("/account/onboarded", status_code=204)
@@ -209,6 +239,7 @@ def export(account: CurrentAccount, response: Response, db: Database) -> Export:
     return Export(
         email=account["email"],
         created_at=account["created_at"],
+        identities=database.identities_of(db, account["id"]),
         goal=diary.goal_of(account, date.today()),
         next_goal=diary.next_goal_of(account, date.today()),
         body=diary.body_of(account),
@@ -221,9 +252,12 @@ def export(account: CurrentAccount, response: Response, db: Database) -> Export:
 # POST and not DELETE, because a DELETE request should not have a body.
 @router.post("/account/delete", status_code=204)
 def delete_account(
-    confirm: Password, account: CurrentAccount, response: Response, db: Database
+    confirm: Confirmation, account: CurrentAccount, response: Response, db: Database
 ) -> None:
-    check_password(account["email"], account, confirm.password)
+    if account["password_hash"]:
+        check_password(account["email"], account, confirm.password)
+    elif confirm.email.strip().lower() != account["email"]:
+        raise HTTPException(403, "This is not the email of this account.")
     database.delete_account(db, account["id"])
     response.delete_cookie(sessions.COOKIE)
 
@@ -233,7 +267,7 @@ def sign_in(credentials: Credentials, response: Response, db: Database) -> Accou
     account = database.account_by_email(db, credentials.email)
     check_password(credentials.email, account, credentials.password)
     sessions.start(db, response, account["id"])
-    return AccountOut(**account)
+    return account_out(account)
 
 
 @router.delete("/session", status_code=204)

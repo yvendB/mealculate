@@ -269,6 +269,7 @@ export const en = {
   deleteAccount: 'Delete account',
   deleteAccountHelp: 'This deletes your account, your pantry and everything you tracked for good.',
   yourPassword: 'Your password',
+  yourEmail: 'Your email',
   createAccount: 'Create account',
   email: 'Email',
   password: 'Password',
@@ -284,6 +285,12 @@ export const en = {
   codeSent: (email: string) => `We sent an email to ${email}. It can take a minute, or be in spam.`,
   codeSentIfKnown: (email: string) =>
     `If ${email} has an account, a code is on its way. It can take a minute, or be in spam.`,
+  continueWithGoogle: 'Continue with Google',
+  googleNewAccount: (email: string) =>
+    `${email} has no Mealculate account yet. Do you want to create one?`,
+  googleKnownAccount: (email: string) =>
+    `There already is an account with ${email}. Enter its password once to connect it with Google.`,
+  connectGoogle: 'Connect Google',
 
   // First steps
   step: (n: number, of: number) => `Step ${n} of ${of}`,
