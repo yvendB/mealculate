@@ -150,26 +150,21 @@ dialog {
 
 .tabs a {
   display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 2px;
+  place-items: center;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 14px;
-  text-decoration: none;
   outline-offset: -3px;
 }
 
 .tabs svg {
   box-sizing: content-box;
-  padding: 3px 17px;
-  border-radius: 14px;
+  width: 26px;
+  height: 26px;
+  padding: 7px 19px;
+  border-radius: 20px;
 }
 
 .tabs [aria-current] {
   color: var(--ink);
-  font-weight: 700;
 }
 
 .tabs [aria-current] svg {
@@ -1698,25 +1693,6 @@ dialog fieldset.two label {
     height: auto;
     padding: 0;
     border: 0;
-  }
-
-  .tabs a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 14px;
-    border-radius: 22px;
-    font-size: 16px;
-    line-height: 44px;
-  }
-
-  .tabs svg {
-    padding: 0;
-  }
-
-  .tabs [aria-current] {
-    background: var(--well);
-    font-weight: 600;
   }
 
   .results {

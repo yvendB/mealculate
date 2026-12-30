@@ -29,10 +29,11 @@ export function Tabs({ page, t }: { page: string; t: Texts }) {
         <a
           key={tab.page}
           href={tab.page || '#'}
+          aria-label={t[tab.text]}
+          title={t[tab.text]}
           aria-current={tab === current ? 'page' : undefined}
         >
           <Icon path={tab.icon} />
-          {t[tab.text]}
         </a>
       ))}
     </nav>
