@@ -1,20 +1,22 @@
-"""Create an account, sign in and out, download your data, delete the account."""
+"""Create an account, sign in and out, replace a forgotten password, download your
+data, delete the account."""
 
 from __future__ import annotations
 
 import os
 import secrets
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 import database
 import diary
 import login_limit
+import mail
 import products
 import sessions
 from database import Database, Row
@@ -30,12 +32,18 @@ UNKNOWN_ACCOUNT = hasher.hash("nobody has this password")
 # account. Without it, as at home, everyone can.
 INVITE_CODE = os.environ.get("INVITE_CODE", "")
 
+CODE_MINUTES = 15
+
 Email = Annotated[
     str,
     StringConstraints(
         strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$"
     ),
 ]
+
+
+NewPassword = Annotated[str, Field(min_length=10, max_length=200)]
+Code = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]
 
 
 class Credentials(BaseModel):
@@ -45,8 +53,23 @@ class Credentials(BaseModel):
 
 class NewAccount(BaseModel):
     email: Email
-    password: str = Field(min_length=10, max_length=200)
+    password: NewPassword
     invite_code: str = Field(default="", max_length=200)
+    # From the email, if the server sends any.
+    code: Code = ""
+
+
+class CodeRequest(BaseModel):
+    email: Email
+    purpose: Literal["new_account", "new_password"]
+    language: mail.Language = "en"
+    invite_code: str = Field(default="", max_length=200)
+
+
+class PasswordReset(BaseModel):
+    email: Email
+    password: NewPassword
+    code: Code
 
 
 class Password(BaseModel):
@@ -55,6 +78,9 @@ class Password(BaseModel):
 
 class SignUpRules(BaseModel):
     invite_needed: bool
+    # Whether a new account needs a code from an email. Only then can a forgotten
+    # password be replaced.
+    sends_mail: bool
 
 
 class AccountOut(BaseModel):
@@ -75,33 +101,84 @@ class Export(BaseModel):
 def check_password(email: str, account: Row | None, password: str) -> None:
     """Takes equally long without an account, so the time does not tell which
     emails are registered."""
-    login_limit.start_try(email)
+    login_limit.passwords.start_try(email)
     try:
         hasher.verify(account["password_hash"] if account else UNKNOWN_ACCOUNT, password)
     except VerifyMismatchError:
         account = None
     if account is None:
         raise HTTPException(403, "Email or password is wrong.")
-    login_limit.succeeded(email)
+    login_limit.passwords.succeeded(email)
+
+
+def check_invite(invite_code: str) -> None:
+    # compare_digest takes equally long however much of the code is right.
+    if INVITE_CODE and not secrets.compare_digest(
+        invite_code.strip().encode(), INVITE_CODE.encode()
+    ):
+        raise HTTPException(403, "This invite code is not valid.")
+
+
+def use_code(db: Database, email: str, code: str) -> None:
+    """Proves that someone can read the emails to this address. Works once."""
+    login_limit.codes.start_try(email)
+    if not database.use_email_code(db, email, code):
+        raise HTTPException(403, "This code is wrong or too old.")
+    login_limit.codes.succeeded(email)
 
 
 @router.get("/sign-up-rules")
 def sign_up_rules() -> SignUpRules:
-    """Tells the page whether to ask for an invite code."""
-    return SignUpRules(invite_needed=bool(INVITE_CODE))
+    """Tells the page what to ask for."""
+    return SignUpRules(invite_needed=bool(INVITE_CODE), sends_mail=bool(mail.HOST))
+
+
+@router.post("/email-codes", status_code=204)
+def send_code(request: CodeRequest, tasks: BackgroundTasks, db: Database) -> None:
+    """The answer is the same with and without an account, and so is the time it
+    takes, so nobody can find out which emails are registered."""
+    if not mail.HOST:
+        raise HTTPException(404, "This server does not send emails.")
+    if request.purpose == "new_account":
+        check_invite(request.invite_code)
+    login_limit.mails.start_try(request.email)
+
+    code = f"{secrets.randbelow(1_000_000):06}"
+    database.save_email_code(db, request.email, code, CODE_MINUTES)
+
+    kind: mail.Kind = request.purpose
+    if database.account_by_email(db, request.email):
+        if kind == "new_account":
+            kind = "known_account"
+    elif kind == "new_password":
+        return  # there is no password to replace
+    tasks.add_task(mail.send, request.email, kind, request.language, code, CODE_MINUTES)
 
 
 @router.post("/account", status_code=201)
 def create_account(new: NewAccount, response: Response, db: Database) -> AccountOut:
-    # compare_digest takes equally long however much of the code is right.
-    if INVITE_CODE and not secrets.compare_digest(
-        new.invite_code.strip().encode(), INVITE_CODE.encode()
-    ):
-        raise HTTPException(403, "This invite code is not valid.")
+    check_invite(new.invite_code)
+    if mail.HOST:
+        use_code(db, new.email, new.code)
     account = database.insert_account(db, new.email, hasher.hash(new.password))
     if account is None:
         raise HTTPException(409, "There already is an account with this email.")
     database.adopt_products(db, account["id"])
+    sessions.start(db, response, account["id"])
+    return AccountOut(**account)
+
+
+@router.post("/account/password", status_code=201)
+def reset_password(reset: PasswordReset, response: Response, db: Database) -> AccountOut:
+    """For someone who has forgotten the password. Signs in as well."""
+    use_code(db, reset.email, reset.code)
+    account = database.set_password(db, reset.email, hasher.hash(reset.password))
+    if account is None:
+        # Nobody gets here by accident: without an account no code is sent.
+        raise HTTPException(403, "This code is wrong or too old.")
+    # Whoever knew the old password is signed out everywhere.
+    database.delete_sessions(db, account["id"])
+    login_limit.passwords.succeeded(reset.email)
     sessions.start(db, response, account["id"])
     return AccountOut(**account)
 
