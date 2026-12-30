@@ -11,6 +11,7 @@ import os
 import smtplib
 import ssl
 from email.message import EmailMessage
+from pathlib import Path
 from typing import Literal
 
 HOST = os.environ.get("SMTP_HOST", "")
@@ -19,6 +20,8 @@ USER = os.environ.get("SMTP_USER", "")
 PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 # The address the emails come from. With most providers it is also the user name.
 SENDER = os.environ.get("MAIL_FROM") or USER
+
+BANNER = Path(__file__).with_name("mail_banner.png").read_bytes()
 
 Language = Literal["en", "de", "fr", "es"]
 Kind = Literal["new_account", "known_account", "new_password"]
@@ -111,7 +114,11 @@ def send(to: str, kind: Kind, language: Language, code: str, minutes: int) -> No
     message["Subject"] = subject.format(code=code)
     message["From"] = f"Mealculate <{SENDER}>"
     message["To"] = to
-    message.set_content(text.format(code=code, minutes=minutes))
+    text = text.format(code=code, minutes=minutes)
+    message.set_content(text)
+    message.add_alternative(as_html(text, code, language), subtype="html")
+    # The banner is part of the email. Many mail apps block pictures from the internet.
+    message.get_payload()[1].add_related(BANNER, "image", "png", cid="<banner>")
     try:
         with connect() as server:
             if USER:
@@ -119,6 +126,44 @@ def send(to: str, kind: Kind, language: Language, code: str, minutes: int) -> No
             server.send_message(message)
     except (OSError, smtplib.SMTPException):  # OSError: no connection
         logging.getLogger("uvicorn.error").exception("Could not send an email")
+
+
+# Mail apps only understand simple HTML: tables, and styles on every element.
+# Mail apps with a dark mode change the colours by themselves.
+PAGE = """\
+<!doctype html>
+<html lang="{language}">
+<body style="margin: 0; background: #eaeaea">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eaeaea">
+<tr><td align="center" style="padding: 32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff"
+  style="max-width: 440px; border-radius: 20px; font: 16px/24px Helvetica, Arial, sans-serif;
+  color: #252a34">
+<tr><td><img src="cid:banner" width="440" alt="Mealculate"
+  style="display: block; width: 100%; height: auto; border-radius: 20px 20px 0 0"></td></tr>
+<tr><td style="padding: 16px 28px 20px">{content}</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+"""
+CODE = """\
+<div style="margin: 20px 0; padding: 20px 0 20px 8px; border-radius: 14px; background: #252a34;
+  color: #ffffff; text-align: center; font: 700 36px/40px Helvetica, Arial, sans-serif; letter-spacing: 8px">
+{code}</div>"""
+FIRST = '<p style="margin: 12px 0">{}</p>'
+# What comes after the most important part is smaller.
+REST = '<p style="margin: 12px 0; font-size: 14px; line-height: 21px; color: #4f5663">{}</p>'
+
+
+def as_html(text: str, code: str, language: Language) -> str:
+    """The same text as in the plain version, with a large code."""
+    first, *rest = text.split("\n\n")
+    content = FIRST.format(first)
+    for part in rest:
+        content += CODE.format(code=code) if part == code else REST.format(part)
+    return PAGE.format(language=language, content=content)
 
 
 def connect() -> smtplib.SMTP:

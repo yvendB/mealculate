@@ -19,8 +19,12 @@ def ask(browser, purpose, email=ME, **more):
     return browser.post("/api/email-codes", json=body).status_code
 
 
+def text_of(message, kind="plain"):
+    return message.get_body((kind,)).get_content()
+
+
 def code_in(message):
-    return re.search(r"^\d{6}$", message.get_content(), re.MULTILINE)[0]
+    return re.search(r"^\d{6}$", text_of(message), re.MULTILINE)[0]
 
 
 def create(browser, code, email=ME):
@@ -93,7 +97,8 @@ def test_only_the_owner_of_the_email_learns_whether_there_is_an_account(client, 
 
     assert ask(client, "new_account") == 204
     assert "already" in mails[0]["Subject"]
-    assert not re.search(r"\d{6}", mails[0].as_string().split("\n\n", 1)[1])
+    assert not re.search(r"\d{6}", text_of(mails[0]))
+    assert "letter-spacing" not in text_of(mails[0], "html")
 
 
 def test_an_old_code_and_a_replaced_code_do_not_work(client, db, mails):
@@ -138,7 +143,9 @@ def test_every_language_has_its_emails(client, mails, language, purpose):
     email = "new@example.com" if purpose == "new_account" else ME
     assert ask(client, purpose, email, language=language) == 204
     assert code_in(mails[0]) in mails[0]["Subject"]
-    assert "15" in mails[0].get_content()
+    assert "15" in text_of(mails[0])
+    # On its own, large and bold.
+    assert f">\n{code_in(mails[0])}</div>" in text_of(mails[0], "html")
 
 
 def test_a_broken_mail_server_does_not_break_the_page(client, mails, monkeypatch):
