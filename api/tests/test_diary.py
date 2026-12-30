@@ -28,7 +28,7 @@ BODY = {
     "direction": "lose",
     "kg_per_week": 0.5,
 }
-RUN = {"day": "2026-12-29", "kind": "running", "minutes": 30, "kcal": 332}
+RUN = {"day": "2026-12-29", "kind": "running", "intensity": "moderate", "minutes": 30, "kcal": 332}
 
 
 def add_meal(client, meal):
@@ -162,6 +162,26 @@ def test_bad_bodies_are_rejected(client, change):
     assert client.put("/api/body", json={**BODY, **change}).status_code == 422
 
 
+def test_activities_from_before_the_intensity_are_kept(client, db):
+    # The table as migration 008 left it.
+    db.execute("ALTER TABLE activity DROP COLUMN intensity")
+    db.execute("DELETE FROM migration WHERE name = '009_intensity.sql'")
+    db.execute(
+        "INSERT INTO activity (account_id, day, kind, minutes, kcal)"
+        " SELECT id, '2026-12-29', kind, 30, 200 FROM account,"
+        " unnest(ARRAY['jogging', 'vigorous', 'yoga']) AS kind"
+    )
+
+    database.migrate(db)
+
+    activities = client.get("/api/days/2026-12-29").json()["activities"]
+    assert [(one["kind"], one["intensity"]) for one in activities] == [
+        ("running", "light"),
+        ("other", "vigorous"),
+        ("yoga", "moderate"),
+    ]
+
+
 def test_an_activity_belongs_to_its_day_and_account(client, stranger):
     response = client.post("/api/activities", json=RUN)
     assert response.status_code == 201
@@ -179,6 +199,6 @@ def test_an_activity_belongs_to_its_day_and_account(client, stranger):
     assert client.get("/api/days/2026-12-29").json()["activities"] == []
 
 
-@pytest.mark.parametrize("change", [{"minutes": 0}, {"minutes": 1441}, {"kcal": -1}, {"kind": ""}])
+@pytest.mark.parametrize("change", [{"minutes": 0}, {"minutes": 1441}, {"kcal": -1}, {"kind": ""}, {"intensity": "easy"}])
 def test_bad_activities_are_rejected(client, change):
     assert client.post("/api/activities", json={**RUN, **change}).status_code == 422

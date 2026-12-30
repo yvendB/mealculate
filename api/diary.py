@@ -74,6 +74,7 @@ class ActivityIn(BaseModel):
     day: date
     # The page knows the sports and their names (web/src/sports.ts).
     kind: str = Field(min_length=1, max_length=40)
+    intensity: Literal["light", "moderate", "vigorous"]
     minutes: float = Field(gt=0, le=1440)
     kcal: float = Field(ge=0, le=20000)
 

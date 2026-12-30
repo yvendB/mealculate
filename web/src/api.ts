@@ -2,7 +2,7 @@
 
 import type { Body } from './calories.ts'
 import type { Language } from './language.ts'
-import type { Kind } from './sports.ts'
+import type { Intensity, Sport } from './sports.ts'
 
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const
 export type Meal = (typeof MEALS)[number]
@@ -121,7 +121,8 @@ export type SavedBody = { [Name in keyof Body]: Body[Name] | null } & { weight_k
 export interface Activity {
   id: number
   day: string
-  kind: Kind
+  kind: Sport
+  intensity: Intensity
   minutes: number
   kcal: number
 }
@@ -207,7 +208,7 @@ export function setGoalFromTomorrow(goal: Goal) {
 /** What is left out is forgotten. */
 export const setBody = (body: Partial<SavedBody>) => call<SavedBody>('PUT', '/api/body', body)
 
-export const addActivity = (activity: Pick<Activity, 'kind' | 'minutes' | 'kcal'>) =>
+export const addActivity = (activity: Pick<Activity, 'kind' | 'intensity' | 'minutes' | 'kcal'>) =>
   call<Activity>('POST', '/api/activities', { ...activity, day: today() })
 
 export const deleteActivity = (id: number) => call<void>('DELETE', `/api/activities/${id}`)
