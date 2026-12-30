@@ -1,5 +1,5 @@
 import { type Day, MEALS } from './api.ts'
-import { type Edits, type Fields, goalState, kcalLeft, total } from './budget.ts'
+import { type Edits, type Fields, goalState, kcalLeft, mealLimit, total } from './budget.ts'
 import { CalorieRing } from './CalorieRing.tsx'
 import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
@@ -82,6 +82,7 @@ export function BudgetForm(props: Props) {
           label={goal ? t.forMeal(fields.meal) : t.caloriesLeft}
           unit={goal ? t.ofKcalLeft(Math.max(left, 0)) : 'kcal'}
           full={goal?.kcal ?? FULL_TURN_KCAL}
+          max={mealLimit(day)}
           left={Math.max(left, 0)}
           value={fields.kcal}
           onChange={(kcal) => onChange({ kcal })}

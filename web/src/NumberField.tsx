@@ -1,3 +1,5 @@
+import { NumberInput } from './NumberInput.tsx'
+
 interface Props {
   label: string
   name: string
@@ -13,10 +15,7 @@ export function NumberField({ label, name, value, unit, min = 0, max }: Props) {
     <label className="input">
       {label}
       <span>
-        <input
-          type="number"
-          inputMode="decimal"
-          step="any"
+        <NumberInput
           required
           name={name}
           min={min}

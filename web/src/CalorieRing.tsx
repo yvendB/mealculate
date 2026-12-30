@@ -1,4 +1,5 @@
 import { type ReactNode, useState, type CSSProperties, type PointerEvent } from 'react'
+import { NumberInput } from './NumberInput.tsx'
 
 const STEP_KCAL = 10
 
@@ -17,8 +18,10 @@ interface Props {
   label: string
   /** Below the number. */
   unit: string
-  /** One full turn of the ring in kcal. More than this can still be typed in. */
+  /** One full turn of the ring in kcal. */
   full: number
+  /** The most that can be typed in. */
+  max: number
   value: string
   /** Left for the whole day, shown as a paler part of the ring. */
   left?: number
@@ -28,7 +31,7 @@ interface Props {
   onChange: (value: string) => void
 }
 
-export function CalorieRing({ label, unit, full, value, left = 0, result, className = '', onChange }: Props) {
+export function CalorieRing({ label, unit, full, max, value, left = 0, result, className = '', onChange }: Props) {
   const [dragging, setDragging] = useState(false)
   const kcal = Math.min(Math.max(Number(value), 0), full)
 
@@ -68,11 +71,10 @@ export function CalorieRing({ label, unit, full, value, left = 0, result, classN
       {result ?? (
         <label>
           <span>{label}</span>
-          <input
-            type="number"
+          <NumberInput
             inputMode="numeric"
             min={1}
-            max={5000}
+            max={max}
             placeholder="0"
             value={value}
             onChange={(event) => onChange(event.target.value)}

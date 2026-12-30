@@ -4,6 +4,7 @@ import { ACTIVITIES, type Body, type DailyLife, type Direction } from './calorie
 import { ExamplesDialog } from './ExamplesDialog.tsx'
 import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
+import { NumberInput } from './NumberInput.tsx'
 import { CM_PER_INCH, KG_PER_POUND, oneDecimal, type Units, useUnits } from './units.ts'
 
 /** With a usual change per week, in kg or in pounds. */
@@ -91,20 +92,21 @@ export function GoalCalculator({ saved, onResult }: Props) {
   }
 
   const bodyUnit = units === 'us' ? 'lb' : 'kg'
+  // The largest values are the ones that toBody allows.
+  const kgPerUnit = units === 'us' ? KG_PER_POUND : 1
   const number = (
     name: 'weight' | 'height' | 'inches' | 'age' | 'perWeek',
     label: string,
     unit: string,
+    max: number,
     placeholder?: string,
   ) => (
     <label className="input">
       {label}
       <span>
-        <input
-          type="number"
-          inputMode="decimal"
-          step="any"
+        <NumberInput
           min={0}
+          max={max}
           placeholder={placeholder}
           value={fields[name]}
           onChange={(event) => change({ [name]: event.target.value })}
@@ -117,16 +119,16 @@ export function GoalCalculator({ saved, onResult }: Props) {
   return (
     <div className="group" role="group" aria-label={t.calculator}>
       <div className="columns two">
-        {number('weight', t.weight, bodyUnit)}
+        {number('weight', t.weight, bodyUnit, Math.floor(300 / kgPerUnit))}
         {units === 'us' ? (
           <div className="columns two">
-            {number('height', t.height, 'ft')}
-            {number('inches', t.inches, 'in')}
+            {number('height', t.height, 'ft', 7)}
+            {number('inches', t.inches, 'in', 11.9)}
           </div>
         ) : (
-          number('height', t.height, 'cm')
+          number('height', t.height, 'cm', 230)
         )}
-        {number('age', t.age, '', t.optional)}
+        {number('age', t.age, '', 120, t.optional)}
         <label className="input">
           {t.sex}
           <span>
@@ -178,7 +180,7 @@ export function GoalCalculator({ saved, onResult }: Props) {
           </label>
         ))}
       </fieldset>
-      {fields.direction !== 'keep' && number('perWeek', t.perWeek, bodyUnit)}
+      {fields.direction !== 'keep' && number('perWeek', t.perWeek, bodyUnit, Math.floor(5 / kgPerUnit))}
     </div>
   )
 }

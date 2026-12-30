@@ -909,3 +909,54 @@ test('a sport is found by another name, and its intensity counts', async () => {
   await caloriesLeft('2400')
   expect(screen.getByText('60 min · Vigorous')).toBeTruthy()
 })
+
+test('a meal cannot be planned with more calories than the goal of the day', async () => {
+  startServer({ goal: GOAL })
+  render(<App />)
+  await caloriesLeft('2000')
+  const ring = field('kcal left')
+
+  fireEvent.change(ring, { target: { value: '2001' } })
+  expect(ring.value).toBe('2000')
+  fireEvent.change(ring, { target: { value: '500' } })
+  expect(ring.value).toBe('500')
+})
+
+test('sport raises the most a meal can have, and removing it lowers it again', async () => {
+  startServer({
+    goal: GOAL,
+    activities: [{ id: 1, day: '2026-12-29', kind: 'running', intensity: 'moderate', minutes: 30, kcal: 300 }],
+  })
+  render(<App />)
+  await caloriesLeft('2300')
+  fireEvent.change(field('kcal left'), { target: { value: '9999' } })
+  expect(field('kcal left').value).toBe('2300')
+
+  await click('Remove Running')
+  await click('Really remove Running?')
+  await caloriesLeft('2000')
+  expect(field('kcal left').value).toBe('2000')
+})
+
+test('a tap into a number selects it, the next tap does not', async () => {
+  startServer({ goal: GOAL })
+  render(<App />)
+  await caloriesLeft('2000')
+  const ring = field('kcal left')
+  const select = vi.spyOn(ring, 'select')
+
+  fireEvent.focus(ring)
+  fireEvent.click(ring)
+  expect(select).toHaveBeenCalledTimes(2)
+  fireEvent.click(ring)
+  expect(select).toHaveBeenCalledTimes(2)
+})
+
+test('other numbers stop at their limit, too', async () => {
+  startServer({ goal: GOAL })
+  render(<App />)
+  await click('Add food')
+  fireEvent.click(screen.getByLabelText('Calories', { selector: '[name=source]' }))
+  fill('Calories eaten', '50000')
+  expect(field('Calories eaten').value).toBe('5000')
+})

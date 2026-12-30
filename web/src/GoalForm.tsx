@@ -4,6 +4,7 @@ import { type Body, complete, dailyCalories, warning as bodyWarningFor } from '.
 import { GoalCalculator } from './GoalCalculator.tsx'
 import { Icon } from './Icon.tsx'
 import { apiText, useTexts } from './language.ts'
+import { NumberInput } from './NumberInput.tsx'
 import { Section } from './Section.tsx'
 import { useUnits } from './units.ts'
 import { splitProblem, SPLITS, toGrams, toPercent } from './macros.ts'
@@ -74,10 +75,7 @@ export function GoalForm({ goal, body, submitText, cancelText, onCancel, onSaved
       <label className="input">
         {t.caloriesPerDay}
         <span>
-          <input
-            type="number"
-            inputMode="decimal"
-            step="any"
+          <NumberInput
             required
             min={1}
             max={5000}
@@ -138,9 +136,8 @@ export function GoalForm({ goal, body, submitText, cancelText, onCancel, onSaved
             <label className="input" key={label}>
               {label}
               <span>
-                <input
+                <NumberInput
                   ref={index === 0 ? firstShare : undefined}
-                  type="number"
                   inputMode="numeric"
                   min={0}
                   max={100}

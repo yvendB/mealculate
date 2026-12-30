@@ -134,7 +134,7 @@ test('does not ask the API about numbers it would reject', async () => {
   const fetchMock = mockApi(200, { suggestions: [] })
   await renderApp()
 
-  fill({ 'Calories left': '5001' })
+  fill({ 'Calories left': '-5' })
 
   expect(screen.getByText(/Calories can go up to 5000/)).toBeTruthy()
   expect(fetchMock).not.toHaveBeenCalled()
