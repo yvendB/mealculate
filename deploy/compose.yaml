@@ -38,6 +38,9 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # Without these there is no Google button, see "Sign in with Google" in README.md.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       APP_URL: https://${DOMAIN}
       # For the legal notice and the privacy policy, see "Legal notice" in README.md.
       OPERATOR_NAME: ${OPERATOR_NAME:-}

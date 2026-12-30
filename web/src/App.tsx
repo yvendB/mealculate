@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useState, useSyncExtern
 import { type Account, type ApiError, fetchAccount, fetchProducts, SIGNED_OUT } from './api.ts'
 import type { Edits } from './budget.ts'
 import { Consent } from './Consent.tsx'
+import { GoogleStep } from './GoogleStep.tsx'
 import { Icon } from './Icon.tsx'
 import { LANGUAGES, TEXTS, TextsContext } from './language.ts'
 import { useLook } from './look.ts'
@@ -68,7 +69,11 @@ export default function App() {
     window.addEventListener(SIGNED_OUT, onSignedOut)
 
     fetchAccount()
-      .then(setAccount, (reason: ApiError) => {
+      .then((account) => {
+        setAccount(account)
+        // Back from Google and already signed in, so that step is done.
+        if (location.hash === '#google') location.hash = ''
+      }, (reason: ApiError) => {
         // For a visitor a 401 is the normal answer, not an error to show.
         if (reason.status !== 401) setError(reason.message)
       })
@@ -80,6 +85,8 @@ export default function App() {
     }
   }, [])
 
+  // The API leads here after signing in at Google, see google_sign_in.py.
+  const fromGoogle = page === '#google'
   const onboarding = account?.is_new ?? false
   // An unknown address shows the start page.
   const current = Math.max(
@@ -135,6 +142,7 @@ export default function App() {
           onGoalSaved={() => setEdits({})}
         />
       )
+    if (!account && fromGoogle) return <GoogleStep onSignedIn={changeAccount} />
     if (!account) return <SignIn error={error} language={language} onSignedIn={changeAccount} />
     if (page === '#pantry') return <Pantry />
     return <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
