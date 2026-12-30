@@ -12,6 +12,7 @@ nobody is asked for consent.
 from __future__ import annotations
 
 import os
+import re
 from html import escape
 from pathlib import Path
 from typing import Literal
@@ -24,7 +25,7 @@ import mail
 router = APIRouter()
 
 NAME = os.environ.get("OPERATOR_NAME", "")
-# On one line: "Some Street 1, 12345 Some City".
+# On one line: "Some Street 1, 12345 Some City, GERMANY".
 ADDRESS = os.environ.get("OPERATOR_ADDRESS", "")
 PHONE = os.environ.get("OPERATOR_PHONE", "")
 
@@ -95,7 +96,8 @@ def contact() -> str:
     email = escape(mail.SENDER)
     lines = [f'<a href="mailto:{email}">{email}</a>']
     if PHONE:
-        lines.append(escape(PHONE))
+        number = re.sub(r"[^+\d]", "", PHONE)
+        lines.append(f'<a href="tel:{number}">{escape(PHONE)}</a>')
     return "<br>\n".join(lines)
 
 

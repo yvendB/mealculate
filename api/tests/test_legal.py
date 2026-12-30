@@ -14,6 +14,7 @@ def test_everyone_can_read_who_runs_the_server(visitor, published, page, languag
     assert f'<html lang="{language}">' in answer.text
     assert "Kim &lt;Example&gt;<br>\nSome Street 1<br>\n12345 Some City" in answer.text
     assert "mailto:app@example.com" in answer.text
+    assert '<a href="tel:+49123456">(+49) 123456</a>' in answer.text
     assert "{" not in answer.text.split("<main>")[1]  # every gap is filled in
 
 

@@ -269,7 +269,7 @@ export const en = {
   consentWhat:
     'Mealculate stores your goal, your weight and other body details, what you eat and what sport you do. It uses them to work out what is left of the day and which meals fit.',
   consentAsk:
-    'This can say something about your health, so the app needs your explicit consent. You have to be at least 16.',
+    'This can say something about your health, so the app needs your explicit consent. You have to be at least 16 years old.',
   consentWithdraw: 'You can withdraw it at any time in the settings. This data is then deleted.',
   agree: 'I agree',
   disagree: 'I do not agree',

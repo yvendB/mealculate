@@ -49,10 +49,11 @@ this repository, because its history is public forever:
 
 ```
 OPERATOR_NAME=First Last
-OPERATOR_ADDRESS=Street 1, 12345 City
+OPERATOR_ADDRESS=Street 1, 12345 City, GERMANY
+OPERATOR_PHONE=(+49) 123456789
 ```
 
-`OPERATOR_PHONE` is optional. The email on both pages is the one from "Emails", so set
+The phone number is optional. The email on both pages is the one from "Emails", so set
 that up first. From then on everyone is asked once for consent to storing data about
 body, food and sport. The texts are in [`api/legal/`](../api/legal). They describe this
 server, so change them together with what the app stores or who gets data.

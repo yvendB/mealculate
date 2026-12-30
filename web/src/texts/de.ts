@@ -254,7 +254,7 @@ export const de: Texts = {
   consentWhat:
     'Mealculate speichert dein Ziel, dein Gewicht und andere Körperdaten, was du isst und welchen Sport du machst. Damit berechnet die App, was vom Tag noch übrig ist und welche Mahlzeiten passen.',
   consentAsk:
-    'Das kann etwas über deine Gesundheit aussagen, deshalb braucht die App deine ausdrückliche Einwilligung. Du musst mindestens 16 sein.',
+    'Das kann etwas über deine Gesundheit aussagen, deshalb braucht die App deine ausdrückliche Einwilligung. Du musst mindestens 16 Jahre alt sein.',
   consentWithdraw:
     'Du kannst sie jederzeit in den Einstellungen widerrufen. Dann werden diese Daten gelöscht.',
   agree: 'Ich willige ein',
