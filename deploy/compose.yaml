@@ -38,6 +38,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      APP_URL: https://${DOMAIN}
       # For the legal notice and the privacy policy, see "Legal notice" in README.md.
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       OPERATOR_ADDRESS: ${OPERATOR_ADDRESS:-}

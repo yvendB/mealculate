@@ -72,6 +72,7 @@ def published(monkeypatch):
     monkeypatch.setattr(legal, "NAME", "Kim <Example>")
     monkeypatch.setattr(legal, "ADDRESS", "Some Street 1, 12345 Some City")
     monkeypatch.setattr(legal, "PHONE", "(+49) 123456")
+    monkeypatch.setattr(legal, "APP_URL", "https://app.example.com")
     monkeypatch.setattr(mail, "SENDER", "app@example.com")
 
 
