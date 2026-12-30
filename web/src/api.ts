@@ -223,6 +223,9 @@ export const setBody = (body: Partial<SavedBody>) => call<SavedBody>('PUT', '/ap
 export const addActivity = (activity: Pick<Activity, 'kind' | 'intensity' | 'minutes' | 'kcal'>) =>
   call<Activity>('POST', '/api/activities', { ...activity, day: today() })
 
+export const changeActivity = (activity: Activity) =>
+  call<Activity>('PUT', `/api/activities/${activity.id}`, activity)
+
 export const deleteActivity = (id: number) => call<void>('DELETE', `/api/activities/${id}`)
 
 export const addToToday = (meal: Meal, foods: Food[]) =>

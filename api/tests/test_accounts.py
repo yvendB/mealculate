@@ -170,6 +170,7 @@ def test_accounts_cannot_reach_each_others_products(client, stranger):
         ("POST", "/api/entries"),
         ("DELETE", "/api/entries/1"),
         ("POST", "/api/activities"),
+        ("PUT", "/api/activities/1"),
         ("DELETE", "/api/activities/1"),
     ],
 )

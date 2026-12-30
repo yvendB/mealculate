@@ -48,6 +48,7 @@ export const de: Texts = {
     `Nichts in deinem Vorrat passt zu ${kcal} kcal ${forMeal(meal)}. Probier eine andere Menge oder Mahlzeit.`,
   tryAgain: 'Nochmal versuchen',
   added: (what) => `${what} eingetragen`,
+  changed: (what) => `${what} geändert`,
   removed: (what) => `${what} entfernt`,
 
   chooseYourMeal: 'Wähle deine Mahlzeit',
@@ -78,6 +79,7 @@ export const de: Texts = {
   removeShort: 'Entfernen?',
 
   addActivity: 'Aktivität eintragen',
+  changeActivity: 'Aktivität ändern',
   activityToday: 'Heute bewegt',
   searchSport: 'Sportart suchen',
   chooseSport: 'Wähle eine Sportart.',

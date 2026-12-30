@@ -934,21 +934,18 @@ dd {
   color: var(--muted);
 }
 
-.today div.product {
-  grid-template-columns: 1fr auto;
-  cursor: auto;
-}
-
-.today div.product .name {
-  text-transform: none;
-}
-
 .today .name small {
+  display: block;
   color: var(--muted);
   font-size: 14px;
+  font-weight: 400;
 }
 
-.today .name,
+/* "jump rope" is not "Jump Rope". */
+.today .name::first-letter {
+  text-transform: uppercase;
+}
+
 .meal h2 {
   text-transform: capitalize;
 }

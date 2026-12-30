@@ -48,6 +48,7 @@ export const es: Texts = {
     `Nada en tu despensa encaja con ${kcal} kcal ${forMeal(meal)}. Prueba otra cantidad u otra comida.`,
   tryAgain: 'Reintentar',
   added: (what) => `Añadido: ${what}`,
+  changed: (what) => `Cambiado: ${what}`,
   removed: (what) => `Eliminado: ${what}`,
 
   chooseYourMeal: 'Elige tu comida',
@@ -78,6 +79,7 @@ export const es: Texts = {
   removeShort: '¿Eliminar?',
 
   addActivity: 'Añadir actividad',
+  changeActivity: 'Cambiar actividad',
   activityToday: 'Actividad de hoy',
   searchSport: 'Buscar deporte',
   chooseSport: 'Elige un deporte.',

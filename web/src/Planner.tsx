@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import {
   type Activity,
   addActivity,
+  changeActivity,
   addToToday,
   deleteActivity,
   deleteEntry,
@@ -51,6 +52,9 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   const { day: saved, error, busy, load, change } = useToday()
   const day = useMemo(() => withSport(saved), [saved])
   const [dialog, setDialog] = useState<'goal' | 'food' | 'activity' | 'filter' | Meal | null>(null)
+
+  /** The one that is being changed. */
+  const [changing, setChanging] = useState<Activity | null>(null)
 
   const { done, report, clear } = useDone()
 
@@ -232,6 +236,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     name: t.sports[activity.kind],
     detail: `${activity.minutes} min · ${t.intensities[activity.intensity]}`,
     kcal: activity.kcal,
+    onOpen: () => setChanging(activity),
     onRemove: (row) =>
       removeRow(
         row,
@@ -358,22 +363,29 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
           }}
         />
       )}
-      {dialog === 'activity' && (
+      {(dialog === 'activity' || changing) && (
         <ActivityDialog
+          activity={changing}
           body={saved?.body ?? null}
-          onClose={() => setDialog(null)}
+          onClose={() => {
+            setDialog(null)
+            setChanging(null)
+          }}
           onSaved={async (activity, newBody) => {
             setDialog(null)
+            setChanging(null)
+            if (changing) steady.current = lists.current?.offsetTop ?? null
             await load()
             // What is recommended has changed with the goal.
             onEdit({})
             const finish = () => {
               report(
-                t.added(t.sports[activity.kind]),
-                () => deleteActivity(activity.id),
+                (changing ? t.changed : t.added)(t.sports[activity.kind]),
+                () => (changing ? changeActivity(changing) : deleteActivity(activity.id)),
                 activityRow(activity).key,
               )
-              showRing(false)
+              // The list is what was looked at, so stay there.
+              if (!changing) showRing(false)
             }
             const body = complete(newBody)
             const goal = saved?.next_goal ?? saved?.goal

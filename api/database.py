@@ -338,6 +338,18 @@ def insert_activity(db: Connection[Row], account_id: int, activity: Row) -> Row:
     ).fetchone()
 
 
+def change_activity(
+    db: Connection[Row], account_id: int, activity_id: int, activity: Row
+) -> Row | None:
+    """None if this account has no activity with this id."""
+    return db.execute(
+        "UPDATE activity SET day = %(day)s, kind = %(kind)s, intensity = %(intensity)s,"
+        " minutes = %(minutes)s, kcal = %(kcal)s"
+        " WHERE id = %(id)s AND account_id = %(account_id)s RETURNING *",
+        {**activity, "id": activity_id, "account_id": account_id},
+    ).fetchone()
+
+
 def delete_activity(db: Connection[Row], account_id: int, activity_id: int) -> bool:
     """False if this account has no activity with this id."""
     query = "DELETE FROM activity WHERE id = %s AND account_id = %s"

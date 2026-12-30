@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { type Activity, addActivity, type SavedBody, setBody } from './api.ts'
+import { type Activity, addActivity, changeActivity, type SavedBody, setBody } from './api.ts'
 import { Choice } from './Choice.tsx'
 import { apiText, useTexts } from './language.ts'
 import { NumberInput } from './NumberInput.tsx'
@@ -9,6 +9,8 @@ import { burnedKcal, INTENSITIES, type Intensity, type Sport } from './sports.ts
 import { KG_PER_POUND, oneDecimal, useUnits } from './units.ts'
 
 interface Props {
+  /** The one to change. Without it, a new one is added. */
+  activity: Activity | null
   /** With the last weight. null if it is not known yet. */
   body: SavedBody | null
   onClose: () => void
@@ -16,17 +18,18 @@ interface Props {
   onSaved: (activity: Activity, newBody: SavedBody | null) => void
 }
 
-/** Adds sport: which one, how hard and how long. */
-export function ActivityDialog({ body, onClose, onSaved }: Props) {
+/** Adds sport, or changes it: which one, how hard and how long. */
+export function ActivityDialog({ activity, body, onClose, onSaved }: Props) {
   const t = useTexts()
   const units = useUnits()
   const kgPerUnit = units === 'us' ? KG_PER_POUND : 1
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => openDialog(dialog.current!), [])
 
-  const [sport, setSport] = useState<Sport | null>(null)
-  const [intensity, setIntensity] = useState<Intensity>('moderate')
-  const [minutes, setMinutes] = useState('')
+  const title = activity ? t.changeActivity : t.addActivity
+  const [sport, setSport] = useState<Sport | null>(activity?.kind ?? null)
+  const [intensity, setIntensity] = useState<Intensity>(activity?.intensity ?? 'moderate')
+  const [minutes, setMinutes] = useState(activity ? String(activity.minutes) : '')
   const [lastWeight] = useState(body ? String(oneDecimal(body.weight_kg / kgPerUnit)) : '')
   const [weight, setWeight] = useState(lastWeight)
   const [message, setMessage] = useState('')
@@ -43,7 +46,11 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
     try {
       // The calculator for the goal starts with it the next time.
       const newBody = kg === body?.weight_kg ? null : await setBody({ ...body, weight_kg: kg })
-      onSaved(await addActivity({ kind: sport, intensity, minutes: Number(minutes), kcal }), newBody)
+      const fields = { kind: sport, intensity, minutes: Number(minutes), kcal }
+      onSaved(
+        await (activity ? changeActivity({ ...activity, ...fields }) : addActivity(fields)),
+        newBody,
+      )
     } catch (reason) {
       setMessage((reason as Error).message)
       setBusy(false)
@@ -51,9 +58,9 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
   }
 
   return (
-    <dialog ref={dialog} aria-label={t.addActivity} onClose={onClose}>
+    <dialog ref={dialog} aria-label={title} onClose={onClose}>
       <form onSubmit={save}>
-        <h2>{t.addActivity}</h2>
+        <h2>{title}</h2>
         <SportField
           sport={sport}
           onChange={(next) => {
@@ -108,7 +115,7 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
             {t.cancel}
           </button>
           <button type="submit" className="button strong" disabled={busy}>
-            {t.add}
+            {activity ? t.save : t.add}
           </button>
         </div>
       </form>

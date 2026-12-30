@@ -8,8 +8,7 @@ export interface Row {
   name: string
   detail?: string
   kcal: number
-  /** Without it there is nothing more to see. */
-  onOpen?: () => void
+  onOpen: () => void
   /** Gets the row in the list. */
   onRemove: (row: HTMLElement) => void
 }
@@ -39,38 +38,26 @@ export function Today({ title, rows, busy, fresh }: Props) {
       </h2>
       {rows.length === 0 && <p>{t.nothingYet}</p>}
       <ul className="products" ref={list}>
-        {rows.map(({ key, name, detail, kcal, onOpen, onRemove }) => {
-          const content = (
-            <>
+        {rows.map(({ key, name, detail, kcal, onOpen, onRemove }) => (
+          <li key={key} className={key === fresh ? 'fresh' : ''}>
+            <button type="button" className="product" onClick={onOpen}>
               <span className="name">
-                {name}
-                {detail && <small> {detail}</small>}
+                {name} {detail && <small>{detail}</small>}
               </span>{' '}
               <span>{Math.round(kcal)} kcal</span>
-            </>
-          )
-          return (
-            <li key={key} className={key === fresh ? 'fresh' : ''}>
-              {onOpen ? (
-                <button type="button" className="product" onClick={onOpen}>
-                  {content}
-                </button>
-              ) : (
-                <div className="product">{content}</div>
-              )}
-              <TrashButton
-                name={name}
-                confirming={confirming === key}
-                disabled={busy}
-                onAsk={() => setConfirming(key)}
-                onRemove={(row) => {
-                  setConfirming(null)
-                  onRemove(row)
-                }}
-              />
-            </li>
-          )
-        })}
+            </button>
+            <TrashButton
+              name={name}
+              confirming={confirming === key}
+              disabled={busy}
+              onAsk={() => setConfirming(key)}
+              onRemove={(row) => {
+                setConfirming(null)
+                onRemove(row)
+              }}
+            />
+          </li>
+        ))}
       </ul>
     </section>
   )

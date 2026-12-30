@@ -53,6 +53,7 @@ export const en = {
     `Nothing in your pantry fits ${kcal} kcal for ${meals[meal]}. Try another amount or another meal.`,
   tryAgain: 'Try again',
   added: (what: string) => `${what} added`,
+  changed: (what: string) => `${what} changed`,
   removed: (what: string) => `${what} removed`,
 
   // Suggestions
@@ -85,6 +86,7 @@ export const en = {
 
   // Adding an activity
   addActivity: 'Add activity',
+  changeActivity: 'Change activity',
   activityToday: 'Activity today',
   searchSport: 'Search sports',
   chooseSport: 'Choose a sport.',

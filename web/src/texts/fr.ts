@@ -49,6 +49,7 @@ export const fr: Texts = {
     `Rien dans ton placard ne correspond à ${kcal} kcal ${forMeal(meal)}. Essaie une autre quantité ou un autre repas.`,
   tryAgain: 'Réessayer',
   added: (what) => `Ajouté\u00a0: ${what}`,
+  changed: (what) => `Modifié\u00a0: ${what}`,
   removed: (what) => `Supprimé\u00a0: ${what}`,
 
   chooseYourMeal: 'Choisis ton repas',
@@ -79,6 +80,7 @@ export const fr: Texts = {
   removeShort: 'Supprimer\u00a0?',
 
   addActivity: 'Ajouter une activité',
+  changeActivity: 'Modifier l’activité',
   activityToday: 'Activité du jour',
   searchSport: 'Chercher un sport',
   chooseSport: 'Choisis un sport.',
