@@ -17,6 +17,9 @@ export const EMPTY: Fields = {
   meal: 'dinner',
 }
 
+/** The API does not suggest larger meals. */
+const MAX_KCAL = 5000
+
 /** An empty field means "no target", which is not the same as a target of 0. */
 function numberOrNull(text: string): number | null {
   return text === '' ? null : Number(text)
@@ -34,7 +37,7 @@ export function toBudget(fields: Fields): Budget | null {
   const macros = [budget.carbs_g, budget.protein_g, budget.fat_g]
   const valid =
     budget.kcal > 0 &&
-    budget.kcal <= 5000 &&
+    budget.kcal <= MAX_KCAL &&
     macros.every((grams) => grams === null || (grams >= 0 && grams <= 1000))
   return valid ? budget : null
 }
@@ -64,6 +67,25 @@ export function nextMeal(day: Day | null): Meal {
 function shareOf(meal: Meal, day: Day): number {
   const others = mealsToCome(day).filter((other) => other !== meal)
   return SHARES[meal] / others.reduce((sum, other) => sum + SHARES[other], SHARES[meal])
+}
+
+/** What was burned with sport can be eaten on top, so the goal of the day grows. The
+    macros grow with it and keep their shares, or else the calories on top would
+    belong to none of them. */
+export function withSport(day: Day | null): Day | null {
+  if (!day?.goal) return day
+  const { kcal, carbs_g, protein_g, fat_g } = day.goal
+  const factor = 1 + day.activities.reduce((sum, one) => sum + one.kcal, 0) / kcal
+  const grow = (grams: number | null) => grams && grams * factor
+  return {
+    ...day,
+    goal: {
+      kcal: kcal * factor,
+      carbs_g: grow(carbs_g),
+      protein_g: grow(protein_g),
+      fat_g: grow(fat_g),
+    },
+  }
 }
 
 /** kcal until the goal, negative when over it. null without a goal. */
@@ -111,7 +133,8 @@ export function recommended(day: Day | null, meal: Meal, firstDay: boolean): Par
 export function allLeft(day: Day | null): Partial<Fields> {
   const left = kcalLeft(day)
   if (left === null || goalState(day) !== null) return {}
-  const fields: Partial<Fields> = { kcal: String(left) }
+  // With a lot of sport there can be more left than one meal may have.
+  const fields: Partial<Fields> = { kcal: String(Math.min(left, MAX_KCAL)) }
   for (const macro of MACROS) {
     const grams = gramsLeft(day, macro)
     if (grams !== null) fields[macro] = String(Math.round(grams))

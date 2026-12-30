@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  type Activity,
+  addActivity,
   addToToday,
+  deleteActivity,
   deleteEntry,
   deleteMeal,
   type Budget,
   type Entry,
   type Food,
   type Meal,
+  MEALS,
   type Product,
   type Suggestion,
 } from './api.ts'
+import { ActivityDialog } from './ActivityDialog.tsx'
 import { AdjustDialog } from './AdjustDialog.tsx'
-import { allLeft, EMPTY, type Fields, goalState, nextMeal, recommended, toBudget } from './budget.ts'
+import { allLeft, EMPTY, type Fields, goalState, nextMeal, recommended, toBudget, total, withSport } from './budget.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FilterDialog } from './FilterDialog.tsx'
 import { FoodDialog } from './FoodDialog.tsx'
@@ -22,7 +27,7 @@ import { apiText, useTexts } from './language.ts'
 import { MealDialog } from './MealDialog.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
 import { Toast } from './Toast.tsx'
-import { Today } from './Today.tsx'
+import { type Row, Today } from './Today.tsx'
 import { foldAway } from './removed.ts'
 import { flyIntoRing, showRing } from './tracked.ts'
 import { useSlide } from './useSlide.ts'
@@ -41,16 +46,17 @@ interface Done {
   /** Different every time. */
   id: number
   text: string
-  /** Set if something was added to this meal. */
-  added?: Meal
+  /** The row of what was added, in one of the lists below. */
+  added?: string
   undo: () => Promise<unknown>
 }
 
 /** The start page: see what is left of the day, get meals that fit, track them. */
 export function Planner({ edits, onEdit, firstDay }: Props) {
   const t = useTexts()
-  const { day, error, busy, load, change } = useToday()
-  const [dialog, setDialog] = useState<'goal' | 'food' | 'filter' | Meal | null>(null)
+  const { day: saved, error, busy, load, change } = useToday()
+  const day = useMemo(() => withSport(saved), [saved])
+  const [dialog, setDialog] = useState<'goal' | 'food' | 'activity' | 'filter' | Meal | null>(null)
 
   const [done, setDone] = useState<Done | null>(null)
   useEffect(() => {
@@ -113,8 +119,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     onEdit(change.meal && goal ? change : { ...edits, ...change })
   }
 
-  const openMeal =
-    dialog !== 'goal' && dialog !== 'food' && dialog !== 'filter' ? dialog : null
+  const openMeal = MEALS.find((meal) => meal === dialog)
   const eaten = day?.entries.filter((entry) => entry.meal === openMeal) ?? []
 
   const wantedNames = wanted.map(({ name }) => name).join(' + ')
@@ -136,7 +141,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   }
 
   /** "lunch removed" becomes "Lunch removed". */
-  function report(text: string, undo: Done['undo'], added?: Meal) {
+  function report(text: string, undo: Done['undo'], added?: string) {
     setDone({ id: Date.now(), text: text[0].toUpperCase() + text.slice(1), undo, added })
   }
 
@@ -161,11 +166,64 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     if (worked) tracked(added)
   }
 
-  async function remove(what: string, entries: Entry[], action: () => Promise<void>) {
+  async function remove(what: string, action: () => Promise<void>, undo: Done['undo']) {
     const worked = await change(action)
-    if (worked) report(t.removed(what), () => addToToday(entries[0].meal, entries))
+    if (worked) report(t.removed(what), undo)
     return worked
   }
+
+  /** The same for a whole row of a list, which folds away. */
+  async function removeRow(
+    row: HTMLElement,
+    what: string,
+    action: () => Promise<void>,
+    undo: Done['undo'],
+  ) {
+    const fold = foldAway(row)
+    const removed = await remove(
+      what,
+      async () => {
+        await Promise.all([action(), fold?.finished])
+      },
+      undo,
+    )
+    // It is still there, so show it again.
+    if (!removed) fold?.cancel()
+  }
+
+  const mealRows = MEALS.flatMap((meal): Row[] => {
+    const entries = day?.entries.filter((entry) => entry.meal === meal) ?? []
+    if (entries.length === 0) return []
+    return [
+      {
+        key: meal,
+        name: t.meals[meal],
+        kcal: total(entries).kcal,
+        onOpen: () => setDialog(meal),
+        onRemove: (row) =>
+          removeRow(
+            row,
+            t.meals[meal],
+            () => deleteMeal(entries[0].day, meal),
+            () => addToToday(meal, entries),
+          ),
+      },
+    ]
+  })
+
+  const activityRow = (activity: Activity): Row => ({
+    key: `activity-${activity.id}`,
+    name: t.sports[activity.kind],
+    detail: `${activity.minutes} min`,
+    kcal: activity.kcal,
+    onRemove: (row) =>
+      removeRow(
+        row,
+        t.sports[activity.kind],
+        () => deleteActivity(activity.id),
+        () => addActivity(activity),
+      ),
+  })
 
   const toast = done && (
     <Toast
@@ -190,6 +248,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
         onMax={() => edit(most)}
         onEditGoal={() => setDialog('goal')}
         onAddFood={() => setDialog('food')}
+        onAddActivity={() => setDialog('activity')}
       />
 
       {/* Also without suggestions, if the filter is the reason. */}
@@ -243,26 +302,23 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
       </section>
 
       {day && goal && (
-        <Today
-          day={day}
-          busy={busy}
-          fresh={done?.added}
-          onOpen={setDialog}
-          onRemove={async (entries, row) => {
-            const [{ day, meal }] = entries
-            const fold = foldAway(row)
-            const removed = await remove(t.meals[meal], entries, async () => {
-              await Promise.all([deleteMeal(day, meal), fold?.finished])
-            })
-            // It is still there, so show it again.
-            if (!removed) fold?.cancel()
-          }}
-        />
+        <>
+          <Today title={t.eatenToday} rows={mealRows} busy={busy} fresh={done?.added} />
+          {day.activities.length > 0 && (
+            <Today
+              title={t.activityToday}
+              rows={day.activities.map(activityRow)}
+              busy={busy}
+              fresh={done?.added}
+            />
+          )}
+        </>
       )}
 
       {dialog === 'goal' && (
         <GoalDialog
-          goal={goal}
+          goal={saved?.goal ?? null}
+          body={saved?.body ?? null}
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null)
@@ -285,6 +341,24 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
           }}
         />
       )}
+      {dialog === 'activity' && (
+        <ActivityDialog
+          weightKg={saved?.body?.weight_kg ?? null}
+          onClose={() => setDialog(null)}
+          onSaved={async (activity) => {
+            setDialog(null)
+            await load()
+            // What is recommended has changed with the goal.
+            onEdit({})
+            report(
+              t.added(t.sports[activity.kind]),
+              () => deleteActivity(activity.id),
+              activityRow(activity).key,
+            )
+            showRing(false)
+          }}
+        />
+      )}
       {adjusting && (
         <AdjustDialog
           {...adjusting}
@@ -302,7 +376,11 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
           busy={busy}
           toast={toast}
           onRemove={async (entry) => {
-            const removed = await remove(entry.name, [entry], () => deleteEntry(entry.id))
+            const removed = await remove(
+              entry.name,
+              () => deleteEntry(entry.id),
+              () => addToToday(entry.meal, [entry]),
+            )
             if (removed && eaten.length === 1) setDialog(null)
           }}
           onClose={() => setDialog(null)}

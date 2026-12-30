@@ -14,7 +14,7 @@ const GRAMS_PER_OUNCE = 28.3495
 export const KG_PER_POUND = 0.45359237
 export const CM_PER_INCH = 2.54
 
-const oneDecimal = (value: number) => Math.round(value * 10) / 10
+export const oneDecimal = (value: number) => Math.round(value * 10) / 10
 
 export const foodUnit = (units: Units) => (units === 'us' ? 'oz' : 'g')
 

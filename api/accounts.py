@@ -94,8 +94,10 @@ class Export(BaseModel):
     email: str
     created_at: datetime
     goal: diary.Goal | None
+    body: diary.Body | None
     products: list[products.ProductOut]
     entries: list[diary.EntryOut]
+    activities: list[diary.ActivityOut]
 
 
 def check_password(email: str, account: Row | None, password: str) -> None:
@@ -200,8 +202,10 @@ def export(account: CurrentAccount, response: Response, db: Database) -> Export:
         email=account["email"],
         created_at=account["created_at"],
         goal=diary.goal_of(account),
+        body=diary.body_of(account),
         products=products.list_products(account, db),
         entries=database.all_entries(db, account["id"]),
+        activities=database.all_activities(db, account["id"]),
     )
 
 

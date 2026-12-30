@@ -10,6 +10,13 @@ const MACROS = [
   { name: 'fat_g', label: 'fat' },
 ] as const
 
+// They leave room for the plus at the top right.
+const FLAME =
+  'M8.5 4c.3 3.5-4.5 6-4.5 11a7 7 0 0 0 14 0c0-2.5-1-4.5-2.5-6-.2 1.5-.8 2.5-1.8 3C13.5 8.5 12 5.5 8.5 4zM11 22c-1.8 0-3-1.3-3-3 0-1.8 1.5-2.5 2.5-4.5 1.8 1.2 3.5 2.7 3.5 4.5 0 1.7-1.2 3-3 3z'
+const HOT_FOOD =
+  'M2 13h18a9 9 0 0 1-5 8H7a9 9 0 0 1-5-8zM7 9c-1.5-1.5 1.5-2.5 0-4M12 9c-1.5-1.5 1.5-2.5 0-4'
+const SMALL_PLUS = 'M20.5 1v6M17.5 4h6'
+
 /** One full turn of the ring while there is no goal. */
 const FULL_TURN_KCAL = 1500
 
@@ -31,12 +38,13 @@ interface Props {
   onMax: () => void
   onEditGoal: () => void
   onAddFood: () => void
+  onAddActivity: () => void
 }
 
 export function BudgetForm(props: Props) {
   const t = useTexts()
-  const { fields, onChange, day, changed, onReset, canMax, atMax, onMax, onEditGoal, onAddFood } =
-    props
+  const { fields, onChange, day, changed, onReset, canMax, atMax, onMax } = props
+  const { onEditGoal, onAddFood, onAddActivity } = props
   const goal = day?.goal ?? null
   const left = kcalLeft(day) ?? 0
   const eaten = total(day?.entries ?? [])
@@ -100,8 +108,16 @@ export function BudgetForm(props: Props) {
         />
         {goal && (
           <div className="side">
+            <button
+              type="button"
+              className="round"
+              aria-label={t.addActivity}
+              onClick={onAddActivity}
+            >
+              <Icon path={FLAME + SMALL_PLUS} />
+            </button>
             <button type="button" className="round" aria-label={t.addFood} onClick={onAddFood}>
-              <Icon path="M12 5v14M5 12h14" />
+              <Icon path={HOT_FOOD + SMALL_PLUS} />
             </button>
           </div>
         )}

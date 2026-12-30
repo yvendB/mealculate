@@ -3,13 +3,13 @@ import { type Body, dailyCalories, warning } from './calories.ts'
 import { en } from './texts/en.ts'
 
 const BODY: Body = {
-  weightKg: 80,
-  heightCm: 180,
+  weight_kg: 80,
+  height_cm: 180,
   age: 30,
   sex: 'male',
-  activity: 1.2,
+  activity: 'sitting',
   direction: 'keep',
-  kgPerWeek: 0,
+  kg_per_week: 0,
 }
 
 test('calories follow the Mifflin-St Jeor formula', () => {
@@ -21,20 +21,20 @@ test('calories follow the Mifflin-St Jeor formula', () => {
 })
 
 test('half a kilo a week is 550 kcal a day', () => {
-  expect(dailyCalories({ ...BODY, direction: 'lose', kgPerWeek: 0.5 })).toBe(1590)
-  expect(dailyCalories({ ...BODY, direction: 'gain', kgPerWeek: 0.5 })).toBe(2690)
+  expect(dailyCalories({ ...BODY, direction: 'lose', kg_per_week: 0.5 })).toBe(1590)
+  expect(dailyCalories({ ...BODY, direction: 'gain', kg_per_week: 0.5 })).toBe(2690)
 })
 
 test.each<[Partial<Body>, string]>([
   [{}, ''],
-  [{ direction: 'lose', kgPerWeek: 0.8 }, ''],
-  [{ direction: 'lose', kgPerWeek: 0.9 }, 'fast'],
+  [{ direction: 'lose', kg_per_week: 0.8 }, ''],
+  [{ direction: 'lose', kg_per_week: 0.9 }, 'fast'],
   // From 100 kg on, 1 kg a week is the limit.
-  [{ weightKg: 130, direction: 'lose', kgPerWeek: 1.1 }, 'fast'],
-  [{ direction: 'gain', kgPerWeek: 0.4 }, ''],
-  [{ direction: 'gain', kgPerWeek: 0.5 }, 'fast'],
-  [{ weightKg: 55, direction: 'lose', kgPerWeek: 0.1 }, 'underweight'],
-  [{ weightKg: 60, heightCm: 160, sex: 'female', direction: 'lose', kgPerWeek: 0.5 }, '1200'],
+  [{ weight_kg: 130, direction: 'lose', kg_per_week: 1.1 }, 'fast'],
+  [{ direction: 'gain', kg_per_week: 0.4 }, ''],
+  [{ direction: 'gain', kg_per_week: 0.5 }, 'fast'],
+  [{ weight_kg: 55, direction: 'lose', kg_per_week: 0.1 }, 'underweight'],
+  [{ weight_kg: 60, height_cm: 160, sex: 'female', direction: 'lose', kg_per_week: 0.5 }, '1200'],
   [{ age: 16 }, 'adults'],
 ])('warns about unhealthy plans: %o', (change, text) => {
   expect(warning({ ...BODY, ...change }, 'metric', en)).toMatch(text ? new RegExp(text) : /^$/)

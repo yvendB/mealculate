@@ -34,6 +34,7 @@ function GoalSetting({ onSaved }: { onSaved: () => void }) {
       {editing && (
         <GoalDialog
           goal={goal}
+          body={day!.body}
           onClose={() => setEditing(false)}
           onSaved={() => {
             setEditing(false)

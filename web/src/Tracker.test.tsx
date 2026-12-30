@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { Budget, Day, Food, Goal, Meal } from './api.ts'
+import type { Activity, Budget, Day, Food, Goal, Meal } from './api.ts'
 import App from './App.tsx'
 
 const GOAL: Goal = { kcal: 2000, carbs_g: null, protein_g: 150, fat_g: null }
@@ -80,7 +80,8 @@ const EGGS_AND_CORN = {
 }
 
 /** A small server that remembers the goal and the entries. */
-function startServer(day: Day) {
+function startServer(start: Partial<Day>) {
+  let day: Day = { goal: null, body: null, entries: [], activities: [], ...start }
   let nextId = 100
   let nuts = NUTS
   const answer = (method: string, path: string, body: unknown): unknown => {
@@ -96,6 +97,17 @@ function startServer(day: Day) {
     if (method === 'PUT' && path === '/api/products/8') return (nuts = body as typeof NUTS)
     if (method === 'GET' && path.startsWith('/api/days/')) return day
     if (path === '/api/goal') day = { ...day, goal: body as Goal }
+    if (path === '/api/body') day = { ...day, body: body as Day['body'] }
+    if (method === 'POST' && path === '/api/activities') {
+      const added = { ...(body as Activity), id: nextId++ }
+      day = { ...day, activities: [...day.activities, added] }
+      return added
+    }
+    if (method === 'DELETE' && path.startsWith('/api/activities/')) {
+      const activities = day.activities.filter(({ id }) => path !== `/api/activities/${id}`)
+      day = { ...day, activities }
+      return {}
+    }
     if (method === 'POST' && path === '/api/entries') {
       const { meal, foods } = body as { meal: Meal; foods: Food[] }
       const added = foods.map((food) => ({ ...food, day: '2026-12-29', meal, id: nextId++ }))
@@ -449,16 +461,23 @@ test('the goal can be calculated', async () => {
   // Still incomplete, so nothing is filled in.
   expect(field('Calories per day').value).toBe('')
   fill('Height', '180')
-  expect(field('Calories per day').value).toBe('2330')
+  expect(field('Calories per day').value).toBe('2380')
 
   fireEvent.click(screen.getByLabelText('Lose'))
-  expect(field('Calories per day').value).toBe('1780')
+  expect(field('Calories per day').value).toBe('1830')
   fill('Per week', '1')
   expect(screen.getByText('That is fast. Up to 0.8 kg a week is healthier.')).toBeTruthy()
 
   fill('Per week', '0.5')
   await click('Save')
-  await caloriesLeft('1780')
+  await caloriesLeft('1830')
+
+  // The next time only what has changed has to be typed in.
+  await openGoal()
+  expect(field('Weight').value).toBe('80')
+  expect(field('Height').value).toBe('180')
+  fill('Weight', '78')
+  expect(field('Calories per day').value).toBe('1800')
 })
 
 test('the macros are shares of the calories', async () => {
@@ -631,7 +650,7 @@ test('with US units weights are ounces, pounds and feet, and are saved in metric
   fill('Height', '5')
   fill('Inches', '10.87')
   // The same as 80 kg and 180 cm.
-  expect(field('Calories per day').value).toBe('2330')
+  expect(field('Calories per day').value).toBe('2380')
   fireEvent.click(screen.getByLabelText('Lose'))
   expect(field('Per week').value).toBe('1')
   fill('Per week', '3')
@@ -745,4 +764,47 @@ test('cancelling leaves the suggestion as it was, and nothing cannot be tracked'
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByText('150 g')).toBeTruthy()
   expect(trackedFoods()).toEqual([])
+})
+
+test('sport is added on top of the goal, and asks for the weight only once', async () => {
+  startServer({ goal: { ...GOAL, carbs_g: 250 }, entries: [LUNCH] })
+  render(<App />)
+  await caloriesLeft('1200')
+
+  await click('Add activity')
+  fill('Sport or intensity', 'running')
+  fill('Duration', '30')
+  fill('Weight', '80')
+  expect(screen.getByText('+332 kcal')).toBeTruthy()
+  await click('Add')
+
+  await caloriesLeft('1532')
+  // The macros keep their shares of the calories.
+  expect(screen.getByText('90 / 292 g')).toBeTruthy()
+  const list = within(screen.getByRole('region', { name: 'Activity today' }))
+  expect(list.getByText('30 min')).toBeTruthy()
+
+  await click('Add activity')
+  expect(screen.queryByLabelText(/^Weight/)).toBeNull()
+  await click('Cancel')
+
+  await click('Remove Running (10 km/h)')
+  await click('Really remove Running (10 km/h)?')
+  await caloriesLeft('1200')
+  await click('Undo')
+  await caloriesLeft('1532')
+})
+
+test('the calculator remembers pounds, feet and inches', async () => {
+  localStorage.setItem('units', 'us')
+  const body = { weight_kg: 80, height_cm: 180, age: 30, sex: 'male', activity: 'standing', direction: 'lose', kg_per_week: 0.45359237 } as const
+  startServer({ goal: GOAL, body })
+  render(<App />)
+  await caloriesLeft('2000')
+  await openGoal()
+
+  const values = ['Weight', 'Height', 'Inches', 'Age', 'Sex', 'Your days, without sport', 'Per week']
+  expect(values.map((label) => within(screen.getByRole('group', { name: 'Calculator' })).getByLabelText<HTMLInputElement>(label, { exact: false }).value)).toEqual(
+    ['176.4', '5', '10.9', '30', 'male', 'standing', '1'],
+  )
 })

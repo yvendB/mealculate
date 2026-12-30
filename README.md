@@ -22,8 +22,17 @@ row with its day and meal, and a copy of the values, so changing a product later
 not change what was eaten.
 
 The goal can be calculated from weight and height with the Mifflin-St Jeor formula
-([`web/src/calories.ts`](web/src/calories.ts)). Weight and height are not saved.
+([`web/src/calories.ts`](web/src/calories.ts)). What was typed in is saved with the
+account, so the next time only the changes have to be typed in.
 The macros can follow a split of the calories, and start with 50/25/25.
+
+Sport is tracked by its kind or intensity and the minutes, and what it burned is added to
+the goal of the day. Calories, carbs, protein and fat all grow by the same factor. The
+calories are (MET - 1) × weight × hours, with the MET values of the
+[2024 Adult Compendium of Physical Activities](https://pacompendium.com)
+([`web/src/sports.ts`](web/src/sports.ts)). One MET is what the body burns at rest, and that
+is already part of the goal. For the same reason the calculator only asks how active the
+days are without sport.
 
 The page is in English, German, French or Spanish. All texts are in
 [`web/src/texts/`](web/src/texts), one file per language, and the English file is the
@@ -274,7 +283,7 @@ should tune against real use. Details and caveats in [solver/README.md](solver/R
 
 ## 8. Scope
 
-Mealculate is about the last decision of the day: what still fits. It has a small tracker, because without one everybody would have to copy the remaining calories from another app every day, and Mealculate would depend on that app for good. The tracker only does what the suggestions need: a daily goal, what was eaten today, and what is left. Photo recognition, recipes and statistics are out of scope. That is where the big trackers are strong, and competing with them is not the point.
+Mealculate is about the last decision of the day: what still fits. It has a small tracker, because without one everybody would have to copy the remaining calories from another app every day, and Mealculate would depend on that app for good. The tracker only does what the suggestions need: a daily goal, what was eaten and burned today, and what is left. Photo recognition, recipes and statistics are out of scope. That is where the big trackers are strong, and competing with them is not the point.
 
 ## 9. Open Questions
 
