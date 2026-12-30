@@ -14,6 +14,12 @@
   --body: 'Red Hat Text Variable', 'Helvetica Neue', Arial, sans-serif;
 }
 
+/* The planner does this itself where it is needed, because Safari only can since
+   iOS 27. Both at once would scroll twice as far. */
+:root {
+  overflow-anchor: none;
+}
+
 :root[data-theme='light'] {
   color-scheme: light;
 }
@@ -991,25 +997,19 @@ dd {
   color: var(--ink);
 }
 
-/* Covers a meal in red while it is removed (removed.ts). */
-.today li {
+/* Red slides over a meal while it is removed (removed.ts). */
+.today [data-removing] {
   position: relative;
+  overflow: hidden;
+  transform-origin: top;
 }
 
-.today li::after {
+.today [data-removing]::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 16px;
   background: var(--danger);
-  clip-path: inset(0 0 0 100%);
-  pointer-events: none;
-}
-
-/* Not a grid: a row there keeps its gap while it closes (removed.ts). */
-.today .products {
-  display: flex;
-  flex-direction: column;
 }
 
 .today .products li {
