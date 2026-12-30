@@ -331,6 +331,12 @@ input::placeholder {
   border-radius: 50%;
 }
 
+.ring + .side svg {
+  width: 26px;
+  height: 26px;
+  overflow: visible;
+}
+
 .max {
   font: 600 15px/20px var(--body);
 }
@@ -923,7 +929,7 @@ dd {
   padding: 16px;
 }
 
-.today .product::after {
+.today button.product::after {
   content: '›';
   color: var(--muted);
 }
@@ -949,6 +955,20 @@ dd {
     box-shadow var(--move),
     color var(--move),
     scale 120ms ease-out;
+}
+
+.today div.product {
+  grid-template-columns: 1fr auto;
+  cursor: auto;
+}
+
+.today div.product .name {
+  text-transform: none;
+}
+
+.today .name small {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 /* The bin and the question lie on top of each other, and one is see-through. */
@@ -1071,6 +1091,7 @@ dd {
 }
 
 .undo {
+  flex: none;
   height: 44px;
   padding: 0 14px;
   border: 0;
@@ -1647,14 +1668,37 @@ dialog fieldset.two label {
   background: var(--well);
 }
 
-.barcode {
+.barcode,
+.with-info {
   display: flex;
   align-items: end;
   gap: 8px;
 }
 
-.barcode .input {
+.barcode .input,
+.with-info .input {
   flex: 1;
+}
+
+.info {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.examples {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+  color: var(--muted);
+}
+
+.examples strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .scan {

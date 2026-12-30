@@ -1,6 +1,8 @@
 // The shapes here mirror the Pydantic models in api/.
 
+import type { Body } from './calories.ts'
 import type { Language } from './language.ts'
+import type { Kind } from './sports.ts'
 
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const
 export type Meal = (typeof MEALS)[number]
@@ -113,9 +115,24 @@ export interface Entry extends Food {
   meal: Meal
 }
 
+/** What was last typed into the calculator. At least the weight is known. */
+export type SavedBody = { [Name in keyof Body]: Body[Name] | null } & { weight_kg: number }
+
+export interface Activity {
+  id: number
+  day: string
+  kind: Kind
+  minutes: number
+  kcal: number
+}
+
 export interface Day {
   goal: Goal | null
+  /** Starts tomorrow. */
+  next_goal: Goal | null
+  body: SavedBody | null
   entries: Entry[]
+  activities: Activity[]
 }
 
 export const SIGNED_OUT = 'signed-out'
@@ -172,13 +189,28 @@ export const deleteProduct = (id: number) => call<void>('DELETE', `/api/products
 export const lookUpBarcode = (code: string) =>
   call<BarcodeMatch>('GET', `/api/barcodes/${encodeURIComponent(code)}`)
 
-/** Today's date where the user is, like 2026-12-29. Swedish happens to write
-    dates the way the API wants them. */
-const today = () => new Date().toLocaleDateString('sv-SE')
+/** A date where the user is, like 2026-12-29. Swedish happens to write dates the
+    way the API wants them. */
+const dayText = (date: Date) => date.toLocaleDateString('sv-SE')
+const today = () => dayText(new Date())
 
 export const fetchToday = () => call<Day>('GET', `/api/days/${today()}`)
 
 export const setGoal = (goal: Goal) => call<Goal>('PUT', '/api/goal', goal)
+
+export function setGoalFromTomorrow(goal: Goal) {
+  const day = new Date()
+  day.setDate(day.getDate() + 1)
+  return call<Goal>('PUT', `/api/goal/from/${dayText(day)}`, goal)
+}
+
+/** What is left out is forgotten. */
+export const setBody = (body: Partial<SavedBody>) => call<SavedBody>('PUT', '/api/body', body)
+
+export const addActivity = (activity: Pick<Activity, 'kind' | 'minutes' | 'kcal'>) =>
+  call<Activity>('POST', '/api/activities', { ...activity, day: today() })
+
+export const deleteActivity = (id: number) => call<void>('DELETE', `/api/activities/${id}`)
 
 export const addToToday = (meal: Meal, foods: Food[]) =>
   call<Entry[]>('POST', '/api/entries', { day: today(), meal, foods })

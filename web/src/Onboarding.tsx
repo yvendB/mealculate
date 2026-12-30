@@ -170,6 +170,7 @@ export function Onboarding({ language, onLanguage, onFinished }: Props) {
       {step === 'goal' && (
         <GoalForm
           goal={day?.goal ?? null}
+          body={day?.body ?? null}
           submitText={t.next}
           cancelText={t.skip}
           onCancel={next}

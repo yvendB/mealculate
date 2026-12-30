@@ -18,6 +18,18 @@ LUNCH = {"day": "2026-12-29", "meal": "lunch", "foods": [RICE, BEANS]}
 # Only the calories are known.
 CAKE = {"day": "2026-12-29", "meal": "snack", "foods": [{"name": "Cake", "kcal": 400}]}
 
+EMPTY_DAY = {"goal": None, "next_goal": None, "body": None, "entries": [], "activities": []}
+BODY = {
+    "weight_kg": 80,
+    "height_cm": 180,
+    "age": 30,
+    "sex": None,
+    "activity": "sitting",
+    "direction": "lose",
+    "kg_per_week": 0.5,
+}
+RUN = {"day": "2026-12-29", "kind": "running", "minutes": 30, "kcal": 332}
+
 
 def add_meal(client, meal):
     response = client.post("/api/entries", json=meal)
@@ -26,7 +38,7 @@ def add_meal(client, meal):
 
 
 def test_a_new_account_has_no_goal(client):
-    assert client.get("/api/days/2026-12-29").json() == {"goal": None, "entries": []}
+    assert client.get("/api/days/2026-12-29").json() == EMPTY_DAY
 
 
 def test_the_goal_can_be_set_and_changed(client):
@@ -34,6 +46,27 @@ def test_the_goal_can_be_set_and_changed(client):
     assert client.put("/api/goal", json=GOAL).status_code == 200
 
     assert client.get("/api/days/2026-12-29").json()["goal"] == GOAL
+
+
+def test_a_goal_can_start_on_a_later_day(client):
+    def goals(day):
+        answer = client.get(f"/api/days/{day}").json()
+        return [goal and goal["kcal"] for goal in (answer["goal"], answer["next_goal"])]
+
+    client.put("/api/goal", json=GOAL)
+    client.put("/api/goal/from/2026-12-30", json={**GOAL, "kcal": 2300})
+    assert goals("2026-12-29") == [2200, 2300]
+    assert goals("2026-12-30") == [2300, None]
+
+    # Changing one's mind on the same day.
+    client.put("/api/goal/from/2026-12-30", json={**GOAL, "kcal": 2400})
+    assert goals("2026-12-29") == [2200, 2400]
+    # The next day, so 2400 is the goal that is kept until then.
+    client.put("/api/goal/from/2026-12-31", json={**GOAL, "kcal": 2500})
+    assert goals("2026-12-30") == [2400, 2500]
+    # A new goal right away replaces both.
+    client.put("/api/goal", json=GOAL)
+    assert goals("2026-12-31") == [2200, None]
 
 
 def test_a_day_has_only_its_own_entries(client):
@@ -89,7 +122,7 @@ def test_accounts_cannot_reach_each_others_diary(client, stranger):
     client.put("/api/goal", json=GOAL)
     lunch = add_meal(client, LUNCH)
 
-    assert stranger.get("/api/days/2026-12-29").json() == {"goal": None, "entries": []}
+    assert stranger.get("/api/days/2026-12-29").json() == EMPTY_DAY
     assert stranger.delete(f"/api/entries/{lunch[0]['id']}").status_code == 404
     assert client.get("/api/days/2026-12-29").json()["entries"] == lunch
 
@@ -113,3 +146,39 @@ def test_bad_goals_are_rejected(client, change):
 def test_bad_meals_are_rejected(client, change):
     assert client.post("/api/entries", json={**LUNCH, **change}).status_code == 422
     assert client.get("/api/days/2026-12-29").json()["entries"] == []
+
+
+def test_the_body_is_remembered_and_replaced(client, stranger):
+    # Enough to know what an activity burns.
+    assert client.put("/api/body", json={"weight_kg": 82}).status_code == 200
+    assert client.put("/api/body", json=BODY).status_code == 200
+
+    assert client.get("/api/days/2026-12-29").json()["body"] == BODY
+    assert stranger.get("/api/days/2026-12-29").json()["body"] is None
+
+
+@pytest.mark.parametrize("change", [{"weight_kg": None}, {"weight_kg": 8}, {"activity": "gym"}])
+def test_bad_bodies_are_rejected(client, change):
+    assert client.put("/api/body", json={**BODY, **change}).status_code == 422
+
+
+def test_an_activity_belongs_to_its_day_and_account(client, stranger):
+    response = client.post("/api/activities", json=RUN)
+    assert response.status_code == 201
+    run = response.json()
+    assert run == {**RUN, "id": run["id"]}
+    path = f"/api/activities/{run['id']}"
+
+    assert client.get("/api/days/2026-12-29").json()["activities"] == [run]
+    assert client.get("/api/days/2026-12-30").json()["activities"] == []
+    assert stranger.get("/api/days/2026-12-29").json()["activities"] == []
+    assert stranger.delete(path).status_code == 404
+
+    assert client.delete(path).status_code == 204
+    assert client.delete(path).status_code == 404
+    assert client.get("/api/days/2026-12-29").json()["activities"] == []
+
+
+@pytest.mark.parametrize("change", [{"minutes": 0}, {"minutes": 1441}, {"kcal": -1}, {"kind": ""}])
+def test_bad_activities_are_rejected(client, change):
+    assert client.post("/api/activities", json={**RUN, **change}).status_code == 422

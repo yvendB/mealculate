@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react'
-import type { Goal } from './api.ts'
+import type { Goal, SavedBody } from './api.ts'
 import { GoalForm } from './GoalForm.tsx'
 import { useTexts } from './language.ts'
 
 interface Props {
   goal: Goal | null
+  body: SavedBody | null
   onClose: () => void
   onSaved: () => void
 }
 
-export function GoalDialog({ goal, onClose, onSaved }: Props) {
+export function GoalDialog({ goal, body, onClose, onSaved }: Props) {
   const t = useTexts()
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => dialog.current!.showModal(), [])
@@ -18,6 +19,7 @@ export function GoalDialog({ goal, onClose, onSaved }: Props) {
     <dialog ref={dialog} aria-label={t.dailyGoal} onClose={onClose}>
       <GoalForm
         goal={goal}
+        body={body}
         submitText={t.save}
         cancelText={t.cancel}
         onCancel={() => dialog.current!.close()}

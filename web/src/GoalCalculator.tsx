@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { ACTIVITIES, type Body, dailyCalories, type Direction, warning } from './calories.ts'
+import type { SavedBody } from './api.ts'
+import { ACTIVITIES, type Body, type DailyLife, type Direction } from './calories.ts'
+import { ExamplesDialog } from './ExamplesDialog.tsx'
+import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
-import { CM_PER_INCH, KG_PER_POUND, type Units, useUnits } from './units.ts'
+import { CM_PER_INCH, KG_PER_POUND, oneDecimal, type Units, useUnits } from './units.ts'
 
 /** With a usual change per week, in kg or in pounds. */
 const DIRECTIONS: { value: Direction; perWeek: Record<Units, string> }[] = [
@@ -17,12 +20,30 @@ const EMPTY = {
   inches: '',
   age: '',
   sex: '',
-  activity: String(ACTIVITIES[1].factor),
+  activity: 'walking' as DailyLife,
   direction: 'keep' as Direction,
   perWeek: '0',
 }
 
-/** null until weight and height are possible values. */
+/** What was typed in the last time. */
+function toFields(body: SavedBody, units: Units): typeof EMPTY {
+  const us = units === 'us'
+  const kgPerUnit = us ? KG_PER_POUND : 1
+  const height = oneDecimal((body.height_cm ?? 0) / (us ? CM_PER_INCH : 1))
+  const feet = Math.floor(height / 12)
+  return {
+    weight: String(oneDecimal(body.weight_kg / kgPerUnit)),
+    height: height === 0 ? '' : String(us ? feet : height),
+    inches: height === 0 ? '' : String(oneDecimal(height - feet * 12)),
+    age: String(body.age ?? ''),
+    sex: body.sex ?? '',
+    activity: body.activity ?? EMPTY.activity,
+    direction: body.direction ?? EMPTY.direction,
+    perWeek: String(Math.round(((body.kg_per_week ?? 0) / kgPerUnit) * 100) / 100),
+  }
+}
+
+/** null until all of them are possible values. */
 function toBody(fields: typeof EMPTY, units: Units): Body | null {
   const kgPerUnit = units === 'us' ? KG_PER_POUND : 1
   const weightKg = Number(fields.weight) * kgPerUnit
@@ -30,34 +51,43 @@ function toBody(fields: typeof EMPTY, units: Units): Body | null {
     units === 'us'
       ? (Number(fields.height) * 12 + Number(fields.inches)) * CM_PER_INCH
       : Number(fields.height)
+  const age = fields.age === '' ? null : Number(fields.age)
+  const kgPerWeek = Number(fields.perWeek) * kgPerUnit
+  // The same limits as in the API.
   if (weightKg < 30 || weightKg > 300 || heightCm < 120 || heightCm > 230) return null
+  if ((age !== null && (age < 1 || age > 120)) || kgPerWeek < 0 || kgPerWeek > 5) return null
   return {
-    weightKg,
-    heightCm,
-    age: fields.age === '' ? null : Number(fields.age),
+    weight_kg: weightKg,
+    height_cm: heightCm,
+    age,
     sex: fields.sex === '' ? null : (fields.sex as 'female' | 'male'),
-    activity: Number(fields.activity),
+    activity: fields.activity,
     direction: fields.direction,
-    kgPerWeek: Number(fields.perWeek) * kgPerUnit,
+    kg_per_week: kgPerWeek,
   }
 }
 
 interface Props {
+  /** null if nothing was typed in before. */
+  saved: SavedBody | null
   /** Called with every change that gives a result. */
-  onResult: (kcal: number, warning: string) => void
+  onResult: (body: Body) => void
 }
 
-/** Works out the calories per day. What is typed in here is not saved anywhere. */
-export function GoalCalculator({ onResult }: Props) {
+/** Asks for everything that the calories per day depend on. */
+export function GoalCalculator({ saved, onResult }: Props) {
   const t = useTexts()
   const units = useUnits()
-  const [fields, setFields] = useState(EMPTY)
+  const [fields, setFields] = useState(() => (saved ? toFields(saved, units) : EMPTY))
+
+  /** Whether the examples for the daily life are shown. */
+  const [explained, setExplained] = useState(false)
 
   function change(part: Partial<typeof EMPTY>) {
     const next = { ...fields, ...part }
     setFields(next)
     const body = toBody(next, units)
-    if (body) onResult(dailyCalories(body), warning(body, units, t))
+    if (body) onResult(body)
   }
 
   const bodyUnit = units === 'us' ? 'lb' : 'kg'
@@ -108,21 +138,32 @@ export function GoalCalculator({ onResult }: Props) {
           </span>
         </label>
       </div>
-      <label className="input">
-        {t.activity}
-        <span>
-          <select
-            value={fields.activity}
-            onChange={(event) => change({ activity: event.target.value })}
-          >
-            {ACTIVITIES.map(({ factor, name }) => (
-              <option key={factor} value={factor}>
-                {t.activities[name]}
-              </option>
-            ))}
-          </select>
-        </span>
-      </label>
+      <div className="with-info">
+        <label className="input">
+          {t.activity}
+          <span>
+            <select
+              value={fields.activity}
+              onChange={(event) => change({ activity: event.target.value as DailyLife })}
+            >
+              {(Object.keys(ACTIVITIES) as DailyLife[]).map((name) => (
+                <option key={name} value={name}>
+                  {t.activities[name]}
+                </option>
+              ))}
+            </select>
+          </span>
+        </label>
+        <button
+          type="button"
+          className="button info"
+          aria-label={t.examples}
+          onClick={() => setExplained(true)}
+        >
+          <Icon path="M12 11v6M12 7v.01M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0z" />
+        </button>
+      </div>
+      {explained && <ExamplesDialog onClose={() => setExplained(false)} />}
       <fieldset className="three">
         <legend>{t.weightGoal}</legend>
         {DIRECTIONS.map(({ value, perWeek }) => (

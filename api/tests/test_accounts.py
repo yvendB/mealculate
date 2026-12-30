@@ -10,7 +10,7 @@ import database
 import login_limit
 from conftest import PASSWORD, sign_up
 from main import app
-from test_diary import CAKE, add_meal
+from test_diary import CAKE, RUN, add_meal
 from test_products import RICE, add
 
 LOGIN = {"email": "me@example.com", "password": PASSWORD}
@@ -148,10 +148,14 @@ def test_accounts_cannot_reach_each_others_products(client, stranger):
         ("GET", "/api/barcodes/96385074"),
         ("POST", "/api/suggestions"),
         ("PUT", "/api/goal"),
+        ("PUT", "/api/goal/from/2026-12-30"),
+        ("PUT", "/api/body"),
         ("GET", "/api/days/2026-12-29"),
         ("DELETE", "/api/days/2026-12-29/lunch"),
         ("POST", "/api/entries"),
         ("DELETE", "/api/entries/1"),
+        ("POST", "/api/activities"),
+        ("DELETE", "/api/activities/1"),
     ],
 )
 def test_visitors_have_to_sign_in(visitor, method, path):
@@ -175,7 +179,9 @@ def test_bad_new_accounts_are_rejected(client, change, status):
 def test_export_has_everything(client):
     mine = add(client, RICE)
     client.put("/api/goal", json={"kcal": 2200})
+    client.put("/api/body", json={"weight_kg": 80})
     entries = add_meal(client, CAKE)
+    run = client.post("/api/activities", json=RUN).json()
 
     response = client.get("/api/account/export")
 
@@ -183,12 +189,15 @@ def test_export_has_everything(client):
     assert response.json()["email"] == "me@example.com"
     assert response.json()["products"] == [mine]
     assert response.json()["goal"]["kcal"] == 2200
+    assert response.json()["body"]["weight_kg"] == 80
     assert response.json()["entries"] == entries
+    assert response.json()["activities"] == [run]
 
 
 def test_deleting_the_account_deletes_everything_of_it(client, stranger, db):
     add(client, RICE)
     add_meal(client, CAKE)
+    client.post("/api/activities", json=RUN)
     add(stranger, RICE)
     others = stranger.get("/api/products").json()
 
@@ -201,12 +210,13 @@ def test_deleting_the_account_deletes_everything_of_it(client, stranger, db):
     assert stranger.get("/api/products").json() == others
     assert db.execute("SELECT count(*) AS n FROM product").fetchone()["n"] == len(others)
     assert db.execute("SELECT count(*) AS n FROM entry").fetchone()["n"] == 0
+    assert db.execute("SELECT count(*) AS n FROM activity").fetchone()["n"] == 0
     assert db.execute("SELECT count(*) AS n FROM session").fetchone()["n"] == 1
 
 
 def test_products_from_before_accounts_go_to_the_first_account(visitor, db):
     # The database as the first version of the app left it.
-    db.execute("DROP TABLE migration, product, session, entry, account, email_code")
+    db.execute("DROP TABLE migration, product, session, entry, activity, account, email_code")
     db.execute((database.MIGRATIONS / "001_products.sql").read_text(encoding="utf-8"))
     db.execute(
         "INSERT INTO product (name, kcal, carbs_g, protein_g, fat_g, step_g, min_g, max_g, meals)"

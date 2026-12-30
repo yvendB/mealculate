@@ -113,7 +113,7 @@ def finish_onboarding(db: Connection[Row], account_id: int) -> None:
 
 
 def delete_account(db: Connection[Row], account_id: int) -> None:
-    """Sessions, products and entries go with it (ON DELETE CASCADE)."""
+    """Sessions, products, entries and activities go with it (ON DELETE CASCADE)."""
     db.execute("DELETE FROM account WHERE id = %s", [account_id])
 
 
@@ -177,14 +177,35 @@ def delete_product(db: Connection[Row], account_id: int, product_id: int) -> boo
     return db.execute(query, [product_id, account_id]).rowcount == 1
 
 
-# --- diary: the goal is part of the account, entries are limited to one account ---
+# --- diary: goal and body are part of the account, the rest is limited to one account ---
 
 
 def set_goal(db: Connection[Row], account_id: int, goal: Row) -> None:
+    """Counts right away, also instead of a goal that would have started later."""
     db.execute(
         "UPDATE account SET goal_kcal = %(kcal)s, goal_carbs_g = %(carbs_g)s,"
-        " goal_protein_g = %(protein_g)s, goal_fat_g = %(fat_g)s WHERE id = %(id)s",
+        " goal_protein_g = %(protein_g)s, goal_fat_g = %(fat_g)s, next_goal_day = NULL,"
+        " next_goal_kcal = NULL, next_goal_carbs_g = NULL, next_goal_protein_g = NULL,"
+        " next_goal_fat_g = NULL WHERE id = %(id)s",
         {**goal, "id": account_id},
+    )
+
+
+def set_next_goal(db: Connection[Row], account_id: int, day: date, goal: Row) -> None:
+    db.execute(
+        "UPDATE account SET next_goal_day = %(day)s, next_goal_kcal = %(kcal)s,"
+        " next_goal_carbs_g = %(carbs_g)s, next_goal_protein_g = %(protein_g)s,"
+        " next_goal_fat_g = %(fat_g)s WHERE id = %(id)s",
+        {**goal, "day": day, "id": account_id},
+    )
+
+
+def set_body(db: Connection[Row], account_id: int, body: Row) -> None:
+    db.execute(
+        "UPDATE account SET body_weight_kg = %(weight_kg)s, body_height_cm = %(height_cm)s,"
+        " body_age = %(age)s, body_sex = %(sex)s, body_activity = %(activity)s,"
+        " body_direction = %(direction)s, body_kg_per_week = %(kg_per_week)s WHERE id = %(id)s",
+        {**body, "id": account_id},
     )
 
 
@@ -223,3 +244,29 @@ def delete_meal(db: Connection[Row], account_id: int, day: date, meal: str) -> N
         "DELETE FROM entry WHERE account_id = %s AND day = %s AND meal = %s",
         [account_id, day, meal],
     )
+
+
+def activities_of_day(db: Connection[Row], account_id: int, day: date) -> list[Row]:
+    return db.execute(
+        "SELECT * FROM activity WHERE account_id = %s AND day = %s ORDER BY id", [account_id, day]
+    ).fetchall()
+
+
+def all_activities(db: Connection[Row], account_id: int) -> list[Row]:
+    return db.execute(
+        "SELECT * FROM activity WHERE account_id = %s ORDER BY day, id", [account_id]
+    ).fetchall()
+
+
+def insert_activity(db: Connection[Row], account_id: int, activity: Row) -> Row:
+    return db.execute(
+        "INSERT INTO activity (account_id, day, kind, minutes, kcal) VALUES"
+        " (%(account_id)s, %(day)s, %(kind)s, %(minutes)s, %(kcal)s) RETURNING *",
+        {**activity, "account_id": account_id},
+    ).fetchone()
+
+
+def delete_activity(db: Connection[Row], account_id: int, activity_id: int) -> bool:
+    """False if this account has no activity with this id."""
+    query = "DELETE FROM activity WHERE id = %s AND account_id = %s"
+    return db.execute(query, [activity_id, account_id]).rowcount == 1
