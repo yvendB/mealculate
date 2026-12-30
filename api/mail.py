@@ -11,6 +11,7 @@ import os
 import smtplib
 import ssl
 from email.message import EmailMessage
+from html import escape
 from typing import Literal
 
 HOST = os.environ.get("SMTP_HOST", "")
@@ -22,6 +23,8 @@ SENDER = os.environ.get("MAIL_FROM") or USER
 
 Language = Literal["en", "de", "fr", "es"]
 Kind = Literal["new_account", "known_account", "new_password"]
+
+CODE_STYLE = "font-size:32px;font-weight:bold;letter-spacing:4px"
 
 # Subject and text. known_account is for someone who signs up a second time.
 TEXTS: dict[Language, dict[Kind, tuple[str, str]]] = {
@@ -112,6 +115,7 @@ def send(to: str, kind: Kind, language: Language, code: str, minutes: int) -> No
     message["From"] = f"Mealculate <{SENDER}>"
     message["To"] = to
     message.set_content(text.format(code=code, minutes=minutes))
+    message.add_alternative(as_html(text, code, minutes), subtype="html")
     try:
         with connect() as server:
             if USER:
@@ -119,6 +123,13 @@ def send(to: str, kind: Kind, language: Language, code: str, minutes: int) -> No
             server.send_message(message)
     except (OSError, smtplib.SMTPException):  # OSError: no connection
         logging.getLogger("uvicorn.error").exception("Could not send an email")
+
+
+def as_html(text: str, code: str, minutes: int) -> str:
+    """The same text, with the code big and bold."""
+    big = f'<span style="{CODE_STYLE}">{code}</span>'
+    paragraphs = escape(text).format(code=big, minutes=minutes).split("\n\n")
+    return "".join(f"<p>{paragraph}</p>" for paragraph in paragraphs)
 
 
 def connect() -> smtplib.SMTP:

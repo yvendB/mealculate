@@ -20,7 +20,10 @@ def ask(browser, purpose, email=ME, **more):
 
 
 def code_in(message):
-    return re.search(r"^\d{6}$", message.get_content(), re.MULTILINE)[0]
+    text = message.get_body(["plain"]).get_content()
+    code = re.search(r"^\d{6}$", text, re.MULTILINE)[0]
+    assert f">{code}</span>" in message.get_body(["html"]).get_content()
+    return code
 
 
 def create(browser, code, email=ME):
@@ -138,7 +141,7 @@ def test_every_language_has_its_emails(client, mails, language, purpose):
     email = "new@example.com" if purpose == "new_account" else ME
     assert ask(client, purpose, email, language=language) == 204
     assert code_in(mails[0]) in mails[0]["Subject"]
-    assert "15" in mails[0].get_content()
+    assert "15" in mails[0].get_body(["plain"]).get_content()
 
 
 def test_a_broken_mail_server_does_not_break_the_page(client, mails, monkeypatch):
