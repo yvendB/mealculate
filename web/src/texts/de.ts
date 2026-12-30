@@ -145,6 +145,7 @@ export const de: Texts = {
 
   addFood: 'Essen eintragen',
   from: 'Aus',
+  search: 'Suche',
   barcode: 'Barcode',
   calories: 'Kalorien',
   product: 'Produkt',
@@ -160,6 +161,12 @@ export const de: Texts = {
   somethingElse: 'Etwas anderes',
   chooseProduct: 'Wähle ein Produkt.',
   scanFirst: 'Scanne zuerst einen Barcode.',
+  nameOrBrand: 'Nach Name oder Marke suchen',
+  searching: 'Suche läuft…',
+  nothingFound: 'Nichts gefunden. Prüf die Schreibweise oder nimm weniger Wörter.',
+  results: 'Ergebnisse',
+  noCalories: 'Kalorien unbekannt',
+  searchFirst: 'Suche zuerst ein Lebensmittel.',
   valuesMissing: 'Einige Werte fehlen. Übernimm sie von der Packung.',
   productUnknown: 'Open Food Facts kennt es nicht. Übernimm die Werte von der Packung.',
 
@@ -342,6 +349,8 @@ export const de: Texts = {
     'This entry no longer exists.': 'Diesen Eintrag gibt es nicht mehr.',
     'This product no longer exists.': 'Dieses Produkt gibt es nicht mehr.',
     'This barcode has a typo.': 'Dieser Barcode hat einen Tippfehler.',
+    'Too many searches right now. Try again in a minute.':
+      'Gerade wird zu viel gesucht. Versuch es in einer Minute nochmal.',
     'Open Food Facts did not answer. Try again.':
       'Open Food Facts antwortet nicht. Versuch es nochmal.',
     'Open Food Facts does not know this barcode.': 'Open Food Facts kennt diesen Barcode nicht.',

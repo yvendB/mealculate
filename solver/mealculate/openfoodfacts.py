@@ -108,11 +108,12 @@ class Match:
 
 def _brands_text(raw) -> str:
     if isinstance(raw, list):
-        return ", ".join(str(item) for item in raw if item)
+        # The search puts a language in front: "xx:Exquisa".
+        return ", ".join(re.sub(r"^[a-z]{2}:", "", str(item)) for item in raw if item)
     return str(raw or "").strip()
 
 
-def _to_match(entry: dict) -> Match:
+def _to_match(entry: dict, language: str = "") -> Match:
     nutriments = entry.get("nutriments") or {}
     known: dict[str, float] = {}
     missing: list[str] = []
@@ -136,7 +137,7 @@ def _to_match(entry: dict) -> Match:
 
     return Match(
         barcode=str(entry.get("code") or ""),
-        name=str(entry.get("product_name") or "").strip(),
+        name=str(entry.get(f"product_name_{language}") or entry.get("product_name") or "").strip(),
         brands=_brands_text(entry.get("brands")),
         quantity_raw=quantity_raw,
         pack_g=pack_g,
@@ -183,18 +184,64 @@ def lookup(barcode: str, timeout: float = 15.0) -> Match | None:
     return _to_match(product)
 
 
-def search(query: str, limit: int = 8, timeout: float = 25.0) -> list[Match]:
+# Words the service ignores, so nothing would be found if they had to match.
+_IGNORED = set(
+    "a and at by for in no of on or the to with aus der die das den dem ein eine für im mit"
+    " ohne und vom von zum zur à au aux avec de des du en et la le les sans sur un une"
+    " al con del el los las para por sin y".split()
+)
+
+
+def _query(text: str) -> str:
+    """Every word has to be in the name or in the brand.
+
+    The service finds names by itself, but most brands only if they are written
+    exactly as in the database. So "skyr exquisa" would find nothing, because
+    there it is "xx:Exquisa".
+    """
+    # Everything else means something in the query language, like "(" or ":".
+    words = re.findall(r"\d+[.,]\d+|\w+", text.lower())
+    parts = []
+    for word in [word for word in words if word not in _IGNORED] or words:
+        if word[0].isdigit():
+            numbers = {word, word.replace(",", "."), word.replace(".", ",")}
+            parts.append("(" + " OR ".join(f'"{number}"' for number in sorted(numbers)) + ")")
+        else:
+            # The star also finds "Rinderhackfleisch" for "rinderhack".
+            parts.append(
+                f'("{word}" OR product_name:{word}*'
+                f" OR brands:*{word}* OR brands:*{word.capitalize()}*)"
+            )
+    return " AND ".join(parts)
+
+
+def search(
+    query: str, limit: int = 8, timeout: float = 25.0, language: str = "de"
+) -> list[Match]:
     """Free-text search, for when there is no barcode to hand.
 
     Wanted alongside scanning rather than instead of it: a packet that is
     already open, or one whose barcode the database does not carry, still has
     a name.
+
+    Products with all values come first, and of those the ones that have a name in
+    `language`, because they are sold where it is spoken.
     """
-    params = urllib.parse.urlencode({"q": query, "page_size": max(1, min(limit, 50))})
+    words = _query(query)
+    if not words:
+        return []
+    name = f"product_name_{language}"
+    params = urllib.parse.urlencode({
+        "q": words,
+        "langs": ",".join(dict.fromkeys([language, "en"])),
+        "fields": f"{_FIELDS},{name}",
+        # More than needed, so there is something to sort.
+        "page_size": 50,
+    })
     payload = _get(f"{SEARCH_URL}?{params}", timeout)
 
-    entries = payload.get("hits")
-    if entries is None:
-        entries = payload.get("products", [])
-
-    return [_to_match(entry) for entry in entries][:limit]
+    entries = payload.get("hits", [])
+    # The other brands are mostly companies and other spellings.
+    entries = [{**entry, "brands": (entry.get("brands") or [])[:1]} for entry in entries]
+    entries.sort(key=lambda entry: (not _to_match(entry).nutrition, not entry.get(name)))
+    return [_to_match(entry, language) for entry in entries[:limit]]

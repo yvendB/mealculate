@@ -13,7 +13,7 @@ Or set a daily goal and let the app keep count. Then the ring recommends an amou
 the next meal: what is left today, shared between the meals still to come (25% breakfast,
 35% lunch, 30% dinner, 10% snack). On the day of signing up a meal gets at most its
 usual share, because nothing was tracked before. "Choose this meal" tracks the selected suggestion, and
-other food can be added from the pantry, by barcode or as plain calories, in grams or
+other food can be added from the pantry, by name, by barcode or as plain calories, in grams or
 pieces and several foods at once. The ring can
 still be turned to another amount, which the macros follow, and "Max" plans everything left of the day. The filter above the suggestions asks for up to three
 foods that every meal has to contain, until the next meal is tracked. The API stores the goal and the entries, and the page
@@ -80,6 +80,10 @@ Barcodes are read by the camera with [zxing-wasm](https://github.com/Sec-ant/zxi
 because Safari has no barcode reader that is on by default. The picture stays on the
 device, only the number is sent. Browsers allow the camera only over HTTPS and on
 localhost, so over the Wi-Fi address the number has to be typed in.
+
+Food can also be searched by name or brand. Open Food Facts allows 10 searches a minute,
+and all users share that limit because the API asks for them. So the app searches only
+when told to, not on every key, and the API remembers the answers for the day.
 
 Create an account on the first visit. Every account has its own pantry, which
 starts empty. The first visit asks for the language, the goal and what is at home. The
