@@ -172,6 +172,13 @@ export const en = {
     standing: 'Mostly standing or walking',
     physical: 'Hard physical work',
   },
+  examples: 'Examples',
+  activityExamples: {
+    sitting: 'Working from home or studying, hardly any walking.',
+    walking: 'Office, school or university, with the usual walks and housework.',
+    standing: 'Shop, restaurant, nursing or teaching.',
+    physical: 'Building site, farm, moving or parcel delivery.',
+  },
   weightGoal: 'Weight goal',
   directions: { lose: 'Lose', keep: 'Keep', gain: 'Gain' },
   perWeek: 'Per week',

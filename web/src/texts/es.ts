@@ -162,6 +162,13 @@ export const es: Texts = {
     standing: 'Sobre todo de pie o caminando',
     physical: 'Trabajo físico duro',
   },
+  examples: 'Ejemplos',
+  activityExamples: {
+    sitting: 'Teletrabajo o estudiar en casa, casi sin caminar.',
+    walking: 'Oficina, colegio o universidad, con los trayectos y tareas de casa habituales.',
+    standing: 'Tienda, hostelería, enfermería o enseñanza.',
+    physical: 'Obra, agricultura, mudanzas o reparto de paquetes.',
+  },
   weightGoal: 'Objetivo de peso',
   directions: { lose: 'Perder', keep: 'Mantener', gain: 'Ganar' },
   perWeek: 'Por semana',

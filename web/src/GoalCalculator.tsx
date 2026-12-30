@@ -8,8 +8,11 @@ import {
   type Direction,
   warning,
 } from './calories.ts'
+import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
 import { CM_PER_INCH, KG_PER_POUND, oneDecimal, type Units, useUnits } from './units.ts'
+
+const DAILY_LIVES = Object.keys(ACTIVITIES) as DailyLife[]
 
 /** With a usual change per week, in kg or in pounds. */
 const DIRECTIONS: { value: Direction; perWeek: Record<Units, string> }[] = [
@@ -85,6 +88,9 @@ export function GoalCalculator({ saved, onResult }: Props) {
   const units = useUnits()
   const [fields, setFields] = useState(() => (saved ? toFields(saved, units) : EMPTY))
 
+  /** Whether the examples for the daily life are shown. */
+  const [explained, setExplained] = useState(false)
+
   function change(part: Partial<typeof EMPTY>) {
     const next = { ...fields, ...part }
     setFields(next)
@@ -140,21 +146,41 @@ export function GoalCalculator({ saved, onResult }: Props) {
           </span>
         </label>
       </div>
-      <label className="input">
-        {t.activity}
-        <span>
-          <select
-            value={fields.activity}
-            onChange={(event) => change({ activity: event.target.value as DailyLife })}
-          >
-            {(Object.keys(ACTIVITIES) as DailyLife[]).map((name) => (
-              <option key={name} value={name}>
-                {t.activities[name]}
-              </option>
-            ))}
-          </select>
-        </span>
-      </label>
+      <div className="with-info">
+        <label className="input">
+          {t.activity}
+          <span>
+            <select
+              value={fields.activity}
+              onChange={(event) => change({ activity: event.target.value as DailyLife })}
+            >
+              {DAILY_LIVES.map((name) => (
+                <option key={name} value={name}>
+                  {t.activities[name]}
+                </option>
+              ))}
+            </select>
+          </span>
+        </label>
+        <button
+          type="button"
+          className="button info"
+          aria-label={t.examples}
+          aria-expanded={explained}
+          onClick={() => setExplained(!explained)}
+        >
+          <Icon path="M12 11v6M12 7v.01M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0z" />
+        </button>
+      </div>
+      {explained && (
+        <ul className="examples" aria-label={t.examples}>
+          {DAILY_LIVES.map((name) => (
+            <li key={name}>
+              <strong>{t.activities[name]}</strong> {t.activityExamples[name]}
+            </li>
+          ))}
+        </ul>
+      )}
       <fieldset className="three">
         <legend>{t.weightGoal}</legend>
         {DIRECTIONS.map(({ value, perWeek }) => (

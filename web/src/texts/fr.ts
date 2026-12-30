@@ -163,6 +163,13 @@ export const fr: Texts = {
     standing: 'Surtout debout ou en marche',
     physical: 'Travail physique intense',
   },
+  examples: 'Exemples',
+  activityExamples: {
+    sitting: 'Télétravail ou études à la maison, presque sans marcher.',
+    walking: 'Bureau, école ou université, avec les trajets et le ménage habituels.',
+    standing: 'Vente, restauration, soins ou enseignement.',
+    physical: 'Chantier, agriculture, déménagement ou livraison de colis.',
+  },
   weightGoal: 'Objectif de poids',
   directions: { lose: 'Perdre', keep: 'Garder', gain: 'Prendre' },
   perWeek: 'Par semaine',

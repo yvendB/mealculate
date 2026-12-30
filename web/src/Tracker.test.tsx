@@ -463,6 +463,9 @@ test('the goal can be calculated', async () => {
   fill('Height', '180')
   expect(field('Calories per day').value).toBe('2380')
 
+  await click('Examples')
+  expect(screen.getByRole('list', { name: 'Examples' }).children).toHaveLength(4)
+
   fireEvent.click(screen.getByLabelText('Lose'))
   expect(field('Calories per day').value).toBe('1830')
   fill('Per week', '1')

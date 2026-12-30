@@ -162,6 +162,13 @@ export const de: Texts = {
     standing: 'Meist stehend oder gehend',
     physical: 'Körperlich harte Arbeit',
   },
+  examples: 'Beispiele',
+  activityExamples: {
+    sitting: 'Homeoffice oder Lernen zu Hause, kaum Wege.',
+    walking: 'Büro, Schule oder Uni, mit normalen Wegen und Haushalt.',
+    standing: 'Verkauf, Gastronomie, Pflege oder Unterrichten.',
+    physical: 'Bau, Landwirtschaft, Umzüge oder Paketzustellung.',
+  },
   weightGoal: 'Gewichtsziel',
   directions: { lose: 'Abnehmen', keep: 'Halten', gain: 'Zunehmen' },
   perWeek: 'Pro Woche',
