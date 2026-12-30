@@ -107,6 +107,12 @@ function startServer(start: Partial<Day>) {
       day = { ...day, activities: [...day.activities, added] }
       return added
     }
+    if (method === 'PUT' && path.startsWith('/api/activities/')) {
+      const changed = body as Activity
+      const activities = day.activities.map((one) => (one.id === changed.id ? changed : one))
+      day = { ...day, activities }
+      return changed
+    }
     if (method === 'DELETE' && path.startsWith('/api/activities/')) {
       const activities = day.activities.filter(({ id }) => path !== `/api/activities/${id}`)
       day = { ...day, activities }
@@ -921,6 +927,31 @@ test('a meal cannot be planned with more calories than the goal of the day', asy
   expect(ring.value).toBe('2000')
   fireEvent.change(ring, { target: { value: '500' } })
   expect(ring.value).toBe('500')
+})
+
+test('an activity can be changed, and that can be undone', async () => {
+  startServer({
+    goal: GOAL,
+    body: BODY,
+    activities: [
+      { id: 1, day: '2026-12-29', kind: 'strength', intensity: 'vigorous', minutes: 600, kcal: 4000 },
+    ],
+  })
+  render(<App />)
+  await caloriesLeft('6000')
+  fireEvent.click(await screen.findByRole('button', { name: /^Gym 600 min/ }))
+  expect(field('Duration').value).toBe('600')
+  expect(field('Vigorous').checked).toBe(true)
+  expect(screen.getByRole('button', { name: 'Change sport: Gym' })).toBeTruthy()
+
+  fill('Duration', '60')
+  await click('Save')
+  await caloriesLeft('2400')
+  expect(screen.getByText('60 min · Vigorous')).toBeTruthy()
+  expect(screen.getByText('Gym changed')).toBeTruthy()
+
+  await click('Undo')
+  await caloriesLeft('6000')
 })
 
 test('sport raises the most a meal can have, and removing it lowers it again', async () => {
