@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { AccountSettings } from './AccountSettings.tsx'
+import type { Account } from './api.ts'
 import { Choice } from './Choice.tsx'
 import { apiText, type Language, useTexts } from './language.ts'
 import { LanguageChoice } from './LanguageChoice.tsx'
@@ -50,18 +52,20 @@ interface Props {
   onUnits: (units: Units) => void
   language: Language
   onLanguage: (language: Language) => void
-  /** A visitor has no goal yet. */
-  signedIn: boolean
+  /** null for a visitor, who has no goal yet. */
+  account: Account | null
+  /** Called after signing out and after deleting the account. */
+  onLeave: () => void
   onGoalSaved: () => void
 }
 
 export function Settings(props: Props) {
-  const { look, units, onUnits, language, onLanguage, signedIn, onGoalSaved } = props
+  const { look, units, onUnits, language, onLanguage, account, onLeave, onGoalSaved } = props
   const t = useTexts()
   return (
     <section className="narrow" aria-label={t.settings}>
       <h2>{t.settings}</h2>
-      {signedIn && <GoalSetting onSaved={onGoalSaved} />}
+      {account && <GoalSetting onSaved={onGoalSaved} />}
 
       <div className="group">
         <h3>{t.language}</h3>
@@ -113,6 +117,8 @@ export function Settings(props: Props) {
           )}
         </Choice>
       </div>
+
+      {account && <AccountSettings account={account} onLeave={onLeave} />}
     </section>
   )
 }

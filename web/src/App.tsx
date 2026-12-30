@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { type Account, type ApiError, fetchAccount, SIGNED_OUT } from './api.ts'
-import { AccountPage } from './AccountPage.tsx'
 import type { Fields } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { LANGUAGES, TEXTS, TextsContext } from './language.ts'
@@ -88,14 +87,13 @@ export default function App() {
         onUnits={setUnits}
         language={language}
         onLanguage={setLanguage}
-        signedIn={account !== null}
+        account={account}
+        onLeave={() => changeAccount(null)}
         onGoalSaved={() => setEdits({})}
       />
     )
   } else if (account) {
     if (page === '#pantry') content = <Pantry />
-    else if (page === '#account')
-      content = <AccountPage account={account} onLeave={() => changeAccount(null)} />
     else content = (
         <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
       )

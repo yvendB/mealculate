@@ -17,11 +17,6 @@ const TABS = [
     icon: 'M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM5 10h14M15 6v1M15 14v3',
   },
   { page: '#settings', text: 'settings', icon: GEAR },
-  {
-    page: '#account',
-    text: 'account',
-    icon: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
-  },
 ] as const
 
 /** Switches between the pages: at the bottom of a phone, at the top of a wide screen. */

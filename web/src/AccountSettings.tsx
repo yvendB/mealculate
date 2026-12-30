@@ -9,7 +9,8 @@ interface Props {
   onLeave: () => void
 }
 
-export function AccountPage({ account, onLeave }: Props) {
+/** The last part of the settings. */
+export function AccountSettings({ account, onLeave }: Props) {
   const t = useTexts()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -33,10 +34,10 @@ export function AccountPage({ account, onLeave }: Props) {
   }
 
   return (
-    <section className="narrow" aria-label={t.account}>
-      <h2>{t.account}</h2>
+    <div className="group">
+      <h3>{t.account}</h3>
       <p>{account.email}</p>
-      <button type="button" className="button strong" disabled={busy} onClick={() => run(signOut)}>
+      <button type="button" className="button" disabled={busy} onClick={() => run(signOut)}>
         {t.signOut}
       </button>
       <a className="button" href="/api/account/export" download>
@@ -64,6 +65,6 @@ export function AccountPage({ account, onLeave }: Props) {
           </button>
         </form>
       </Section>
-    </section>
+    </div>
   )
 }
