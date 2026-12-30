@@ -10,7 +10,7 @@ const API_CODE = import.meta.glob<string>('../../api/*.py', {
 
 /** Every sentence the API raises as an error. */
 const MESSAGES = Object.values(API_CODE).flatMap((code) =>
-  [...code.matchAll(/raise (?:HTTPException\(\d+, |ValueError\()"([^"]+)"/g)].map((match) => match[1]),
+  [...code.matchAll(/(?:raise HTTPException\(\d+, |raise ValueError\(|Limit\(\d+, [\d *]+, )"([^"]+)"/g)].map((match) => match[1]),
 )
 
 test.each(LANGUAGES)('every message of the API is translated: %s', (language) => {

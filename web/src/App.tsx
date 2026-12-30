@@ -119,7 +119,7 @@ export default function App() {
           onGoalSaved={() => setEdits({})}
         />
       )
-    if (!account) return <SignIn error={error} onSignedIn={changeAccount} />
+    if (!account) return <SignIn error={error} language={language} onSignedIn={changeAccount} />
     if (page === '#pantry') return <Pantry />
     return <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
   }

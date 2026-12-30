@@ -229,6 +229,7 @@ test('a visitor signs in first, and is asked again when the session ends', async
     'fetch',
     vi.fn<typeof fetch>(async (path, init) => {
       if (path === '/api/session' && init!.method === 'POST') signedIn = true
+      if (path === '/api/sign-up-rules') return Response.json({})
       if (!signedIn) return Response.json({ detail: 'Please sign in.' }, { status: 401 })
       if (String(path).startsWith('/api/days/')) return Response.json({ goal: null, entries: [] })
       return Response.json({ email: 'me@example.com' })
@@ -274,7 +275,82 @@ test('asks for an invite code where the server wants one', async () => {
     email: 'me@example.com',
     password: 'a long password',
     invite_code: 'let-me-in',
+    code: '',
   })
+})
+
+/** A visitor of a server that sends emails. Returns what the page has sent. */
+function visitServerWithMail() {
+  const sent: [path: unknown, body: unknown][] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (path, init) => {
+      if (path === '/api/sign-up-rules')
+        return Response.json({ invite_needed: false, sends_mail: true })
+      if (init!.method === 'GET') return Response.json({}, { status: 401 })
+      const body = JSON.parse(init!.body as string)
+      sent.push([path, body])
+      if (path === '/api/email-codes') return new Response(null, { status: 204 })
+      if (body.code !== '123456')
+        return Response.json({ detail: 'This code is wrong or too old.' }, { status: 403 })
+      return Response.json({ email: 'me@example.com' })
+    }),
+  )
+  render(<App />)
+  return sent
+}
+
+test('a new account needs the code from the email', async () => {
+  const sent = visitServerWithMail()
+
+  await screen.findByRole('button', { name: 'Forgot password?' })
+  fireEvent.click(screen.getByRole('button', { name: 'I am new here' }))
+  fill({ Email: 'me@example.com', Password: 'a long password' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Send code' }))
+
+  expect(await screen.findByText(/We sent an email to me@example.com/)).toBeTruthy()
+  fill({ 'Code from the email': '000000' })
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(await screen.findByText('This code is wrong or too old.')).toBeTruthy()
+
+  fill({ 'Code from the email': '123456' })
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(await screen.findByRole('link', { name: 'Pantry' })).toBeTruthy()
+
+  const account = { email: 'me@example.com', password: 'a long password', invite_code: '' }
+  expect(sent.slice(0, 3)).toEqual([
+    [
+      '/api/email-codes',
+      { purpose: 'new_account', email: 'me@example.com', invite_code: '', language: 'en' },
+    ],
+    ['/api/account', { ...account, code: '000000' }],
+    ['/api/account', { ...account, code: '123456' }],
+  ])
+})
+
+test('a forgotten password is replaced with a code', async () => {
+  const sent = visitServerWithMail()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Forgot password?' }))
+  expect(screen.queryByLabelText('Password', { exact: false })).toBeNull()
+  fill({ Email: 'me@example.com' })
+  fireEvent.click(screen.getByRole('button', { name: 'Send code' }))
+
+  expect(await screen.findByText(/If me@example.com has an account/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Send a new code' }))
+  await waitFor(() => expect(sent.length).toBe(2))
+  expect(sent[1]).toEqual(sent[0])
+
+  fill({ 'Code from the email': '123456', Password: 'a longer password' })
+  await waitFor(() =>
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false),
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('link', { name: 'Pantry' })).toBeTruthy()
+  expect(sent[2]).toEqual([
+    '/api/account/password',
+    { email: 'me@example.com', password: 'a longer password', code: '123456' },
+  ])
 })
 
 test('the tabs switch the page and start it at the top', async () => {

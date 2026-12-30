@@ -1609,6 +1609,10 @@ dialog fieldset.two label {
   line-height: 18px;
 }
 
+.input[hidden] {
+  display: none;
+}
+
 .input > span {
   display: flex;
   align-items: center;
