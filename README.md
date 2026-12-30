@@ -2,8 +2,6 @@
 
 **The leftover-budget planner for the last meal of the day.**
 
-The project started as WhatFits. The repository, the database, the server and the web address still use that name.
-
 It's 9 pm and you have 950 kcal left. What fits — from what is actually in your cupboard, without spending five minutes nudging gram counts around in a tracker?
 
 ## Running the app
@@ -245,7 +243,7 @@ These settings are the weights of the score function, translated into plain lang
 | Phase | Content | Goal |
 |---|---|---|
 | **0** | [Solver prototype](solver/) — plain script, real pantry data | **Done.** The portion grid costs almost nothing in accuracy |
-| **1** | Web app, manual entry, own pantry, solver. **Works:** suggestions, pantry, accounts and a small tracker, online at <https://whatfits.duckdns.org> | Usable daily by myself |
+| **1** | Web app, manual entry, own pantry, solver. **Works:** suggestions, pantry, accounts and a small tracker, online at <https://mealculate.duckdns.org> | Usable daily by myself |
 | **2** | Product database + barcode scan + search, Health integration | Usable by strangers |
 | **3** | Accounts, community dishes, points | Network effect |
 | **4** | Ads + Pro subscription | Monetisation |

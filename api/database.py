@@ -15,7 +15,7 @@ from psycopg_pool import ConnectionPool
 
 # The default is the database from compose.yaml.
 DATABASE_URL = os.environ.get(
-    "DATABASE_URL", "postgresql://whatfits:whatfits@127.0.0.1:5432/whatfits"
+    "DATABASE_URL", "postgresql://mealculate:mealculate@127.0.0.1:5432/mealculate"
 )
 MIGRATIONS = Path(__file__).with_name("migrations")
 

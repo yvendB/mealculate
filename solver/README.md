@@ -16,7 +16,7 @@ No dependencies beyond the standard library. Python 3.10+.
 
 ### In VS Code, without touching a terminal
 
-Open the **`WhatFits` folder itself** (File → Open Folder), not the folder above
+Open the **`mealculate` folder itself** (File → Open Folder), not the folder above
 it — otherwise the tasks below are not found.
 
 Then `Ctrl+Shift+P` → **Tasks: Run Task**:
@@ -66,7 +66,7 @@ python -m pytest tests
 
 > **On Windows `cmd`, plain `cd` will not move between drives.** If the prompt
 > sits on `C:` and the repository is on `F:`, `cd F:\...` silently does nothing.
-> Use `cd /d "F:\Users\prime\Claude Workspace\WhatFits\solver"`, or type `F:`
+> Use `cd /d "F:\Users\prime\Claude Workspace\mealculate\solver"`, or type `F:`
 > on its own line first. PowerShell and the VS Code terminal do not have this
 > problem.
 

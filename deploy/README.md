@@ -10,13 +10,13 @@ sign-up credit of $100 and nothing is charged. The account closes after 6 months
 ## Set it up
 
 1. **Image:** every merge into `main` publishes it. Once, after the first merge, make
-   it public: the package `whatfits` on GitHub, Package settings, Change visibility.
+   it public: the package `mealculate` on GitHub, Package settings, Change visibility.
 2. **Name:** get a free one at <https://www.duckdns.org>.
 3. **AWS account:** choose the Free Plan. Turn on MFA for it. AWS picks the region,
    for Germany Stockholm (`eu-north-1`). It is under Project, Additional Info on
    <https://settings.aws.com>.
 4. **Server:** in the AWS console, check that this region is chosen. Open
-   CloudFormation, Create stack, upload `aws.yaml`. Stack name `whatfits`, enter the
+   CloudFormation, Create stack, upload `aws.yaml`. Stack name `mealculate`, enter the
    name from step 2 and an invite code you make up.
 5. **Connect them:** when the stack is done, copy `IpAddress` from its Outputs to
    Duck DNS. The page works about 10 minutes later.
@@ -29,7 +29,7 @@ replaced. Without the lines below the app works too, but has neither.
 Any provider with SMTP works. For a few hundred emails a day a Gmail account of its own
 is enough: turn on 2-Step Verification, then create an app password at
 <https://myaccount.google.com/apppasswords>. In the terminal of the server (see "Look
-inside" below), `sudo nano /opt/whatfits/.env` and add:
+inside" below), `sudo nano /opt/mealculate/.env` and add:
 
 ```
 SMTP_HOST=smtp.gmail.com
@@ -47,6 +47,6 @@ email arrives, `sudo docker compose logs app` says why.
   minutes. So a merge into `main` is online shortly after its tests have passed.
 - **Backups:** AWS copies the disk every night and keeps 7 copies (EC2, Snapshots).
 - **Look inside:** EC2, Instances, Connect, Session Manager opens a terminal. Then
-  `cd /opt/whatfits`, `sudo docker compose logs` or `cat /var/log/whatfits.log`.
+  `cd /opt/mealculate`, `sudo docker compose logs` or `cat /var/log/mealculate.log`.
 - **Get rid of it:** delete the stack, then the snapshots. Deleting the stack deletes
   the server with all accounts and pantries, so download your data first.
