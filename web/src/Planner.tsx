@@ -18,7 +18,7 @@ import {
 } from './api.ts'
 import { ActivityDialog } from './ActivityDialog.tsx'
 import { AdjustDialog } from './AdjustDialog.tsx'
-import { allLeft, type Edits, EMPTY, goalState, macrosFor, MAX_KCAL, nextMeal, recommended, toBudget, total, withSport } from './budget.ts'
+import { allLeft, type Edits, EMPTY, goalState, macrosFor, MAX_KCAL, mealLimit, nextMeal, recommended, toBudget, total, withSport } from './budget.ts'
 import { type Body, complete, dailyCalories } from './calories.ts'
 import { BudgetForm } from './BudgetForm.tsx'
 import { FilterDialog } from './FilterDialog.tsx'
@@ -76,8 +76,11 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     [day, meal, firstDay],
   )
   const fields = useMemo(() => {
-    const other = edits.kcal && edits.kcal !== planned.kcal
-    return { ...planned, ...edits, ...(other && macrosFor(day, Number(edits.kcal))) }
+    // The ring rounds up, and without a sport that was removed the goal is smaller.
+    const limit = mealLimit(day)
+    const typed = Number(edits.kcal) > limit ? { ...edits, kcal: String(limit) } : edits
+    const other = typed.kcal && typed.kcal !== planned.kcal
+    return { ...planned, ...typed, ...(other && macrosFor(day, Number(typed.kcal))) }
   }, [day, planned, edits])
   /** Food that has to be in every suggestion. */
   const [wanted, setWanted] = useState<Product[]>([])

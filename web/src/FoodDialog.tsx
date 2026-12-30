@@ -21,6 +21,7 @@ import { gramsAsFood, total } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, packUnit, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
+import { NumberInput } from './NumberInput.tsx'
 import { openDialog } from './openDialog.ts'
 import { type Pack, piecesAsFood } from './portions.ts'
 import { Section } from './Section.tsx'
@@ -385,8 +386,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
             <label className="input">
               {t.caloriesEaten}
               <span>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="numeric"
                   required
                   min={1}
@@ -404,11 +404,8 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
               <label className="input">
                 {t.amount}
                 <span>
-                  <input
+                  <NumberInput
                     ref={amount}
-                    type="number"
-                    inputMode="decimal"
-                    step="any"
                     required
                     min={measure === 'pieces' ? 0.1 : fromGrams(1, units)}
                     max={
@@ -441,10 +438,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
               <label className="input">
                 {t.oneWeighs}
                 <span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    step="any"
+                  <NumberInput
                     required
                     min={fromGrams(1, units)}
                     max={fromGrams(MAX_GRAMS, units)}

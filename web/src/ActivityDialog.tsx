@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type Activity, addActivity, type SavedBody, setBody } from './api.ts'
 import { Choice } from './Choice.tsx'
 import { apiText, useTexts } from './language.ts'
+import { NumberInput } from './NumberInput.tsx'
 import { openDialog } from './openDialog.ts'
 import { SportField } from './SportField.tsx'
 import { burnedKcal, INTENSITIES, type Intensity, type Sport } from './sports.ts'
@@ -75,8 +76,7 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
         <label className="input">
           {t.duration}
           <span>
-            <input
-              type="number"
+            <NumberInput
               inputMode="numeric"
               required
               min={1}
@@ -90,10 +90,7 @@ export function ActivityDialog({ body, onClose, onSaved }: Props) {
         <label className="input">
           {t.weight}
           <span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="any"
+            <NumberInput
               required
               min={Math.ceil(30 / kgPerUnit)}
               max={Math.floor(300 / kgPerUnit)}

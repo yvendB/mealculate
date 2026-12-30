@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTexts } from './language.ts'
+import { NumberInput } from './NumberInput.tsx'
 import { foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
 
 interface Props {
@@ -25,10 +26,7 @@ export function WeightField({ label, name, value, min = 0, max, optional = false
     <label className="input">
       {label}
       <span>
-        <input
-          type="number"
-          inputMode="decimal"
-          step="any"
+        <NumberInput
           required={!optional}
           placeholder={optional ? t.optional : undefined}
           min={fromGrams(min, units)}

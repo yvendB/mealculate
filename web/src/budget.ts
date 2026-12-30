@@ -160,6 +160,11 @@ export function allLeft(day: Day | null): string | null {
   return String(Math.min(left, MAX_KCAL))
 }
 
+/** The most calories one meal can be planned with: the goal of the day. */
+export function mealLimit(day: Day | null): number {
+  return Math.min(Math.round(day?.goal?.kcal ?? MAX_KCAL), MAX_KCAL)
+}
+
 /** What was eaten, added up. A macro that is not known counts as 0. */
 export function total(foods: Goal[]): Nutrition {
   const sum = (name: keyof Nutrition) => foods.reduce((all, food) => all + (food[name] ?? 0), 0)
