@@ -513,6 +513,21 @@ test('a whole meal is removed with a second tap', async () => {
   expect(screen.getByRole('button', { name: 'snack 800 kcal' })).toBeTruthy()
 })
 
+test('a meal that could not be removed is shown again', async () => {
+  startServer({ goal: GOAL, entries: [LUNCH] })
+  render(<App />)
+  await click('Remove lunch')
+
+  const cancel = vi.fn()
+  vi.mocked(Element.prototype.animate).mockReturnValue({ cancel } as unknown as Animation)
+  vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  await click('Really remove lunch?')
+
+  await waitFor(() => expect(cancel).toHaveBeenCalledOnce())
+  expect(screen.getByRole('button', { name: 'lunch 800 kcal' })).toBeTruthy()
+  expect(screen.queryByText('Lunch removed')).toBeNull()
+})
+
 test('the goal opens with its sections folded, once there is one', async () => {
   startServer({ goal: { ...GOAL, carbs_g: 250, protein_g: 125, fat_g: 56 }, entries: [] })
   render(<App />)

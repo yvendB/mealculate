@@ -22,6 +22,7 @@ import { MealDialog } from './MealDialog.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
 import { Toast } from './Toast.tsx'
 import { Today } from './Today.tsx'
+import { foldAway } from './removed.ts'
 import { flyIntoRing, showRing } from './tracked.ts'
 import { useSlide } from './useSlide.ts'
 import { useSuggestions } from './useSuggestions.ts'
@@ -246,9 +247,14 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
           busy={busy}
           fresh={done?.added}
           onOpen={setDialog}
-          onRemove={(entries) => {
+          onRemove={async (entries, row) => {
             const [{ day, meal }] = entries
-            remove(t.meals[meal], entries, () => deleteMeal(day, meal))
+            const fold = foldAway(row)
+            const removed = await remove(t.meals[meal], entries, async () => {
+              await Promise.all([deleteMeal(day, meal), fold?.finished])
+            })
+            // It is still there, so show it again.
+            if (!removed) fold?.cancel()
           }}
         />
       )}
