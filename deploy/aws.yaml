@@ -2,12 +2,12 @@
 # with a fixed address and a daily backup. Deleting the stack deletes it all again,
 # except for the backups.
 AWSTemplateFormatVersion: '2010-09-09'
-Description: WhatFits on one server
+Description: Mealculate on one server
 
 Parameters:
   Domain:
     Type: String
-    Description: For example whatfits.duckdns.org
+    Description: For example mealculate.duckdns.org
     AllowedPattern: '[a-z0-9.-]+\.[a-z]+'
   InviteCode:
     Type: String
@@ -59,8 +59,8 @@ Resources:
         - DeviceName: /dev/sda1
           Ebs: { VolumeType: gp3, VolumeSize: 20, Encrypted: true }
       Tags:
-        - { Key: Name, Value: whatfits }
-        - { Key: Backup, Value: whatfits-daily }
+        - { Key: Name, Value: mealculate }
+        - { Key: Backup, Value: mealculate-daily }
       # Runs once, at the first start.
       UserData:
         Fn::Base64: !Sub |
@@ -73,7 +73,7 @@ Resources:
           # interrupts the connection.
           until apt-get update && apt-get install -y docker.io docker-compose-v2; do sleep 5; done
 
-          mkdir /opt/whatfits && cd /opt/whatfits
+          mkdir /opt/mealculate && cd /opt/mealculate
           touch .env && chmod 600 .env
           cat > .env <<END
           DOMAIN=${Domain}
@@ -85,15 +85,15 @@ Resources:
           cat > update.sh <<'END'
           #!/bin/bash
           set -e
-          cd /opt/whatfits
-          curl -fsS https://raw.githubusercontent.com/yvendB/whatfits/main/deploy/compose.yaml -o new.yaml
+          cd /opt/mealculate
+          curl -fsSL https://raw.githubusercontent.com/yvendB/mealculate/main/deploy/compose.yaml -o new.yaml
           mv new.yaml compose.yaml
           docker compose pull --quiet
           docker compose up --detach
           docker image prune --force
           END
           chmod +x update.sh
-          echo '*/5 * * * * root flock -n /run/whatfits /opt/whatfits/update.sh > /var/log/whatfits.log 2>&1' > /etc/cron.d/whatfits
+          echo '*/5 * * * * root flock -n /run/mealculate /opt/mealculate/update.sh > /var/log/mealculate.log 2>&1' > /etc/cron.d/mealculate
 
   Address:
     Type: AWS::EC2::EIP
@@ -114,13 +114,13 @@ Resources:
   Backup:
     Type: AWS::DLM::LifecyclePolicy
     Properties:
-      Description: WhatFits daily backup
+      Description: Mealculate daily backup
       State: ENABLED
       ExecutionRoleArn: !GetAtt BackupRole.Arn
       PolicyDetails:
         ResourceTypes: [INSTANCE]
         TargetTags:
-          - { Key: Backup, Value: whatfits-daily }
+          - { Key: Backup, Value: mealculate-daily }
         Schedules:
           - Name: daily
             CreateRule: { Interval: 24, IntervalUnit: HOURS, Times: ['02:00'] }

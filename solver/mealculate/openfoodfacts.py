@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 
 from .model import Nutrition
 
-USER_AGENT = "Mealculate-prototype/0.1 (https://github.com/yvendB/whatfits)"
+USER_AGENT = "Mealculate-prototype/0.1 (https://github.com/yvendB/mealculate)"
 
 PRODUCT_URL = "https://world.openfoodfacts.org/api/v2/product/{barcode}.json"
 SEARCH_URL = "https://search.openfoodfacts.org/search"

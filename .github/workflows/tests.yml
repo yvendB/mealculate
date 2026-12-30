@@ -73,5 +73,5 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           echo '${{ github.token }}' | docker login ghcr.io --username '${{ github.actor }}' --password-stdin
-          docker tag whatfits-app ghcr.io/yvendb/whatfits:latest
-          docker push ghcr.io/yvendb/whatfits:latest
+          docker tag mealculate-app ghcr.io/yvendb/mealculate:latest
+          docker push ghcr.io/yvendb/mealculate:latest
