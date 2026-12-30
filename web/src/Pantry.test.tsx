@@ -35,7 +35,7 @@ function mockApi(answers: Record<string, [number, unknown]>) {
 
 function fill(fields: Record<string, string>) {
   for (const [label, value] of Object.entries(fields)) {
-    fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } })
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${label.replace(/[()]/g, '\\$&')}`)), { target: { value } })
   }
 }
 

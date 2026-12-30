@@ -198,7 +198,8 @@ def send_code(
         return  # there is no password to replace
     if kind == "new_password":
         login_limit.password_mails.start_try(login_limit.EVERYONE)
-    tasks.add_task(mail.send, request.email, kind, request.language, code, CODE_MINUTES)
+    footer = legal.email_footer(request.language)
+    tasks.add_task(mail.send, request.email, kind, request.language, code, CODE_MINUTES, footer)
 
 
 @router.post("/account", status_code=201)

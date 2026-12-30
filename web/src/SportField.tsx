@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from './Icon.tsx'
+import { MAGNIFIER } from './icons.ts'
 import { useTexts } from './language.ts'
 import { findSports, type Sport } from './sports.ts'
 
@@ -43,7 +44,7 @@ export function SportField({ sport, onChange }: Props) {
       <label className="input">
         {t.sport}
         <span>
-          <Icon path="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13zM15.5 15.5L20 20" />
+          <Icon path={MAGNIFIER} />
           <input
             type="search"
             enterKeyHint="done"

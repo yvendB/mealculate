@@ -184,3 +184,17 @@ def test_the_limit_for_new_passwords_does_not_tell_who_has_an_account(client, ma
     assert ask(client, "new_password") == 204
     assert ask(client, "new_password") == 429
     assert ask(client, "new_password", "nobody@example.com") == 429
+
+
+def test_emails_link_to_the_legal_notice(visitor, mails, published):
+    assert ask(visitor, "new_account", language="de") == 204
+
+    link = "https://app.example.com/imprint?lang=de"
+    assert text_of(mails[0]).rstrip().endswith(f"Impressum: {link}")
+    assert f'<a href="{link}"' in text_of(mails[0], "html")
+    assert code_in(mails[0])
+
+
+def test_without_a_legal_notice_emails_do_not_link_to_it(visitor, mails):
+    assert ask(visitor, "new_account") == 204
+    assert "imprint" not in text_of(mails[0]) + text_of(mails[0], "html")

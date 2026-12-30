@@ -7,9 +7,12 @@ normal case for supermarket own brands, not an edge case.
 
 from __future__ import annotations
 
+from urllib.parse import parse_qs, urlparse
+
 import pytest
 
-from mealculate.openfoodfacts import Match, _to_match, parse_quantity
+from mealculate import openfoodfacts
+from mealculate.openfoodfacts import Match, _query, _to_match, parse_quantity
 
 
 # --------------------------------------------------------------------------
@@ -129,3 +132,47 @@ def test_unnamed_products_still_get_a_label():
 def test_match_is_immutable():
     with pytest.raises(Exception):
         _to_match(COMPLETE).barcode = "nope"  # type: ignore[misc]
+
+
+# --------------------------------------------------------------------------
+# Search
+# --------------------------------------------------------------------------
+
+
+def test_search_puts_complete_products_in_the_own_language_first(monkeypatch):
+    urls = []
+
+    def get(url, timeout):
+        urls.append(url)
+        return {"hits": [
+            {**COMPLETE, "product_name_de": "Leer", "brands": ["xx:Packlhof"], "nutriments": {}},
+            {**COMPLETE, "product_name": "Flocons d'avoine", "brands": None},
+            {
+                **COMPLETE,
+                "product_name": "Oats",
+                "product_name_de": "Haferflocken",
+                "brands": ["xx:Kölln", "xx:Peter Kölln KGaA"],
+            },
+        ]}
+
+    monkeypatch.setattr(openfoodfacts, "_get", get)
+
+    found = openfoodfacts.search("haferflocken", language="de")
+
+    assert [match.label for match in found] == ["Haferflocken (Kölln)", "Flocons d'avoine", "Leer (Packlhof)"]
+    assert parse_qs(urlparse(urls[0]).query)["langs"] == ["de,en"]
+
+
+@pytest.mark.parametrize(
+    "text,query",
+    [
+        ("Skyr", '("skyr" OR product_name:skyr* OR brands:*skyr* OR brands:*Skyr*)'),
+        ("Milch 3,5%", '("milch" OR product_name:milch* OR brands:*milch* OR brands:*Milch*) AND ("3,5" OR "3.5")'),
+        # Nothing typed in means something in the query language of the service.
+        ('ja! AND (*:"', '("ja" OR product_name:ja* OR brands:*ja* OR brands:*Ja*)'),
+        ("mit", '("mit" OR product_name:mit* OR brands:*mit* OR brands:*Mit*)'),
+        ("!?", ""),
+    ],
+)
+def test_search_words(text, query):
+    assert _query(text) == query

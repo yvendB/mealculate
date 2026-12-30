@@ -1,5 +1,6 @@
 """Stops someone from trying passwords or codes until one fits, from filling
-someone's inbox, and from creating masses of accounts.
+someone's inbox, and from creating masses of accounts. Also keeps the app within the
+limit of Open Food Facts.
 
 The lists are only in memory: the app is one process, and a restart may forget
 them.
@@ -75,6 +76,10 @@ accounts_per_ip = Limit(10, DAY, ACCOUNTS_TODAY)
 sign_up_mails = Limit(300, DAY, MAILS_TODAY)
 password_mails = Limit(100, DAY, MAILS_TODAY)
 accounts_in_total = Limit(300, DAY, ACCOUNTS_TODAY)
+
+# Open Food Facts allows 10 searches a minute and may block the server after that.
+# For them, everyone using the app is this one server.
+searches = Limit(9, 60, "Too many searches right now. Try again in a minute.")
 
 
 def start_mail(ip: str, email: str, new_account: bool) -> None:

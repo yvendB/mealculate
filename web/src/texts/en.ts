@@ -154,6 +154,7 @@ export const en = {
   // Adding food
   addFood: 'Add food',
   from: 'From',
+  search: 'Search',
   barcode: 'Barcode',
   calories: 'Calories',
   product: 'Product',
@@ -170,6 +171,12 @@ export const en = {
   somethingElse: 'Something else',
   chooseProduct: 'Choose a product.',
   scanFirst: 'Scan a barcode first.',
+  nameOrBrand: 'Search by name or brand',
+  searching: 'Searching…',
+  nothingFound: 'Nothing found. Check the spelling or use fewer words.',
+  results: 'Results',
+  noCalories: 'Calories not known',
+  searchFirst: 'Search for a food first.',
   valuesMissing: 'Some values are missing. Copy them from the packet.',
   productUnknown: 'Open Food Facts does not know it. Copy the values from the packet.',
 
