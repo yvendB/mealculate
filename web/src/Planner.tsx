@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   type Activity,
@@ -31,7 +31,7 @@ import { NewGoalDialog } from './NewGoalDialog.tsx'
 import { SuggestionCard } from './SuggestionCard.tsx'
 import { Toast } from './Toast.tsx'
 import { type Row, Today } from './Today.tsx'
-import { foldAway } from './removed.ts'
+import { type Fold, foldAway } from './removed.ts'
 import { flyIntoRing, showRing } from './tracked.ts'
 import { useSlide } from './useSlide.ts'
 import { useSuggestions } from './useSuggestions.ts'
@@ -106,6 +106,28 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   const list = useRef<HTMLElement>(null)
   useSlide(list, answer)
 
+  /** The row that is closed, until it is really gone. */
+  const folded = useRef<{ row: HTMLElement; fold: Fold } | null>(null)
+  // Before the browser shows the list without the row.
+  useLayoutEffect(() => {
+    if (!folded.current || folded.current.row.isConnected) return
+    folded.current.fold.end()
+    folded.current = null
+  }, [saved])
+
+  /** Where the lists of today start on the page, while they should not move. */
+  const steady = useRef<number | null>(null)
+  const lists = useRef<HTMLDivElement>(null)
+  // Removing something changes the suggestions above, and their height. Scrolls along,
+  // so that the lists stay where they are on the screen.
+  useLayoutEffect(() => {
+    if (steady.current === null || !lists.current) return
+    const top = lists.current.offsetTop
+    if (top !== steady.current) window.scrollBy(0, top - steady.current)
+    // The suggestions are the last thing that changes.
+    steady.current = busy || (budget && answer?.budget !== budget) ? top : null
+  }, [saved, busy, budget, answer])
+
   // On a phone only the edge of the next card is visible when it is tapped.
   useEffect(() => {
     if (!selected) return
@@ -178,6 +200,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   }
 
   async function remove(what: string, action: () => Promise<void>, undo: Done['undo']) {
+    steady.current = lists.current?.offsetTop ?? null
     const worked = await change(action)
     if (worked) report(t.removed(what), undo)
     return worked
@@ -191,6 +214,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     undo: Done['undo'],
   ) {
     const fold = foldAway(row)
+    folded.current = fold ? { row, fold } : null
     const removed = await remove(
       what,
       async () => {
@@ -199,7 +223,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
       undo,
     )
     // It is still there, so show it again.
-    if (!removed) fold?.cancel()
+    if (!removed) fold?.end()
   }
 
   const mealRows = MEALS.flatMap((meal): Row[] => {
@@ -241,6 +265,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
       key={done.id}
       text={done.text}
       onUndo={async () => {
+        steady.current = lists.current?.offsetTop ?? null
         if (await change(done.undo)) setDone(null)
       }}
     />
@@ -313,7 +338,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
       </section>
 
       {day && goal && (
-        <>
+        <div ref={lists}>
           <Today title={t.eatenToday} rows={mealRows} busy={busy} fresh={done?.added} />
           {day.activities.length > 0 && (
             <Today
@@ -323,7 +348,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
               fresh={done?.added}
             />
           )}
-        </>
+        </div>
       )}
 
       {dialog === 'goal' && (

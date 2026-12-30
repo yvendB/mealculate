@@ -157,6 +157,7 @@ beforeEach(() => {
         set onfinish(done: () => void) {
           done()
         },
+        cancel() {},
       }) as unknown as Animation,
   )
   Element.prototype.scrollTo = vi.fn()
@@ -569,7 +570,7 @@ test('a meal that could not be removed is shown again', async () => {
   vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
   await click('Really remove lunch?')
 
-  await waitFor(() => expect(cancel).toHaveBeenCalledOnce())
+  await waitFor(() => expect(cancel).toHaveBeenCalled())
   expect(screen.getByRole('button', { name: 'lunch 800 kcal' })).toBeTruthy()
   expect(screen.queryByText('Lunch removed')).toBeNull()
 })
