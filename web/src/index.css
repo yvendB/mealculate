@@ -1646,7 +1646,17 @@ dialog fieldset.two label {
   text-transform: none;
 }
 
-.titled,
+.titled {
+  display: grid;
+  gap: 4px;
+}
+
+.titled > p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 18px;
+}
+
 .input {
   display: grid;
   gap: 4px;

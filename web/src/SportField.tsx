@@ -17,20 +17,23 @@ export function SportField({ sport, onChange }: Props) {
 
   if (sport) {
     return (
-      <button
-        type="button"
-        className="setting"
-        // The list with the last focus is gone.
-        autoFocus
-        aria-label={`${t.changeSport}: ${t.sports[sport]}`}
-        onClick={() => {
-          setText('')
-          setAgain(true)
-          onChange(null)
-        }}
-      >
-        <strong>{t.sports[sport]}</strong>
-      </button>
+      <div className="titled">
+        <p aria-hidden="true">{t.sport}</p>
+        <button
+          type="button"
+          className="setting"
+          // The list with the last focus is gone.
+          autoFocus
+          aria-label={`${t.changeSport}: ${t.sports[sport]}`}
+          onClick={() => {
+            setText('')
+            setAgain(true)
+            onChange(null)
+          }}
+        >
+          <strong>{t.sports[sport]}</strong>
+        </button>
+      </div>
     )
   }
 
