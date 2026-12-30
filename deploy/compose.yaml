@@ -20,8 +20,11 @@ services:
     environment:
       DATABASE_URL: postgresql://mealculate:${POSTGRES_PASSWORD}@database:5432/mealculate
       COOKIE_SECURE: '1'
-      # The app does not start without a code, or everyone could sign up.
+      # Only people with this code can sign up. To let everyone in, delete the line.
       INVITE_CODE: ${INVITE_CODE:?}
+      # Caddy tells the app the IP address of the visitor, and the app may believe it,
+      # because nobody else can reach it. Without this, all visitors look like one.
+      FORWARDED_ALLOW_IPS: '*'
       # Without these the app sends no emails, see "Emails" in README.md.
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}

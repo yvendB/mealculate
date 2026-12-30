@@ -102,6 +102,19 @@ def test_with_an_invite_code_only_invited_people_can_sign_up(visitor, monkeypatc
     assert right.status_code == 201
 
 
+def test_new_accounts_are_limited_per_ip_address_and_in_total(visitor, monkeypatch):
+    def create(name, ip):
+        browser = TestClient(app, client=(ip, 1))
+        body = {"email": f"{name}@example.com", "password": PASSWORD}
+        return browser.post("/api/account", json=body).status_code
+
+    monkeypatch.setattr(login_limit.accounts_per_ip, "most", 2)
+    monkeypatch.setattr(login_limit.accounts_in_total, "most", 3)
+
+    assert [create(name, "192.0.2.1") for name in "abc"] == [201, 201, 429]
+    assert [create(name, "192.0.2.2") for name in "de"] == [201, 429]
+
+
 def test_an_old_session_expires(client, db):
     db.execute("UPDATE session SET expires_at = now() - interval '1 second'")
 

@@ -43,6 +43,10 @@ email arrives, `sudo docker compose logs app` says why.
 
 ## Good to know
 
+- **Open it to everyone:** delete the `INVITE_CODE` line in `compose.yaml` and merge.
+  Turn on emails first, or accounts can be created with made-up addresses. The limits
+  in [`api/login_limit.py`](../api/login_limit.py) fit Gmail, which stops at about 500
+  emails a day.
 - **New versions:** the server looks for a new image and a new `compose.yaml` every 5
   minutes. So a merge into `main` is online shortly after its tests have passed.
 - **Backups:** AWS copies the disk every night and keeps 7 copies (EC2, Snapshots).

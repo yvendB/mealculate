@@ -320,6 +320,10 @@ export const es: Texts = {
       'Demasiados códigos incorrectos. Inténtalo de nuevo en # minutos.',
     'Too many emails. Try again in # minutes.':
       'Demasiados correos. Inténtalo de nuevo en # minutos.',
+    'Too many emails today. Try again tomorrow.':
+      'Demasiados correos hoy. Inténtalo de nuevo mañana.',
+    'Too many new accounts today. Try again tomorrow.':
+      'Demasiadas cuentas nuevas hoy. Inténtalo de nuevo mañana.',
     'This entry no longer exists.': 'Esta entrada ya no existe.',
     'This product no longer exists.': 'Este producto ya no existe.',
     'This barcode has a typo.': 'Este código de barras tiene un error.',
