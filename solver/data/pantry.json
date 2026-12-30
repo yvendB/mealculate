@@ -11,7 +11,7 @@
     "                     portion is normal anyway.",
     "barcode           -> optional GTIN from the packet. Links the entry to a",
     "                     product database, and is checked for typos on load.",
-    "                     Fill it with: python -m whatfits lookup <code> --add",
+    "                     Fill it with: python -m mealculate lookup <code> --add",
     "open_g            -> how much of an already opened pack is in the fridge."
   ],
   "products": [

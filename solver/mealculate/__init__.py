@@ -1,4 +1,4 @@
-"""WhatFits solver -- phase 0 prototype.
+"""Mealculate solver -- phase 0 prototype.
 
 Given what is left of today's calorie budget and what is actually in the
 cupboard, propose meals in amounts a person can serve: whole tins, whole

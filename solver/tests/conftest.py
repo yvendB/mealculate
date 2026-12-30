@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from whatfits import MassGrid, Meal, Nutrition, PackGrid, Product  # noqa: E402
+from mealculate import MassGrid, Meal, Nutrition, PackGrid, Product  # noqa: E402
 
 PANTRY_FILE = Path(__file__).resolve().parent.parent / "data" / "pantry.json"
 
