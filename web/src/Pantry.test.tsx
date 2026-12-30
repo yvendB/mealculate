@@ -44,6 +44,10 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  Element.prototype.animate = vi.fn(
+    () => ({ finished: Promise.resolve(), cancel() {} }) as unknown as Animation,
+  )
 })
 
 afterEach(() => {
@@ -153,6 +157,39 @@ test('asks before it deletes', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Delete for good?' }))
   await waitFor(() => expect(sent('DELETE /api/products/7')).toHaveLength(1))
+})
+
+test('the bin in the list removes a product with a second tap, and that can be undone', async () => {
+  const sent = mockApi({
+    'GET /api/products': [200, [SKYR]],
+    'DELETE /api/products/7': [204, null],
+    'POST /api/products': [201, SKYR],
+  })
+  render(<Pantry />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove Skyr' }))
+  expect(sent('DELETE /api/products/7')).toHaveLength(0)
+  fireEvent.click(screen.getByRole('button', { name: 'Really remove Skyr?' }))
+  await screen.findByText('Skyr removed')
+  expect(sent('DELETE /api/products/7')).toHaveLength(1)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(screen.queryByText('Skyr removed')).toBeNull())
+  expect(sent('POST /api/products')).toEqual([SKYR])
+})
+
+test('a product that could not be removed stays in the list', async () => {
+  mockApi({
+    'GET /api/products': [200, [SKYR]],
+    'DELETE /api/products/7': [500, { detail: 'Something went wrong.' }],
+  })
+  render(<Pantry />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove Skyr' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Really remove Skyr?' }))
+  await screen.findByText('Something went wrong.')
+  expect(screen.getByText('Skyr').closest('li')!.dataset.removing).toBeUndefined()
+  expect(screen.queryByText('Skyr removed')).toBeNull()
 })
 
 test('in ounces only the weight that was changed is saved differently', async () => {

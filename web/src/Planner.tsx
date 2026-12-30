@@ -33,6 +33,7 @@ import { Toast } from './Toast.tsx'
 import { type Row, Today } from './Today.tsx'
 import { type Fold, foldAway } from './removed.ts'
 import { flyIntoRing, showRing } from './tracked.ts'
+import { useDone } from './useRemoving.ts'
 import { useSlide } from './useSlide.ts'
 import { useSuggestions } from './useSuggestions.ts'
 import { useToday } from './useToday.ts'
@@ -44,16 +45,6 @@ interface Props {
   firstDay: boolean
 }
 
-/** What has just happened. */
-interface Done {
-  /** Different every time. */
-  id: number
-  text: string
-  /** The row of what was added, in one of the lists below. */
-  added?: string
-  undo: () => Promise<unknown>
-}
-
 /** The start page: see what is left of the day, get meals that fit, track them. */
 export function Planner({ edits, onEdit, firstDay }: Props) {
   const t = useTexts()
@@ -61,12 +52,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
   const day = useMemo(() => withSport(saved), [saved])
   const [dialog, setDialog] = useState<'goal' | 'food' | 'activity' | 'filter' | Meal | null>(null)
 
-  const [done, setDone] = useState<Done | null>(null)
-  useEffect(() => {
-    if (!done) return
-    const timer = setTimeout(() => setDone(null), 6000)
-    return () => clearTimeout(timer)
-  }, [done])
+  const { done, report, clear } = useDone()
 
   // The form shows what is recommended for the meal, unless the user typed
   // something else.
@@ -173,11 +159,6 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
         : t.nothingFits(answer.budget.kcal, answer.budget.meal)
   }
 
-  /** "lunch removed" becomes "Lunch removed". */
-  function report(text: string, undo: Done['undo'], added?: string) {
-    setDone({ id: Date.now(), text: text[0].toUpperCase() + text.slice(1), undo, added })
-  }
-
   /** After food was added. The form goes on to the next meal, for any food. */
   function tracked(entries: Entry[]) {
     const { meal } = entries[0]
@@ -199,7 +180,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     if (worked) tracked(added)
   }
 
-  async function remove(what: string, action: () => Promise<void>, undo: Done['undo']) {
+  async function remove(what: string, action: () => Promise<void>, undo: () => Promise<unknown>) {
     steady.current = lists.current?.offsetTop ?? null
     const worked = await change(action)
     if (worked) report(t.removed(what), undo)
@@ -211,7 +192,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
     row: HTMLElement,
     what: string,
     action: () => Promise<void>,
-    undo: Done['undo'],
+    undo: () => Promise<unknown>,
   ) {
     const fold = foldAway(row)
     folded.current = fold ? { row, fold } : null
@@ -266,7 +247,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
       text={done.text}
       onUndo={async () => {
         steady.current = lists.current?.offsetTop ?? null
-        if (await change(done.undo)) setDone(null)
+        if (await change(done.undo)) clear()
       }}
     />
   )

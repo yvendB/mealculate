@@ -1,7 +1,7 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Icon } from './Icon.tsx'
+import { useRef } from 'react'
 import { useTexts } from './language.ts'
-import { unfold } from './removed.ts'
+import { TrashButton } from './TrashButton.tsx'
+import { useConfirming, useUnfold } from './useRemoving.ts'
 
 export interface Row {
   key: string
@@ -25,26 +25,12 @@ interface Props {
 /** The meals of today, or the activities. */
 export function Today({ title, rows, busy, fresh }: Props) {
   const t = useTexts()
-  // Removing a row takes a second tap on the same button, within 4 seconds.
-  const [confirming, setConfirming] = useState<string | null>(null)
-  // How wide the button has to be for its question. CSS cannot animate to `auto`.
-  const [asking, setAsking] = useState(0)
-  useEffect(() => {
-    if (!confirming) return
-    const timer = setTimeout(() => setConfirming(null), 4000)
-    return () => clearTimeout(timer)
-  }, [confirming])
-
-  // A row that is new in the list, or back in it, pushes the others apart.
+  const [confirming, setConfirming] = useConfirming<string>()
   const list = useRef<HTMLUListElement>(null)
-  const shown = useRef(rows.map(({ key }) => key))
-  useLayoutEffect(() => {
-    const before = shown.current
-    shown.current = rows.map(({ key }) => key)
-    rows.forEach(({ key }, index) => {
-      if (!before.includes(key)) unfold(list.current!.children[index] as HTMLElement)
-    })
-  })
+  useUnfold(
+    list,
+    rows.map(({ key }) => key),
+  )
 
   return (
     <section className="today" aria-label={title}>
@@ -72,25 +58,16 @@ export function Today({ title, rows, busy, fresh }: Props) {
               ) : (
                 <div className="product">{content}</div>
               )}
-              <button
-                type="button"
-                className={confirming === key ? 'trash confirming' : 'trash'}
-                aria-label={(confirming === key ? t.reallyRemove : t.remove)(name)}
+              <TrashButton
+                name={name}
+                confirming={confirming === key}
                 disabled={busy}
-                style={{ '--asking': `${asking}px` } as CSSProperties}
-                onClick={({ currentTarget: button }) => {
-                  if (confirming !== key) {
-                    setAsking(button.querySelector('span')!.offsetWidth)
-                    return setConfirming(key)
-                  }
+                onAsk={() => setConfirming(key)}
+                onRemove={(row) => {
                   setConfirming(null)
-                  onRemove(button.closest('li')!)
+                  onRemove(row)
                 }}
-              >
-                {/* Both are always there, so that one can fade into the other. */}
-                <Icon path="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
-                <span>{t.removeShort}</span>
-              </button>
+              />
             </li>
           )
         })}
