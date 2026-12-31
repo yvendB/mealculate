@@ -28,10 +28,13 @@ const HALF_OUNCE_G = 14.2
 interface Props {
   /** null adds a new product. */
   product: Product | null
+  /** Where a new product goes if nothing else is known about it. */
+  category?: Category
   /** Starts with the camera. */
   scan?: boolean
   onClose: () => void
-  onSaved: () => void
+  /** Gets the product, unless it was deleted. */
+  onSaved: (product?: Product) => void
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -81,7 +84,7 @@ function readForm(form: HTMLFormElement, inStock: boolean): ProductInput {
   }
 }
 
-export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
+export function ProductDialog({ product, category: suggested, scan, onClose, onSaved }: Props) {
   const t = useTexts()
   const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -123,8 +126,7 @@ export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
       return
     }
     run(async () => {
-      await (product ? changeProduct(product.id, input) : addProduct(input))
-      onSaved()
+      onSaved(await (product ? changeProduct(product.id, input) : addProduct(input)))
     })
   }
 
@@ -177,7 +179,7 @@ export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
           <label className="input">
             {t.category}
             <span>
-              <select name="category" defaultValue={product?.category ?? found?.category ?? ''}>
+              <select name="category" defaultValue={product?.category ?? found?.category ?? suggested ?? ''}>
                 <option value="">{t.automatic}</option>
                 {CATEGORIES.map((category) => (
                   <option key={category} value={category}>

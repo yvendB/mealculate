@@ -262,6 +262,8 @@ export const fr: Texts = {
   alreadyOpen: 'Déjà ouvert',
   goodFor: 'Convient pour',
   category: 'Catégorie',
+  allProducts: 'Tout',
+  productCount: (count) => `${count} ${count === 1 ? 'produit' : 'produits'}`,
   automatic: 'Automatique',
   categories: {
     meat_fish: 'Viande, poisson et alternatives',

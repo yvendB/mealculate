@@ -275,6 +275,8 @@ export const en = {
   alreadyOpen: 'Already open',
   goodFor: 'Good for',
   category: 'Category',
+  allProducts: 'All',
+  productCount: (count: number) => `${count} ${count === 1 ? 'product' : 'products'}`,
   automatic: 'Automatic',
   categories: {
     meat_fish: 'Meat, fish & alternatives',

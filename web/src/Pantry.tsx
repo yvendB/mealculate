@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { addProduct, CATEGORIES, type Category, changeProduct, deleteProduct, fetchProducts, type Product } from './api.ts'
 import { Icon } from './Icon.tsx'
-import { CHECK_CIRCLE, CROSS, PLUS } from './icons.ts'
+import { CATEGORY_ICONS, CHECK_CIRCLE, CHEVRON_LEFT, CROSS, GRID, PLUS } from './icons.ts'
 import { apiText, numberText, packUnit, useTexts } from './language.ts'
 import { ProductDialog } from './ProductDialog.tsx'
 import { foldAway } from './removed.ts'
@@ -34,20 +34,44 @@ async function forEach<Item>(items: Item[], action: (item: Item) => Promise<unkn
   if (failed) throw failed.reason
 }
 
-/** The rows of the list: the products by category, each with a heading above. */
-function toRows(products: Product[]): (Product | Category)[] {
+const categoryOf = (product: Product) => product.category ?? 'other'
+
+/** The categories that have products, in their order. */
+const groupsOf = (products: Product[]) =>
+  CATEGORIES.map((category) => ({
+    category,
+    members: products.filter((product) => categoryOf(product) === category),
+  })).filter(({ members }) => members.length > 0)
+
+/** The rows of the list. All products have the heading of their category above them. */
+function toRows(products: Product[], open: Category | 'all'): (Product | Category)[] {
+  if (open !== 'all') return products.filter((product) => categoryOf(product) === open)
   // A single heading that says "Other" helps nobody.
-  if (products.every(({ category }) => (category ?? 'other') === 'other')) return products
-  return CATEGORIES.flatMap((category) => {
-    const members = products.filter((product) => (product.category ?? 'other') === category)
-    return members.length > 0 ? [category, ...members] : []
-  })
+  if (products.every((product) => categoryOf(product) === 'other')) return products
+  return groupsOf(products).flatMap(({ category, members }) => [category, ...members])
 }
 
 const keyOf = (row: Product | Category) => (typeof row === 'string' ? row : row.id)
 
-/** Everything the suggestions are made from. */
-export function Pantry() {
+function Tile({ page, icon, name, count }: { page: string; icon: string; name: string; count: number }) {
+  const t = useTexts()
+  return (
+    <a className="tile" href={`#pantry/${page}`}>
+      <Icon path={icon} />
+      <span className="name">{name}</span>{' '}
+      <span className="detail">{t.productCount(count)}</span>
+    </a>
+  )
+}
+
+interface Props {
+  /** The part of the address after #pantry/: a category or 'all'. null for the start. */
+  shown: string | null
+}
+
+/** Everything the suggestions are made from. Starts with a tile for every category. */
+export function Pantry({ shown }: Props) {
+  const open = shown === 'all' ? shown : CATEGORIES.find((category) => category === shown)
   const t = useTexts()
   const units = useUnits()
   const [products, setProducts] = useKept<Product[]>('products')
@@ -57,7 +81,8 @@ export function Pantry() {
   const [confirming, setConfirming] = useConfirming<number>()
   const { done, report, clear } = useDone()
 
-  const rows = products && toRows(products)
+  const groups = groupsOf(products ?? [])
+  const rows = open && products && toRows(products, open)
   const list = useRef<HTMLUListElement>(null)
   useUnfold(
     list,
@@ -82,9 +107,17 @@ export function Pantry() {
     load()
   }, [load])
 
-  /** Set while products are being selected. */
-  const [selection, setSelection] = useState<number[] | null>(null)
+  /** Set while products are being selected. Ends when another part is opened. */
+  const [selected, setSelected] = useState<{ open: typeof open; ids: number[] } | null>(null)
+  const selection = selected && selected.open === open ? selected.ids : null
+  const setSelection = (ids: number[] | null) => setSelected(ids && { open, ids })
   const chosen = products?.filter(({ id }) => selection?.includes(id)) ?? []
+
+  // The last product here is gone, so there is nothing more to see.
+  const empty = rows?.length === 0
+  useEffect(() => {
+    if (empty) location.replace('#pantry')
+  }, [empty])
 
   function select(ids: number[]) {
     // Its message would be on top of the bar for the selection.
@@ -135,7 +168,7 @@ export function Pantry() {
     const ids = some.map(({ id }) => id)
     const left = products!.filter(({ id }) => !ids.includes(id))
     // The heading goes too if nothing is left below it.
-    const keys = toRows(left).map(keyOf)
+    const keys = toRows(left, open!).map(keyOf)
     const fold = foldAway(
       ([...list.current!.children] as HTMLElement[]).filter(
         (_, index) => !keys.includes(keyOf(rows![index])),
@@ -158,9 +191,15 @@ export function Pantry() {
 
   return (
     <section className="pantry" aria-label={t.pantry}>
+      {open && (
+        <a className="pantry-back" href="#pantry">
+          <Icon path={CHEVRON_LEFT} />
+          {t.pantry}
+        </a>
+      )}
       <div className="pantry-title">
-        <h2>{t.pantry}</h2>
-        {(selection || (products && products.length > 0)) && (
+        <h2>{!open ? t.pantry : open === 'all' ? t.allProducts : t.categories[open]}</h2>
+        {open && (
           <button
             type="button"
             className="button"
@@ -182,11 +221,31 @@ export function Pantry() {
           <Icon path={PLUS} />
         </button>
       </div>
-      <p className="pantry-help">{t.pantryHelp}</p>
+      {open && <p className="pantry-help">{t.pantryHelp}</p>}
 
       <p className="notice" role="status">
         {apiText(error, t) || (products?.length === 0 && t.pantryEmpty)}
       </p>
+
+      {!open && groups.length > 0 && (
+        <ul className="tiles">
+          {groups.map(({ category, members }) => (
+            <li key={category}>
+              <Tile
+                page={category}
+                icon={CATEGORY_ICONS[category]}
+                name={t.categories[category]}
+                count={members.length}
+              />
+            </li>
+          ))}
+          {groups.length > 1 && (
+            <li>
+              <Tile page="all" icon={GRID} name={t.allProducts} count={products!.length} />
+            </li>
+          )}
+        </ul>
+      )}
 
       <ul className={selection ? 'products selecting' : 'products'} ref={list}>
         {rows?.map((product) =>
@@ -243,10 +302,14 @@ export function Pantry() {
       {editing && (
         <ProductDialog
           product={editing === 'new' ? null : editing}
+          category={open === 'all' ? undefined : open}
           onClose={() => setEditing(null)}
-          onSaved={() => {
+          onSaved={async (saved) => {
             setEditing(null)
-            load()
+            await load()
+            // Shows where a new product went.
+            if (editing === 'new' && saved && open && open !== 'all' && categoryOf(saved) !== open)
+              location.hash = `#pantry/${categoryOf(saved)}`
           }}
         />
       )}
