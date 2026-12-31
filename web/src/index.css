@@ -1073,9 +1073,10 @@ dd {
   padding-block: 4px;
 }
 
-/* The list scrolls on its own, so the fields below it stay in reach. */
+/* The list scrolls on its own, so the fields below it stay in reach. Below three recent
+   sports, the title of the next ones is still visible. */
 .sports {
-  height: 220px;
+  height: 236px;
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 12px;
@@ -1089,6 +1090,11 @@ dd {
 
 .sports p {
   padding: 12px 14px;
+}
+
+/* The title of a list. */
+.sports p:has(+ ul > li) {
+  padding-bottom: 4px;
 }
 
 .sports p:empty {

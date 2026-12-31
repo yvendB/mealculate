@@ -11,6 +11,8 @@ import { KG_PER_POUND, oneDecimal, useUnits } from './units.ts'
 interface Props {
   /** The one to change. Without it, a new one is added. */
   activity: Activity | null
+  /** Sports of the last days, to add one of them again. */
+  recent: Activity[]
   /** With the last weight. null if it is not known yet. */
   body: SavedBody | null
   onClose: () => void
@@ -19,7 +21,7 @@ interface Props {
 }
 
 /** Adds sport, or changes it: which one, how hard and how long. */
-export function ActivityDialog({ activity, body, onClose, onSaved }: Props) {
+export function ActivityDialog({ activity, recent, body, onClose, onSaved }: Props) {
   const t = useTexts()
   const units = useUnits()
   const kgPerUnit = units === 'us' ? KG_PER_POUND : 1
@@ -65,6 +67,13 @@ export function ActivityDialog({ activity, body, onClose, onSaved }: Props) {
           sport={sport}
           onChange={(next) => {
             setSport(next)
+            setMessage('')
+          }}
+          recent={activity ? [] : recent}
+          onRepeat={(last) => {
+            setSport(last.kind)
+            setIntensity(last.intensity)
+            setMinutes(String(last.minutes))
             setMessage('')
           }}
         />

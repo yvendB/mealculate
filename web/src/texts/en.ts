@@ -90,6 +90,8 @@ export const en = {
   changeActivity: 'Change activity',
   activityToday: 'Activity today',
   searchSport: 'Search sports',
+  recentSports: 'Recent',
+  allSports: 'All sports',
   chooseSport: 'Choose a sport.',
   changeSport: 'Change sport',
   sport: 'Sport',

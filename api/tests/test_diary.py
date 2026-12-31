@@ -18,7 +18,14 @@ LUNCH = {"day": "2026-12-29", "meal": "lunch", "foods": [RICE, BEANS]}
 # Only the calories are known.
 CAKE = {"day": "2026-12-29", "meal": "snack", "foods": [{"name": "Cake", "kcal": 400}]}
 
-EMPTY_DAY = {"goal": None, "next_goal": None, "body": None, "entries": [], "activities": []}
+EMPTY_DAY = {
+    "goal": None,
+    "next_goal": None,
+    "body": None,
+    "entries": [],
+    "activities": [],
+    "recent_activities": [],
+}
 BODY = {
     "weight_kg": 80,
     "height_cm": 180,
@@ -197,6 +204,25 @@ def test_an_activity_belongs_to_its_day_and_account(client, stranger):
     assert client.delete(path).status_code == 204
     assert client.delete(path).status_code == 404
     assert client.get("/api/days/2026-12-29").json()["activities"] == []
+
+
+def test_the_last_three_sports_are_recent(client, stranger):
+    def add(kind, day, minutes=30):
+        body = {**RUN, "kind": kind, "day": f"2026-12-{day}", "minutes": minutes}
+        assert client.post("/api/activities", json=body).status_code == 201
+
+    def recent(browser, day):
+        activities = browser.get(f"/api/days/2026-12-{day}").json()["recent_activities"]
+        return [(one["kind"], one["minutes"]) for one in activities]
+
+    add("yoga", 20)
+    add("running", 21, 60)
+    add("tennis", 22)
+    add("running", 24, 45)
+    add("strength", 24)
+    assert recent(client, 29) == [("strength", 30), ("running", 45), ("tennis", 30)]
+    assert recent(client, 23) == [("tennis", 30), ("running", 60), ("yoga", 30)]
+    assert recent(stranger, 29) == []
 
 
 def test_an_activity_can_be_changed(client, stranger):

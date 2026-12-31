@@ -89,6 +89,8 @@ class DayOut(BaseModel):
     body: Body | None
     entries: list[EntryOut]
     activities: list[ActivityOut]
+    # To add the same again. Every sport only once.
+    recent_activities: list[ActivityOut]
 
 
 def goal_of(account: Row, day: date) -> Goal | None:
@@ -148,6 +150,7 @@ def get_day(day: date, account: CurrentAccount, db: Database) -> DayOut:
         body=body_of(account),
         entries=database.entries_of_day(db, account["id"], day),
         activities=database.activities_of_day(db, account["id"], day),
+        recent_activities=database.recent_activities(db, account["id"], day),
     )
 
 

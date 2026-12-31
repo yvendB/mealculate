@@ -84,6 +84,8 @@ export const fr: Texts = {
   changeActivity: 'Modifier l’activité',
   activityToday: 'Activité du jour',
   searchSport: 'Chercher un sport',
+  recentSports: 'Récents',
+  allSports: 'Tous les sports',
   chooseSport: 'Choisis un sport.',
   changeSport: 'Changer de sport',
   sport: 'Sport',
