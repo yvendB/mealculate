@@ -366,6 +366,39 @@ test('the tabs switch the page and start it at the top', async () => {
   expect(document.documentElement.scrollTop).toBe(0)
 })
 
+test('the tabs are smaller while scrolling down', async () => {
+  await renderApp()
+  const root = document.documentElement
+  vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(1000)
+  const isSmall = () => screen.getByRole('navigation').classList.contains('small')
+  function scrollTo(y: number) {
+    root.scrollTop = y
+    fireEvent.scroll(window)
+  }
+
+  scrollTo(5)
+  expect(isSmall()).toBe(false)
+  scrollTo(100)
+  expect(isSmall()).toBe(true)
+  scrollTo(95)
+  expect(isSmall()).toBe(true)
+  scrollTo(80)
+  expect(isSmall()).toBe(false)
+
+  // Bouncing at the end is not scrolling up.
+  scrollTo(1050)
+  scrollTo(1000)
+  expect(isSmall()).toBe(true)
+
+  fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+  await screen.findByText('me@example.com')
+  expect(isSmall()).toBe(false)
+  scrollTo(100)
+  expect(isSmall()).toBe(true)
+  scrollTo(0)
+  expect(isSmall()).toBe(false)
+})
+
 test('swiping sideways changes the page, scrolling does not', async () => {
   await renderApp()
   const main = screen.getByRole('main')

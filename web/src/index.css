@@ -255,6 +255,7 @@ dialog {
       width: min(100% - 40px, 420px);
       height: 60px;
       margin: 0 auto;
+      transition: transform var(--move);
       padding: 4px;
       border: 1px solid var(--well);
       border-radius: 30px;
@@ -264,6 +265,11 @@ dialog {
       box-shadow:
         inset 0 1px 0 var(--edge),
         0 6px 20px rgb(0 0 0 / 30%);
+    }
+
+    /* While scrolling down, see useScrolledDown.ts. */
+    .tabs.small {
+      transform: scale(0.84);
     }
 
     .tabs a {
