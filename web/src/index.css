@@ -934,79 +934,11 @@ dd {
   color: var(--muted);
 }
 
-.today .trash {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  align-self: stretch;
-  width: 52px;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 16px;
-  background: transparent;
-  box-shadow: inset 0 0 0 2px transparent;
-  color: var(--muted);
-  font: 600 14px/20px var(--body);
-  cursor: pointer;
-  transition:
-    width var(--move),
-    box-shadow var(--move),
-    color var(--move),
-    scale 120ms ease-out;
-}
-
 .today .name small {
   display: block;
   color: var(--muted);
   font-size: 14px;
   font-weight: 400;
-}
-
-/* The bin and the question lie on top of each other, and one is see-through. */
-.trash svg,
-.trash span {
-  position: absolute;
-  transition:
-    opacity var(--move),
-    transform var(--move);
-}
-
-.trash span {
-  padding: 0 16px;
-  white-space: nowrap;
-}
-
-.trash:not(.confirming) span,
-.trash.confirming svg {
-  opacity: 0;
-  transform: scale(0.6);
-}
-
-.today .trash.confirming {
-  width: var(--asking);
-  box-shadow: inset 0 0 0 2px var(--danger);
-  color: var(--ink);
-}
-
-/* Red slides over a meal while it is removed (removed.ts). */
-.today [data-removing] {
-  position: relative;
-  overflow: hidden;
-  transform-origin: top;
-}
-
-.today [data-removing]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 16px;
-  background: var(--danger);
-}
-
-.today .products li {
-  padding: 0;
 }
 
 /* "jump rope" is not "Jump Rope". */
@@ -1492,7 +1424,6 @@ a.button.google {
 .products li {
   display: flex;
   align-items: center;
-  padding-right: 16px;
   border-radius: 16px;
   background: var(--card);
 }
@@ -1568,6 +1499,179 @@ a.button.google {
   content: '';
   position: absolute;
   inset: -12px;
+}
+
+.trash {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  width: 52px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px transparent;
+  color: var(--muted);
+  font: 600 14px/20px var(--body);
+  cursor: pointer;
+  transition:
+    width var(--move),
+    margin var(--move),
+    box-shadow var(--move),
+    color var(--move),
+    scale 120ms ease-out;
+}
+
+/* The bin and the question lie on top of each other, and one is see-through. */
+.trash svg,
+.trash span {
+  position: absolute;
+  transition:
+    opacity var(--move),
+    transform var(--move);
+}
+
+.trash span {
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+.trash:not(.confirming) span,
+.trash.confirming svg {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.trash.confirming {
+  width: var(--asking);
+  box-shadow: inset 0 0 0 2px var(--danger);
+  color: var(--ink);
+}
+
+/* Red slides over a row while it is removed (removed.ts). */
+.products [data-removing] {
+  position: relative;
+  overflow: hidden;
+  transform-origin: top;
+}
+
+.products [data-removing]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: var(--danger);
+}
+
+/* ---------- selecting several products ---------- */
+
+.pantry-title {
+  display: flex;
+  align-items: center;
+}
+
+/* Holding a product selects it, and not its text. */
+.pantry .product {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The whole row can be tapped. Its button must not get smaller then, because the
+   area is placed inside of it as long as it is scaled. */
+.selecting li {
+  position: relative;
+}
+
+.selecting .product::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+
+.selecting .product:active {
+  scale: none;
+}
+
+.selecting .toggle {
+  opacity: 0.4;
+}
+
+.selecting li:has([aria-pressed='true']) {
+  background: var(--well);
+}
+
+.check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--muted);
+  color: transparent;
+}
+
+.check svg {
+  width: 16px;
+  height: 16px;
+}
+
+[aria-pressed='true'] ~ .check {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--ground);
+}
+
+/* The last product can be scrolled out from under the bar. */
+.selecting {
+  margin-bottom: 76px;
+}
+
+.selection {
+  position: fixed;
+  z-index: 2;
+  inset: auto 16px calc(var(--tab-bar) + 16px);
+  display: flex;
+  align-items: center;
+  max-width: 420px;
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 8px 4px 8px 16px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 1px var(--raised),
+    0 4px 24px rgb(0 0 0 / 45%);
+  font-weight: 600;
+  animation: toast var(--move);
+}
+
+.selection > span {
+  flex: 1;
+}
+
+.selection .button {
+  background: var(--raised);
+  transition: opacity var(--move);
+}
+
+/* The question needs its place. */
+.selection:has(.confirming) .button {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The question covers the switch, so that the text next to it keeps its lines. */
+.pantry .trash.confirming,
+.selection .trash.confirming {
+  margin-left: calc(52px - var(--asking));
+  background: var(--card);
 }
 
 dialog {

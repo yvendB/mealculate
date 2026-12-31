@@ -240,6 +240,12 @@ export const en = {
   // Pantry
   pantryHelp: 'Switch off what you have run out of. Tap a product to change it.',
   pantryEmpty: 'Your pantry is empty.',
+  selectFoods: 'Select',
+  selected: (count: number) => `${count} selected`,
+  switchOff: 'Switch off',
+  switchOn: 'Switch on',
+  switchedOff: (what: string) => `${what} switched off`,
+  switchedOn: (what: string) => `${what} switched on`,
   range: (from: string, to: string) => `${from} to ${to}`,
   packWeight: (weight: string, unit: string) => `${weight} per ${unit}`,
   open: (weight: string) => `${weight} open`,

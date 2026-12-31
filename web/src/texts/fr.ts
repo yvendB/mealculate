@@ -228,6 +228,12 @@ export const fr: Texts = {
 
   pantryHelp: 'Désactive ce qui est vide. Touche un produit pour le modifier.',
   pantryEmpty: 'Ton placard est vide.',
+  selectFoods: 'Sélectionner',
+  selected: (count) => `Sélection\u00a0: ${count}`,
+  switchOff: 'Désactiver',
+  switchOn: 'Activer',
+  switchedOff: (what) => `Désactivé\u00a0: ${what}`,
+  switchedOn: (what) => `Activé\u00a0: ${what}`,
   range: (from, to) => `${from} à ${to}`,
   packWeight: (weight, unit) => `${weight} par ${unit}`,
   open: (weight) => `${weight} déjà ouverts`,

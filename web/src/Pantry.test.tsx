@@ -44,6 +44,10 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  Element.prototype.animate = vi.fn(
+    () => ({ finished: Promise.resolve(), cancel() {} }) as unknown as Animation,
+  )
 })
 
 afterEach(() => {
@@ -153,6 +157,88 @@ test('asks before it deletes', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Delete for good?' }))
   await waitFor(() => expect(sent('DELETE /api/products/7')).toHaveLength(1))
+})
+
+test('the bin in the list removes a product with a second tap, and that can be undone', async () => {
+  const sent = mockApi({
+    'GET /api/products': [200, [SKYR]],
+    'DELETE /api/products/7': [204, null],
+    'POST /api/products': [201, SKYR],
+  })
+  render(<Pantry />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove Skyr' }))
+  expect(sent('DELETE /api/products/7')).toHaveLength(0)
+  fireEvent.click(screen.getByRole('button', { name: 'Really remove Skyr?' }))
+  await screen.findByText('Skyr removed')
+  expect(sent('DELETE /api/products/7')).toHaveLength(1)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(screen.queryByText('Skyr removed')).toBeNull())
+  expect(sent('POST /api/products')).toEqual([SKYR])
+})
+
+test('a product that could not be removed stays in the list', async () => {
+  mockApi({
+    'GET /api/products': [200, [SKYR]],
+    'DELETE /api/products/7': [500, { detail: 'Something went wrong.' }],
+  })
+  render(<Pantry />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove Skyr' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Really remove Skyr?' }))
+  await screen.findByText('Something went wrong.')
+  expect(screen.getByText('Skyr').closest('li')!.dataset.removing).toBeUndefined()
+  expect(screen.queryByText('Skyr removed')).toBeNull()
+})
+
+test('several products can be selected, switched off, and that can be undone', async () => {
+  const rice = { ...SKYR, id: 8, name: 'Rice' }
+  const oats = { ...SKYR, id: 9, name: 'Oats', in_stock: false }
+  const sent = mockApi({
+    'GET /api/products': [200, [SKYR, rice, oats]],
+    'PUT /api/products/7': [200, SKYR],
+    'PUT /api/products/8': [200, rice],
+  })
+  render(<Pantry />)
+  await screen.findByText('Skyr')
+  fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+  for (const name of ['Skyr', 'Rice', 'Oats']) fireEvent.click(screen.getByText(name))
+  expect(screen.getByText('3 selected')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Switch off' }))
+  // Oats were off before.
+  await screen.findByText('2 foods switched off')
+  expect(sent('PUT /api/products/7')).toEqual([{ ...SKYR, in_stock: false }])
+  expect(screen.queryByText('3 selected')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(sent('PUT /api/products/8')).toEqual([{ ...rice, in_stock: false }, rice]))
+})
+
+test('holding a product starts the selection, which can be removed', async () => {
+  const sent = mockApi({
+    'GET /api/products': [200, [SKYR, { ...SKYR, id: 8, name: 'Rice' }]],
+    'DELETE /api/products/7': [204, null],
+    'DELETE /api/products/8': [204, null],
+  })
+  render(<Pantry />)
+  const skyr = (await screen.findByText('Skyr')).closest('button')!
+  // jsdom has no isPrimary.
+  const down = new MouseEvent('pointerdown', { bubbles: true })
+  Object.assign(down, { isPrimary: true })
+  fireEvent(skyr, down)
+  await screen.findByText('1 selected')
+  // The click after it must neither open the product nor take it out again.
+  fireEvent.click(skyr)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getByText('Rice'))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Remove 2 foods' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Really remove 2 foods?' }))
+  await screen.findByText('2 foods removed')
+  expect(sent('DELETE /api/products/7')).toHaveLength(1)
+  expect(sent('DELETE /api/products/8')).toHaveLength(1)
 })
 
 test('in ounces only the weight that was changed is saved differently', async () => {
