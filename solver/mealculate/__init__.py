@@ -6,6 +6,7 @@ pieces, sensible gram steps.
 """
 
 from . import barcode, openfoodfacts
+from .habits import RECENT_DAYS, EatenMeal, RankedMeal, SavedFood, SavedMeal, food_key, habit, rank_saved
 from .model import (
     Budget,
     MassGrid,
@@ -15,6 +16,7 @@ from .model import (
     Portion,
     Product,
     Suggestion,
+    format_packs,
     plausibility_problems,
 )
 from .pantry import PantryError, check_pantry, load_pantry
@@ -26,6 +28,7 @@ __all__ = [
     "barcode",
     "openfoodfacts",
     "DEFAULT_WEIGHTS",
+    "EatenMeal",
     "MassGrid",
     "Meal",
     "Nutrition",
@@ -33,12 +36,20 @@ __all__ = [
     "PantryError",
     "Portion",
     "Product",
+    "RECENT_DAYS",
+    "RankedMeal",
+    "SavedFood",
+    "SavedMeal",
     "SolveResult",
     "Suggestion",
     "Weights",
     "check_pantry",
+    "food_key",
+    "format_packs",
+    "habit",
     "load_pantry",
     "plausibility_problems",
+    "rank_saved",
     "score",
     "solve",
 ]

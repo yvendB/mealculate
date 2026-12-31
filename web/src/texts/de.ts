@@ -72,6 +72,7 @@ export const de: Texts = {
     `Braucht die offene Packung auf und öffnet eine neue, ${left} bleiben übrig`,
   leftOpen: (left) => `${left} bleiben offen`,
 
+  eatenRecently: 'Kürzlich gegessen',
   eatenToday: 'Heute gegessen',
   nothingYet: 'Noch nichts.',
   remove: (what) => `${what} entfernen`,
@@ -162,6 +163,11 @@ export const de: Texts = {
   unnamedProduct: 'Produkt ohne Namen',
   somethingElse: 'Etwas anderes',
   chooseProduct: 'Wähle ein Produkt.',
+  saved: 'Meine Gerichte',
+  noSavedMeals: 'Noch keine Gerichte gespeichert. Trag mehrere Lebensmittel ein und schalte „Als Gericht speichern“ ein.',
+  saveAsMeal: 'Als Gericht speichern?',
+  mealName: 'Name des Gerichts',
+  chooseSavedMeal: 'Wähle ein Gericht.',
   scanFirst: 'Scanne zuerst einen Barcode.',
   nameOrBrand: 'Nach Name oder Marke suchen',
   searchWorldwide: 'In allen Ländern suchen',
@@ -295,7 +301,7 @@ export const de: Texts = {
     'Dann lässt sich die App nicht nutzen, weil sie mit diesen Daten arbeitet. Du kannst dich abmelden oder dein Konto löschen.',
   withdrawConsent: 'Einwilligung widerrufen',
   withdrawConsentHelp:
-    'Löscht dein Ziel, deine Körperdaten und alles eingetragene Essen und Training endgültig. Dein Vorrat bleibt.',
+    'Löscht dein Ziel, deine Körperdaten, deine gespeicherten Gerichte und alles eingetragene Essen und Training endgültig. Dein Vorrat bleibt.',
   account: 'Konto',
   signOut: 'Abmelden',
   downloadData: 'Meine Daten herunterladen',
@@ -386,6 +392,8 @@ export const de: Texts = {
       'Heute gab es zu viele neue Konten. Versuch es morgen nochmal.',
     'This entry no longer exists.': 'Diesen Eintrag gibt es nicht mehr.',
     'This product no longer exists.': 'Dieses Produkt gibt es nicht mehr.',
+    'This meal no longer exists.': 'Dieses Gericht gibt es nicht mehr.',
+    'The amount and its steps belong together.': 'Menge und Schrittweite gehören zusammen.',
     'This barcode has a typo.': 'Dieser Barcode hat einen Tippfehler.',
     'Too many searches right now. Try again in a minute.':
       'Gerade wird zu viel gesucht. Versuch es in einer Minute nochmal.',

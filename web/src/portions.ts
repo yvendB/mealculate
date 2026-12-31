@@ -1,15 +1,9 @@
-import type { Food, Item, Nutrition } from './api.ts'
+import type { Food, Item, Nutrition, Pack } from './api.ts'
 import { gramsAsFood } from './budget.ts'
-
-/** One pack or piece of something, like an egg of 58 g. */
-export interface Pack {
-  pack_g: number
-  unit: string
-}
 
 const FRACTIONS: Record<number, string> = { 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' }
 
-/** "1 1/2 tins (190 g)", written like the solver does it (_format_packs in
+/** "1 1/2 tins (190 g)", written like the solver does it (format_packs in
     solver/mealculate/model.py), so amountText() can translate it. */
 export function packAmount(count: number, pack: Pack): string {
   const whole = Math.floor(count)
@@ -28,9 +22,10 @@ export function piecesAsFood(name: string, per100g: Nutrition, count: number, pa
 
 /** The same food, but more or less of it. */
 export function withGrams(item: Item, grams: number): Item {
-  if (grams === item.grams) return item
+  if (item.grams === null || grams === item.grams) return item
   const factor = grams / item.grams
   const { pack } = item
+  const resize = (value: number | null) => value && value * factor
   return {
     ...item,
     grams,
@@ -38,8 +33,8 @@ export function withGrams(item: Item, grams: number): Item {
       ? packAmount(Math.round((grams / pack.pack_g) * 1000) / 1000, pack)
       : `${Math.round(grams)} g`,
     kcal: item.kcal * factor,
-    carbs_g: item.carbs_g * factor,
-    protein_g: item.protein_g * factor,
-    fat_g: item.fat_g * factor,
+    carbs_g: resize(item.carbs_g),
+    protein_g: resize(item.protein_g),
+    fat_g: resize(item.fat_g),
   }
 }

@@ -356,6 +356,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
         <FoodDialog
           meal={fields.meal}
           onClose={() => setDialog(null)}
+          onMealsChanged={retry}
           onSaved={async (added) => {
             setDialog(null)
             await load()

@@ -7,25 +7,30 @@ import {
   changeProduct,
   type Entry,
   fetchProducts,
-  type Food,
+  fetchSavedMeals,
   isComplete,
   lookUpBarcode,
   type Meal,
   MEALS,
+  type MeasuredFood,
   type Nutrition,
+  type Pack,
   type Portions,
   type Product,
+  type SavedMeal,
+  saveMeal,
 } from './api.ts'
 import { BarcodeField } from './BarcodeField.tsx'
 import { FoodSearch } from './FoodSearch.tsx'
 import { gramsAsFood, total } from './budget.ts'
 import { Icon } from './Icon.tsx'
-import { APPLE_AND_PENCIL, BARCODE, FRIDGE, MAGNIFIER } from './icons.ts'
+import { APPLE_AND_PENCIL, BARCODE, BOOKMARK, FRIDGE, MAGNIFIER } from './icons.ts'
 import { apiText, packUnit, useTexts } from './language.ts'
 import { NumberField } from './NumberField.tsx'
 import { NumberInput } from './NumberInput.tsx'
 import { openDialog } from './openDialog.ts'
-import { type Pack, piecesAsFood } from './portions.ts'
+import { piecesAsFood } from './portions.ts'
+import { SavedMeals } from './SavedMeals.tsx'
 import { Section } from './Section.tsx'
 import type { Texts } from './texts/en.ts'
 import { amountText, foodUnit, fromGrams, toGrams, useUnits } from './units.ts'
@@ -36,6 +41,7 @@ const SOURCES = {
   search: MAGNIFIER,
   barcode: BARCODE,
   calories: APPLE_AND_PENCIL,
+  saved: BOOKMARK,
 }
 type Source = keyof typeof SOURCES
 
@@ -86,15 +92,25 @@ function portionsFor(grams: number, pieces: number | null): Portions {
   return { kind: 'mass', step_g, min_g: 20, max_g: Math.max(200, Math.ceil(grams / step_g) * step_g) }
 }
 
+/** What a meal is called if the user does not name it. */
+const joinedNames = (foods: { name: string }[]) =>
+  foods
+    .map(({ name }) => name)
+    .join(' + ')
+    .slice(0, 100)
+    .trim()
+
 interface Props {
   /** Selected at the start. */
   meal: Meal
   onClose: () => void
+  /** The saved meals are not the same any more. */
+  onMealsChanged?: () => void
   onSaved: (added: Entry[]) => void
 }
 
 /** Adds something that was eaten but not suggested. */
-export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
+export function FoodDialog({ meal: firstMeal, onClose, onMealsChanged, onSaved }: Props) {
   const t = useTexts()
   const units = useUnits()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -126,14 +142,23 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   const [kcal, setKcal] = useState('')
 
   /** Foods that are done, but not saved yet. */
-  const [list, setList] = useState<Food[]>([])
+  const [list, setList] = useState<MeasuredFood[]>([])
   const empty = !food && !gaps && typed === '' && name === '' && kcal === ''
+  const count = list.length + (empty ? 0 : 1)
+
+  const [savedMeals, setSavedMeals] = useState<SavedMeal[] | null>(null)
+  /** Whether these foods should also be saved as a meal, and its name. */
+  const [saveAsMeal, setSaveAsMeal] = useState(false)
+  const [mealName, setMealName] = useState('')
+
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     openDialog(dialog.current!)
-    fetchProducts().then(setProducts, (reason: Error) => setMessage(reason.message))
+    const failed = (reason: Error) => setMessage(reason.message)
+    fetchProducts().then(setProducts, failed)
+    fetchSavedMeals().then(setSavedMeals, failed)
   }, [])
 
   function choose(next: KnownFood | null, packGrams: number | null) {
@@ -175,10 +200,22 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     setTyped(grams ? String(fromGrams(grams, units)) : '')
   }
 
-  const measured = ({ name, per100g }: KnownFood) =>
-    measure === 'pieces'
-      ? piecesAsFood(name, per100g, Number(typed), piece)
-      : gramsAsFood(name, per100g, toGrams(Number(typed), units))
+  function measured({ name, per100g }: KnownFood): MeasuredFood {
+    const portions = product?.portions
+    if (measure === 'pieces') {
+      const count = Number(typed)
+      const { pack_g, unit } = piece
+      return {
+        ...piecesAsFood(name, per100g, count, piece),
+        grams: count * pack_g,
+        step_g: pack_g * (portions?.kind === 'pack' ? portions.fraction : 1),
+        pack: { pack_g, unit },
+      }
+    }
+    const grams = toGrams(Number(typed), units)
+    const step_g = portions?.kind === 'mass' ? portions.step_g : 10
+    return { ...gramsAsFood(name, per100g, grams), grams, step_g, pack: null }
+  }
 
   /** Runs one API call at a time and shows its error, if there is one. */
   async function run(action: () => Promise<void>) {
@@ -228,7 +265,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
   }
 
   /** The food in the form. Without one, a message says what is missing. */
-  function readForm(form: HTMLFormElement): Food | null {
+  function readForm(form: HTMLFormElement): MeasuredFood | null {
     if (source === 'calories') {
       return {
         name: name.trim() || t.somethingElse,
@@ -237,10 +274,19 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
         carbs_g: null,
         protein_g: null,
         fat_g: null,
+        grams: null,
+        step_g: null,
+        pack: null,
       }
     }
     if (food || gaps) return measured(food ?? readFood(form, t))
-    setMessage({ pantry: t.chooseProduct, search: t.searchFirst, barcode: t.scanFirst }[source])
+    const missing = {
+      pantry: t.chooseProduct,
+      search: t.searchFirst,
+      barcode: t.scanFirst,
+      saved: t.chooseSavedMeal,
+    }
+    setMessage(missing[source])
     return null
   }
 
@@ -293,7 +339,13 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
     run(async () => {
       // First, because after an error here nothing must have been added yet.
       await updatePantry(form)
-      onSaved(await addToToday(meal, last ? [...list, last] : list))
+      const foods = last ? [...list, last] : list
+      if (saveAsMeal && foods.length > 1) {
+        // Trying again after an error only replaces it.
+        await saveMeal({ name: mealName.trim() || joinedNames(foods), meal, foods })
+        onMealsChanged?.()
+      }
+      onSaved(await addToToday(meal, foods))
     })
   }
 
@@ -318,7 +370,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           ))}
         </fieldset>
 
-        <fieldset>
+        <fieldset className="five">
           <legend>{t.from}</legend>
           {(Object.keys(SOURCES) as Source[]).map((option) => (
             <label key={option} title={t[option]}>
@@ -397,7 +449,22 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           </>
         )}
 
-        {source === 'calories' ? (
+        {source === 'saved' ? (
+          <SavedMeals
+            meals={savedMeals}
+            busy={busy}
+            room={MAX_FOODS - list.length}
+            onChoose={(chosen) => {
+              setList([...list, ...chosen.foods])
+              setMealName(chosen.name)
+              setMessage('')
+            }}
+            onChange={(meals) => {
+              setSavedMeals(meals)
+              onMealsChanged?.()
+            }}
+          />
+        ) : source === 'calories' ? (
           <div className="columns two">
             <label className="input">
               {t.nameOptional}
@@ -494,7 +561,8 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           <Section
             title={t.foods(list.length)}
             summary={`${Math.round(total(list).kcal)} kcal`}
-            open={false}
+            // A saved meal shows what is in it.
+            open={source === 'saved'}
           >
             <ul className="list">
               {list.map((one, index) => (
@@ -518,6 +586,34 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
           </Section>
         )}
 
+        {count > 1 && (
+          <>
+            <label className="keep">
+              {t.saveAsMeal}
+              <input
+                type="checkbox"
+                className="toggle"
+                checked={saveAsMeal}
+                onChange={(event) => setSaveAsMeal(event.target.checked)}
+              />
+            </label>
+            {saveAsMeal && (
+              <label className="input">
+                {t.mealName}
+                <span>
+                  <input
+                    maxLength={100}
+                    autoComplete="off"
+                    placeholder={joinedNames(food ? [...list, food] : list)}
+                    value={mealName}
+                    onChange={(event) => setMealName(event.target.value)}
+                  />
+                </span>
+              </label>
+            )}
+          </>
+        )}
+
         <div className="actions three">
           <p role="status">
             {apiText(message, t) ||
@@ -530,7 +626,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
             type="button"
             className="button"
             // One place is left for the food added with the last button.
-            disabled={busy || list.length >= MAX_FOODS - 1}
+            disabled={busy || source === 'saved' || list.length >= MAX_FOODS - 1}
             onClick={(event) => addMore(event.currentTarget.form!)}
           >
             {t.addMore}
@@ -541,7 +637,7 @@ export function FoodDialog({ meal: firstMeal, onClose, onSaved }: Props) {
             disabled={busy}
           >
             {t.add}
-            {list.length > 0 && ` (${list.length + (empty ? 0 : 1)})`}
+            {list.length > 0 && ` (${count})`}
           </button>
         </div>
       </form>

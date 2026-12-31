@@ -153,7 +153,7 @@ test('an unknown food can be tracked with the values from the packet', async () 
 
   await waitFor(() => expect(onSaved).toHaveBeenCalled())
   const [, init] = api.mock.calls.find(([path]) => path === '/api/entries')!
-  expect(JSON.parse(init!.body as string).foods).toEqual([
+  expect(JSON.parse(init!.body as string).foods).toMatchObject([
     { name: 'Steak', amount: '200 g', kcal: 240, carbs_g: 0, protein_g: 46, fat_g: 6 },
   ])
 })
@@ -210,7 +210,7 @@ test('a food from the pantry is recognised, with the values saved there', async 
   // One pack of 250 g.
   await waitFor(() => expect(field(/^Amount/).value).toBe('1'))
   expect(screen.getByText('My quark')).toBeTruthy()
-  expect(api.mock.calls.map(([path]) => path)).toEqual(['/api/products'])
+  expect(api.mock.calls.map(([path]) => path)).toEqual(['/api/products', '/api/meals'])
 })
 
 const FOUND = { ...MINCE, nutrition: { kcal: 220, carbs_g: 0, protein_g: 20, fat_g: 15 } }
@@ -241,7 +241,7 @@ test('a food is found by its name while typing, and can be tracked', async () =>
 
   await waitFor(() => expect(onSaved).toHaveBeenCalled())
   const [, init] = api.mock.calls.find(([path]) => path === '/api/entries')!
-  expect(JSON.parse(init!.body as string).foods).toEqual([
+  expect(JSON.parse(init!.body as string).foods).toMatchObject([
     { name: 'Minced beef', amount: '100 g', kcal: 220, carbs_g: 0, protein_g: 20, fat_g: 15 },
   ])
 })

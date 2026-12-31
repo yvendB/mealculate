@@ -710,6 +710,33 @@ fieldset label:has(:focus-visible) {
   --text: var(--chosen-ink);
 }
 
+/* Why a meal is suggested: it is one of the user's own, or was eaten lately. */
+.known {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin-bottom: -8px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.known svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.known strong {
+  /* Next to the icon, also if the name is long. */
+  max-width: calc(100% - 26px);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .total {
   display: flex;
   flex-wrap: wrap;
@@ -1144,6 +1171,27 @@ dd {
   gap: 8px;
   min-height: 44px;
   padding-left: 4px;
+}
+
+.saved-meals .products {
+  margin-top: 0;
+}
+
+.saved-meals .product {
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+}
+
+.saved-meals .product:disabled {
+  opacity: 0.5;
+}
+
+.saved-meals p:empty {
+  display: none;
+}
+
+.saved-meals .undo {
+  color: var(--ink);
 }
 
 .list .remove {
@@ -1860,6 +1908,10 @@ h3 {
 .columns.two,
 fieldset.two {
   grid-template-columns: 1fr 1fr;
+}
+
+fieldset.five {
+  grid-template-columns: repeat(5, 1fr);
 }
 
 .columns.three {

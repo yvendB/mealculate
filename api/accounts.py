@@ -18,6 +18,7 @@ import diary
 import legal
 import login_limit
 import mail
+import meals
 import products
 import sessions
 from database import Database, Row
@@ -132,6 +133,7 @@ class Export(BaseModel):
     products: list[products.ProductOut]
     entries: list[diary.EntryOut]
     activities: list[diary.ActivityOut]
+    saved_meals: list[meals.SavedMealOut]
 
 
 def check_password(email: str, account: Row | None, password: str) -> None:
@@ -270,6 +272,7 @@ def export(account: CurrentAccount, response: Response, db: Database) -> Export:
         products=products.list_products(account, db),
         entries=database.all_entries(db, account["id"]),
         activities=database.all_activities(db, account["id"]),
+        saved_meals=database.saved_meals(db, account["id"]),
     )
 
 

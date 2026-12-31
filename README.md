@@ -16,7 +16,10 @@ usual share, because nothing was tracked before. "Choose this meal" tracks the s
 other food can be added from the pantry, by name, by barcode or as plain calories, in grams or
 pieces and several foods at once. The ring can
 still be turned to another amount, which the macros follow, and "Max" plans everything left of the day. The filter above the suggestions asks for up to three
-foods that every meal has to contain, until the next meal is tracked. The API stores the goal and the entries, and the page
+foods that every meal has to contain, until the next meal is tracked. Several foods can be saved as a meal
+of their own while they are added. A saved meal is suggested when it fits, if needed a bit larger or smaller, for the meal of the day it was saved for
+or lately eaten at, unless one of its foods has run out. And whatever was eaten at the same meal in the last four weeks
+moves up in the suggestions ([`solver/mealculate/habits.py`](solver/mealculate/habits.py)). The API stores the goal and the entries, and the page
 works out the rest ([`web/src/budget.ts`](web/src/budget.ts)). Every food eaten is one
 row with its day and meal, and a copy of the values, so changing a product later does
 not change what was eaten.
@@ -187,7 +190,7 @@ score =  w_kcal  · deviation(kcal)          // asymmetric: over ≠ under
        + w_macro · deviation(P, C, F)
        + w_pack  · partial_pack_penalty     // odd leftovers are expensive, whole packs are free
        - w_open  · use_up_bonus             // clearing an already-open pack pays off
-       + w_rep   · repetition_penalty       // not the same thing five days running
+       - w_habit · eaten_recently           // people like to eat the same breakfast again
        + w_n     · component_count          // three ingredients beat six
 ```
 
@@ -306,7 +309,7 @@ should tune against real use. Details and caveats in [solver/README.md](solver/R
 
 ## 8. Scope
 
-Mealculate is about the last decision of the day: what still fits. It has a small tracker, because without one everybody would have to copy the remaining calories from another app every day, and Mealculate would depend on that app for good. The tracker only does what the suggestions need: a daily goal, what was eaten and burned today, and what is left. Photo recognition, recipes and statistics are out of scope. That is where the big trackers are strong, and competing with them is not the point.
+Mealculate is about the last decision of the day: what still fits. It has a small tracker, because without one everybody would have to copy the remaining calories from another app every day, and Mealculate would depend on that app for good. The tracker only does what the suggestions need: a daily goal, what was eaten and burned today, and what is left. Photo recognition, recipes and statistics are out of scope. A saved meal is no recipe, only a shortcut for foods that are eaten together. That is where the big trackers are strong, and competing with them is not the point.
 
 ## 9. Open Questions
 

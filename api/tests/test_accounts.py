@@ -11,6 +11,7 @@ import login_limit
 from conftest import PASSWORD, sign_up
 from main import app
 from test_diary import BODY, CAKE, GOAL, RUN, add_meal
+from test_meals import PANCAKES
 from test_products import RICE, add
 
 LOGIN = {"email": "me@example.com", "password": PASSWORD}
@@ -172,6 +173,9 @@ def test_accounts_cannot_reach_each_others_products(client, stranger):
         ("POST", "/api/activities"),
         ("PUT", "/api/activities/1"),
         ("DELETE", "/api/activities/1"),
+        ("GET", "/api/meals"),
+        ("POST", "/api/meals"),
+        ("DELETE", "/api/meals/1"),
     ],
 )
 def test_visitors_have_to_sign_in(visitor, method, path):
@@ -211,6 +215,7 @@ def test_withdrawing_consent_deletes_what_needed_it(client, stranger, published)
         browser.put("/api/body", json=BODY)
         add_meal(browser, CAKE)
         browser.post("/api/activities", json=RUN)
+        browser.post("/api/meals", json=PANCAKES)
     rice = add(client, RICE)
     others = stranger.get("/api/account/export").json()
 
@@ -246,6 +251,7 @@ def test_deleting_the_account_deletes_everything_of_it(client, stranger, db):
     add(client, RICE)
     add_meal(client, CAKE)
     client.post("/api/activities", json=RUN)
+    client.post("/api/meals", json=PANCAKES)
     add(stranger, RICE)
     others = stranger.get("/api/products").json()
 
@@ -259,13 +265,14 @@ def test_deleting_the_account_deletes_everything_of_it(client, stranger, db):
     assert db.execute("SELECT count(*) AS n FROM product").fetchone()["n"] == len(others)
     assert db.execute("SELECT count(*) AS n FROM entry").fetchone()["n"] == 0
     assert db.execute("SELECT count(*) AS n FROM activity").fetchone()["n"] == 0
+    assert db.execute("SELECT count(*) AS n FROM saved_meal").fetchone()["n"] == 0
     assert db.execute("SELECT count(*) AS n FROM session").fetchone()["n"] == 1
 
 
 def test_products_from_before_accounts_go_to_the_first_account(visitor, db):
     # The database as the first version of the app left it.
     db.execute(
-        "DROP TABLE migration, product, session, entry, activity, identity, pending_identity,"
+        "DROP TABLE migration, product, session, entry, activity, saved_meal, identity, pending_identity,"
         " account, email_code, food"
     )
     db.execute((database.MIGRATIONS / "001_products.sql").read_text(encoding="utf-8"))

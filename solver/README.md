@@ -114,9 +114,14 @@ what gets broken into, what is left standing open.
 
 **`scoring.py`** — the score, in penalty points where one point is roughly one
 kcal of badness. It splits in two, and the split is what makes the search fast:
-`portion_cost` depends only on the portion (packaging waste, repetition, the
-price of another item on the plate) and is computed once; `fit_cost` depends
+`portion_cost` depends only on the portion (packaging waste, the price of
+another item on the plate) and is computed once; `fit_cost` depends
 only on the totals and is a handful of float operations.
+
+**`habits.py`** — meals the user likes. What was eaten in the last four weeks moves
+the same meal up, more so if it was often or not long ago. Saved meals are
+not searched for but only ranked, as they are and in a few larger and smaller sizes, with scores that can be
+compared with those of the search.
 
 **`search.py`** — depth-first enumeration with branch and bound. Products are
 sorted by their largest possible contribution, descending, which makes the

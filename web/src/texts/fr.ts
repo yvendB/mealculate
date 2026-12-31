@@ -73,6 +73,7 @@ export const fr: Texts = {
     `Termine le paquet ouvert et en ouvre un nouveau, reste ${left}`,
   leftOpen: (left) => `Reste ${left} dans le paquet ouvert`,
 
+  eatenRecently: 'Mangé récemment',
   eatenToday: 'Mangé aujourd’hui',
   nothingYet: 'Rien pour l’instant.',
   remove: (what) => `Supprimer ${what}`,
@@ -163,6 +164,11 @@ export const fr: Texts = {
   unnamedProduct: 'Produit sans nom',
   somethingElse: 'Autre chose',
   chooseProduct: 'Choisis un produit.',
+  saved: 'Mes plats',
+  noSavedMeals: 'Aucun plat enregistré. Ajoute plusieurs aliments et active «\u00a0Enregistrer comme plat\u00a0».',
+  saveAsMeal: 'Enregistrer comme plat\u00a0?',
+  mealName: 'Nom du plat',
+  chooseSavedMeal: 'Choisis un plat.',
   scanFirst: 'Scanne d’abord un code-barres.',
   nameOrBrand: 'Chercher par nom ou marque',
   searchWorldwide: 'Chercher dans tous les pays',
@@ -296,7 +302,7 @@ export const fr: Texts = {
     'Dans ce cas, l’application ne peut pas être utilisée, car elle fonctionne avec ces données. Tu peux te déconnecter ou supprimer ton compte.',
   withdrawConsent: 'Retirer le consentement',
   withdrawConsentHelp:
-    'Supprime définitivement ton objectif, tes données corporelles et tout ce que tu as noté comme repas et sport. Tes provisions restent.',
+    'Supprime définitivement ton objectif, tes données corporelles, tes plats enregistrés et tout ce que tu as noté comme repas et sport. Tes provisions restent.',
   account: 'Compte',
   signOut: 'Se déconnecter',
   downloadData: 'Télécharger mes données',
@@ -387,6 +393,8 @@ export const fr: Texts = {
       'Trop de nouveaux comptes aujourd’hui. Réessaie demain.',
     'This entry no longer exists.': 'Cette entrée n’existe plus.',
     'This product no longer exists.': 'Ce produit n’existe plus.',
+    'This meal no longer exists.': 'Ce plat n’existe plus.',
+    'The amount and its steps belong together.': 'La quantité et son pas vont ensemble.',
     'This barcode has a typo.': 'Ce code-barres contient une faute de frappe.',
     'Too many searches right now. Try again in a minute.':
       'Trop de recherches en ce moment. Réessaie dans une minute.',

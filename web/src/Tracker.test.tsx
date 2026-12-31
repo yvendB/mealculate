@@ -80,7 +80,7 @@ const EGGS_AND_CORN = {
 }
 
 /** A small server that remembers the goal and the entries. */
-function startServer(start: Partial<Day>) {
+function startServer(start: Partial<Day>, savedMeals: { id: number }[] = [], more: typeof RICE[] = []) {
   let day: Day = { goal: null, next_goal: null, body: null, entries: [], activities: [], ...start }
   let nextId = 100
   let nuts = NUTS
@@ -88,11 +88,16 @@ function startServer(start: Partial<Day>) {
     if (path === '/api/account') return { email: 'me@example.com' }
     if (path === '/api/suggestions') {
       const { product_ids = [] } = body as Budget
-      const suggestions = [RICE, SKYR_BOWL, EGGS_AND_CORN].filter(({ items }) =>
+      const suggestions = [...more, RICE, SKYR_BOWL, EGGS_AND_CORN].filter(({ items }) =>
         product_ids.every((id) => items.some((item) => item.product_id === String(id))),
       )
       return { suggestions }
     }
+    if (path === '/api/meals') {
+      if (method === 'POST') savedMeals = [...savedMeals, body as { id: number }]
+      return method === 'POST' ? body : savedMeals
+    }
+    if (path.startsWith('/api/meals/')) return (savedMeals = [])
     if (path === '/api/products') return [SKYR, nuts, ...OTHER_PRODUCTS]
     if (method === 'PUT' && path === '/api/products/8') return (nuts = body as typeof NUTS)
     if (method === 'GET' && path.startsWith('/api/days/')) return day
@@ -991,4 +996,80 @@ test('other numbers stop at their limit, too', async () => {
   fireEvent.click(screen.getByLabelText('Calories', { selector: '[name=source]' }))
   fill('Calories eaten', '50000')
   expect(field('Calories eaten').value).toBe('5000')
+})
+
+const PANCAKES = {
+  id: 1,
+  name: 'Pancakes',
+  meal: 'breakfast',
+  foods: [
+    { ...RICE.items[0], name: 'Banana', amount: '120 g', grams: 120, kcal: 110 },
+    { name: 'Syrup', amount: '', kcal: 70, carbs_g: null, protein_g: null, fat_g: null, grams: null, step_g: null, pack: null },
+  ],
+}
+const sent = (method: string, path: string) =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([to, init]) => to === path && init!.method === method)
+    .map(([, init]) => JSON.parse(init!.body as string))
+
+test('foods that are added together can be saved as a meal', async () => {
+  startServer({ goal: GOAL })
+  render(<App />)
+  await click('Add food')
+  await screen.findByRole('option', { name: 'Skyr' })
+  fill('Product', '7')
+  expect(screen.queryByLabelText('Save as a meal?')).toBeNull()
+  await click('Add more')
+  await waitFor(() => expect(field('Product').value).toBe(''))
+  fill('Product', '8')
+  fill('Amount', '30')
+  fireEvent.click(field('Save as a meal?'))
+  expect(field('Name of the meal').placeholder).toBe('Skyr + Nuts')
+  fill('Name of the meal', ' Bowl ')
+  await click('Add (2)')
+
+  await screen.findByText('Dinner added')
+  const [meal] = sent('POST', '/api/meals')
+  expect(meal).toMatchObject({ name: 'Bowl', meal: 'dinner' })
+  expect(meal.foods).toMatchObject([
+    { name: 'Skyr', grams: 500, pack: { pack_g: 500, unit: 'pack' } },
+    { name: 'Nuts', grams: 30, kcal: 180, pack: null },
+  ])
+})
+
+test('a saved meal is added with all its foods, or removed', async () => {
+  startServer({ goal: GOAL }, [PANCAKES])
+  render(<App />)
+  await click('Add food')
+  fireEvent.click(screen.getByRole('radio', { name: 'My meals' }))
+  await click('Add')
+  await screen.findByText('Choose a meal.')
+  await click('Pancakes 180 kcal')
+  await click('Add (2)')
+  await screen.findByText('Dinner added')
+  expect(sent('POST', '/api/entries')[0].foods).toMatchObject([{ name: 'Banana' }, { name: 'Syrup' }])
+
+  await click('Add food')
+  fireEvent.click(screen.getByRole('radio', { name: 'My meals' }))
+  await click('Remove Pancakes')
+  await click('Really remove Pancakes?')
+  await screen.findByText('Pancakes removed')
+  expect(screen.queryByRole('button', { name: 'Pancakes 180 kcal' })).toBeNull()
+  const dialog = within(screen.getByRole('dialog', { name: 'Add food' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Undo' }))
+  await screen.findByRole('button', { name: 'Pancakes 180 kcal' })
+})
+
+test('a suggested meal of my own has its name, and unknown amounts have no buttons', async () => {
+  const items = PANCAKES.foods.map((food, number) => ({ ...food, product_id: `meal-1-${number}`, finishes_open_pack: false, leftover_g: 0 }))
+  startServer({ goal: GOAL }, [], [{ ...RICE, name: 'Pancakes', eaten_recently: true, kcal: 180, items } as unknown as typeof RICE])
+  render(<App />)
+  await screen.findByText('Pancakes')
+  screen.getByText('Eaten recently')
+  await click('Change this meal')
+  const dialog = within(screen.getByRole('dialog', { name: 'Change this meal' }))
+  dialog.getByRole('button', { name: 'More Banana' })
+  expect(dialog.queryByRole('button', { name: 'More Syrup' })).toBeNull()
+  dialog.getByText('70 kcal')
 })

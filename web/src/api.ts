@@ -35,20 +35,17 @@ export interface Budget {
 /** A suggestion has no more products than this. */
 export const MAX_WANTED = 3
 
-export interface Item extends Nutrition {
+export interface Item extends MeasuredFood {
+  /** A food of a saved meal has an ID of its own. */
   product_id: string
-  name: string
-  amount: string
-  grams: number
-  /** The difference to the next larger or smaller amount. */
-  step_g: number
-  /** null for food that is measured in grams. */
-  pack: { pack_g: number; unit: string } | null
   finishes_open_pack: boolean
   leftover_g: number
 }
 
 export interface Suggestion {
+  /** Only a saved meal has one. */
+  name: string | null
+  eaten_recently: boolean
   kcal: number
   carbs_g: number
   protein_g: number
@@ -126,6 +123,30 @@ export interface Food extends Goal {
   name: string
   /** Empty if only the calories are known. */
   amount: string
+}
+
+/** One pack or piece of something, like an egg of 58 g. */
+export interface Pack {
+  pack_g: number
+  unit: string
+}
+
+/** A food whose amount can still be changed, unless only the calories are known. */
+export interface MeasuredFood extends Food {
+  grams: number | null
+  /** The difference to the next larger or smaller amount. */
+  step_g: number | null
+  /** null for food that is measured in grams. */
+  pack: Pack | null
+}
+
+/** Foods that the user often eats together. */
+export interface SavedMeal {
+  id: number
+  name: string
+  /** What it is suggested for, besides the meals at which it was eaten. */
+  meal: Meal
+  foods: MeasuredFood[]
 }
 
 export interface Entry extends Food {
@@ -248,6 +269,13 @@ export const deleteActivity = (id: number) => call<void>('DELETE', `/api/activit
 
 export const addToToday = (meal: Meal, foods: Food[]) =>
   call<Entry[]>('POST', '/api/entries', { day: today(), meal, foods })
+
+export const fetchSavedMeals = () => call<SavedMeal[]>('GET', '/api/meals')
+
+/** Replaces the one with the same name. */
+export const saveMeal = (meal: Omit<SavedMeal, 'id'>) => call<SavedMeal>('POST', '/api/meals', meal)
+
+export const deleteSavedMeal = (id: number) => call<void>('DELETE', `/api/meals/${id}`)
 
 export const deleteMeal = (day: string, meal: Meal) =>
   call<void>('DELETE', `/api/days/${day}/${meal}`)

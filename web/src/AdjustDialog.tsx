@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Budget, Item, Suggestion } from './api.ts'
-import { total } from './budget.ts'
+import { isIncomplete, total } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, useTexts } from './language.ts'
 import { MealContent } from './MealContent.tsx'
@@ -46,20 +46,22 @@ export function AdjustDialog({ suggestion, budget, error, busy, onChoose, onClos
       <h2>{t.meals[budget.meal]}</h2>
       <article className="card selected adjust" ref={card}>
         <MealContent
+          name={suggestion.name}
           total={total(items)}
+          incomplete={isIncomplete(items)}
           budget={budget}
           items={items.map((item) => ({
             id: item.product_id,
             name: item.name,
-            amount: item.amount,
+            amount: item.amount || `${Math.round(item.kcal)} kcal`,
             kcal: item.kcal,
-            control: (
+            control: item.grams !== null && item.step_g !== null && (
               <div className="stepper">
                 <button
                   type="button"
                   aria-label={t.less(item.name)}
                   disabled={item.grams - item.step_g <= 0}
-                  onClick={() => change(item, item.grams - item.step_g)}
+                  onClick={() => change(item, item.grams! - item.step_g!)}
                 >
                   <Icon path="M6 12h12" />
                 </button>
@@ -68,7 +70,7 @@ export function AdjustDialog({ suggestion, budget, error, busy, onChoose, onClos
                   type="button"
                   aria-label={t.more(item.name)}
                   disabled={item.grams + item.step_g > MAX_GRAMS}
-                  onClick={() => change(item, item.grams + item.step_g)}
+                  onClick={() => change(item, item.grams! + item.step_g!)}
                 >
                   <Icon path="M6 12h12M12 6v12" />
                 </button>

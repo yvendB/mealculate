@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 import type { Entry, Meal } from './api.ts'
-import { total } from './budget.ts'
+import { isIncomplete, total } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, useTexts } from './language.ts'
 import { MealContent } from './MealContent.tsx'
@@ -29,10 +29,7 @@ export function MealDialog({ meal, entries, error, busy, toast, onRemove, onClos
       <article className="card selected">
         <MealContent
           total={total(entries)}
-          incomplete={entries.some(
-            ({ carbs_g, protein_g, fat_g }) =>
-              carbs_g === null || protein_g === null || fat_g === null,
-          )}
+          incomplete={isIncomplete(entries)}
           items={entries.map((entry) => ({
             id: entry.id,
             name: entry.name,
