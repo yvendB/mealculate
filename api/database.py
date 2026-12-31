@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import re
-import unicodedata
 from collections import Counter
 from collections.abc import Iterator
 from datetime import date
@@ -16,6 +15,8 @@ from psycopg import Connection, sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
+
+from mealculate.openfoodfacts import search_words
 
 # The default is the database from compose.yaml.
 DATABASE_URL = os.environ.get(
@@ -413,24 +414,16 @@ def delete_activity(db: Connection[Row], account_id: int, activity_id: int) -> b
 # --- foods: the same for all accounts, filled by load_foods.py ---
 
 
-def search_words(text: str) -> list[str]:
-    """'Müller Milch, 3,5%' -> ['muller', 'milch', '3.5']. Small differences in how
-    something is written then do not matter."""
-    letters = unicodedata.normalize("NFKD", text.casefold())
-    plain = "".join(letter for letter in letters if not unicodedata.combining(letter))
-    return re.findall(r"\d+\.\d+|[^\W_]+", re.sub(r"(\d),(\d)", r"\1.\2", plain))
-
-
 def search_foods(db: Connection[Row], words: list[str], limit: int) -> list[Row]:
     """Foods with all of these words in the name or brand, the best first."""
-    return _foods_where(db, "words LIKE %s", [f"%{word}%" for word in words], words, limit)
+    return _foods_where(db, "{} LIKE %s", [f"%{word}%" for word in words], words, limit)
 
 
 def search_similar_foods(db: Connection[Row], words: list[str], limit: int) -> list[Row]:
     """The same, but the words may have typos."""
     # How much of a word has to be right. The default of 0.6 is too strict for short ones.
     db.execute("SET LOCAL pg_trgm.word_similarity_threshold = 0.5")
-    return _foods_where(db, "words OPERATOR(public.%%>) %s", words, words, limit)
+    return _foods_where(db, "{} OPERATOR(public.%%>) %s", words, words, limit)
 
 
 def guess_category(db: Connection[Row], name: str, barcode: str | None) -> str | None:
@@ -446,7 +439,9 @@ def guess_category(db: Connection[Row], name: str, barcode: str | None) -> str |
     foods = [food for food in search_foods(db, words, 50) if food["category"]]
     # "Paprika" is a vegetable, although most foods with that word are crisps.
     same = [food for food in foods if search_words(food["name"]) == words]
-    counts = Counter(food["category"] for food in same or foods[:15])
+    # One without a barcode stands for many foods, see merge() in build_foods.py.
+    merged = [food for food in same if food["barcode"] is None]
+    counts = Counter(food["category"] for food in merged or same or foods[:15])
     # No category is better than a wrong one.
     for category, count in counts.most_common(1):
         if count > counts.total() / 2:
@@ -457,12 +452,15 @@ def guess_category(db: Connection[Row], name: str, barcode: str | None) -> str |
 def _foods_where(
     db: Connection[Row], condition: str, values: list[str], words: list[str], limit: int
 ) -> list[Row]:
+    fits = " AND ".join([condition.format("words")] * len(values))
+    # Foods that were merged into one are only found with more than their name, like the brand.
+    name_fits = " AND ".join([condition.format("merged_name")] * len(values))
     # The best ones have words that start like the ones typed in, not much else in the
     # name, few typos, and are well known.
     return db.execute(
-        f"SELECT * FROM food WHERE {' AND '.join([condition] * len(values))}"
+        f"SELECT * FROM food WHERE {fits} AND (merged_name IS NULL OR NOT ({name_fits}))"
         " ORDER BY (words LIKE ALL (%s))::int + public.similarity(words, %s)"
         " + 2 * public.word_similarity(%s, words) + 0.2 * ln(1 + popularity) DESC, name"
         " LIMIT %s",
-        [*values, [f"% {word}%" for word in words], *[" ".join(words)] * 2, limit],
+        [*values, *values, [f"% {word}%" for word in words], *[" ".join(words)] * 2, limit],
     ).fetchall()

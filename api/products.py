@@ -236,7 +236,7 @@ def search_foods(q: SearchText, _: CurrentAccount, db: Database) -> list[LookupO
     rows = database.search_foods(db, words, 30) or database.search_similar_foods(db, words, 30)
     return without_repeats(
         openfoodfacts.Match(
-            barcode=row["barcode"],
+            barcode=row["barcode"] or "",
             name=row["name"],
             brands=row["brand"] or "",
             quantity_raw=None,
