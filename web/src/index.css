@@ -5,6 +5,8 @@
   /* The same in every design: at least 3:1 on all of their backgrounds (for lines). */
   --warning: light-dark(#b86200, #ffb224);
   --danger: light-dark(#b3123a, #ff4453);
+  /* Subheadings: the accent, darker in light mode for a contrast of 4.5:1. */
+  --subheading: light-dark(color-mix(in oklab, var(--accent) 65%, var(--ink)), var(--accent));
   --top-edge: calc(env(safe-area-inset-top) + 12px);
   /* What the tabs cover at the bottom of the screen. */
   --tab-bar: env(safe-area-inset-bottom);
@@ -718,6 +720,7 @@ fieldset label:has(:focus-visible) {
 h2,
 .total h3 {
   flex: 1 0 auto;
+  color: inherit;
   font: 800 32px/44px var(--display);
   letter-spacing: -0.02em;
 }
@@ -1645,9 +1648,8 @@ a.button.google {
 }
 
 .category h3 {
-  margin: 0;
-  color: var(--muted);
-  font: 600 14px/20px var(--body);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 /* Only the products turn red. */
@@ -1846,6 +1848,7 @@ dialog h2,
 
 h3 {
   margin: 0;
+  color: var(--subheading);
   font: 600 16px/22px var(--body);
 }
 
