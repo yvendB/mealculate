@@ -16,7 +16,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from mealculate.openfoodfacts import search_words
+from mealculate.openfoodfacts import name_key, search_words
 
 # The default is the database from compose.yaml.
 DATABASE_URL = os.environ.get(
@@ -437,8 +437,9 @@ def guess_category(db: Connection[Row], name: str, barcode: str | None) -> str |
     if not words:
         return None
     foods = [food for food in search_foods(db, words, 50) if food["category"]]
+    key = name_key(" ".join(words))
     # "Paprika" is a vegetable, although most foods with that word are crisps.
-    same = [food for food in foods if search_words(food["name"]) == words]
+    same = [food for food in foods if name_key(food["name"]) == key]
     # One without a barcode stands for many foods, see merge() in build_foods.py.
     merged = [food for food in same if food["barcode"] is None]
     counts = Counter(food["category"] for food in merged or same or foods[:15])
@@ -456,11 +457,13 @@ def _foods_where(
     # Foods that were merged into one are only found with more than their name, like the brand.
     name_fits = " AND ".join([condition.format("merged_name")] * len(values))
     # The best ones have words that start like the ones typed in, not much else in the
-    # name, few typos, and are well known.
+    # name, few typos, and are well known. Merged ones, which have no barcode, come before that
+    # if they are what was typed in, give or take two letters: "Tomaten" for "tomate".
     return db.execute(
         f"SELECT * FROM food WHERE {fits} AND (merged_name IS NULL OR NOT ({name_fits}))"
         " ORDER BY (words LIKE ALL (%s))::int + public.similarity(words, %s)"
-        " + 2 * public.word_similarity(%s, words) + 0.2 * ln(1 + popularity) DESC, name"
+        " + 2 * public.word_similarity(%s, words) + 0.2 * ln(1 + popularity)"
+        " + (barcode IS NULL AND length(words) <= length(%s) + 4)::int DESC, name"
         " LIMIT %s",
-        [*values, *values, [f"% {word}%" for word in words], *[" ".join(words)] * 2, limit],
+        [*values, *values, [f"% {word}%" for word in words], *[" ".join(words)] * 3, limit],
     ).fetchall()

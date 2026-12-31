@@ -87,7 +87,7 @@ def test_the_same_food_of_many_brands_becomes_one():
     # With other values, but many people know it.
     eggs.append({**eggs[0], "code": "7", "brands": "G", "energy-kcal_100g": "300",
                  "unique_scans_n": "50"})  # fmt: skip
-    few = [{"code": brand, "product_name": "Skyr", "brands": brand} for brand in "ABCD"]
+    few = [{"code": brand, "product_name": "Skyr", "brands": brand} for brand in "AB"]
 
     foods = [dict(zip(COLUMNS, food, strict=True)) for food in build(export(*eggs, *few))]
     [merged] = [food for food in foods if not food["barcode"]]
@@ -95,7 +95,34 @@ def test_the_same_food_of_many_brands_becomes_one():
 
     assert (merged["name"], merged["brand"], merged["barcode"]) == ("Eier", "", "")
     assert (merged["kcal"], merged["category"], merged["merged_name"]) == (151, "dairy_eggs", "")
-    assert sorted(food["merged_name"] for food in others) == [""] * 5 + ["eier"] * 6
+    assert sorted(food["merged_name"] for food in others) == [""] * 3 + ["eier"] * 6
+
+
+def test_banana_and_bananas_are_the_same():
+    names = [("A", "Banane"), ("", "Bananen"), ("", "Banane")]
+    juice = [("D", "Banane"), ("E", "Banane"), ("F", "Banane")]
+    foods = [
+        {"code": str(code), "product_name": name, "brands": brand, "energy-kcal_100g": kcal,
+         "unique_scans_n": kcal}
+        for kcal, group in [("90", names), ("60", juice)]
+        for code, (brand, name) in enumerate(group, int(kcal))
+    ]  # fmt: skip
+
+    merged = [food for food in build(export(*foods)) if not food[0]]
+
+    assert [(food[1], food[4]) for food in merged] == [("Bananen", 90)]
+
+
+def test_small_differences_do_not_make_a_second_food():
+    tomatoes = [
+        {"code": brand + kcal, "product_name": "Tomaten", "brands": brand, "energy-kcal_100g": kcal}
+        for brand in "ABCDE"
+        for kcal in ("20", "20.5", "30")
+    ]
+
+    merged = [food for food in build(export(*tomatoes)) if not food[0]]
+
+    assert len(merged) == 1
 
 
 def test_foods_with_only_the_calories_in_common_stay_apart():
@@ -237,6 +264,13 @@ def test_merged_foods_are_only_found_with_their_brand(client, db, q, names):
     load_foods.load(db, listed, "first")
 
     assert search(client, q) == names
+
+
+def test_a_basic_food_comes_first(client, db):
+    listed = [food("Passierte Tomaten", "ja!", 90), food("Tomaten", code="", popularity=5)]
+    load_foods.load(db, listed, "first")
+
+    assert search(client, "tomate") == ["Tomaten", "Passierte Tomaten (ja!)"]
 
 
 def test_a_found_food_has_its_values(client, foods):

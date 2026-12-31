@@ -204,6 +204,12 @@ def search_words(text: str) -> list[str]:
     return re.findall(r"\d+\.\d+|[^\W_]+", re.sub(r"(\d),(\d)", r"\1.\2", plain))
 
 
+def name_key(name: str) -> str:
+    """The same for "Banana" and "Bananas", and for "Eggs, organic" and "Organic egg"."""
+    words = [re.sub(r"(?<=\w{4})[ns]$", "", word) for word in search_words(name)]
+    return " ".join(sorted(words))
+
+
 def _query(text: str) -> str:
     """Every word has to be in the name or in the brand.
 
