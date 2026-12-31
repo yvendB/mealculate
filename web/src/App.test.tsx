@@ -417,7 +417,7 @@ test('swiping sideways changes the page, scrolling does not', async () => {
     for (const point of points.slice(1)) fireEvent.pointerMove(main, at(point))
     fireEvent.pointerUp(main, at(points.at(-1)!))
   }
-  const open = () => document.querySelector('[aria-current]')!.getAttribute('aria-label')
+  const open = () => document.querySelector('[aria-current]')!.textContent
 
   swipe([300, 300], [295, 320], [60, 340])
   expect(document.querySelectorAll('.page')).toHaveLength(1)
