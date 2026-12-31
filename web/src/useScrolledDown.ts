@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 /** How far to scroll (px) before it counts, so that a resting finger changes nothing. */
 const SLOP = 10
@@ -10,7 +10,8 @@ const SLOP = 10
 export function useScrolledDown(page: number) {
   const [down, setDown] = useState(false)
 
-  useEffect(() => {
+  // Before the next page is painted, so that its tabs are never small.
+  useLayoutEffect(() => {
     const root = document.documentElement
     let isDown = false
     /** The furthest point in the current direction. */
