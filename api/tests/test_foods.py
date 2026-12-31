@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+import database
 import load_foods
 import products
 from build_foods import COLUMNS, build
@@ -21,6 +22,7 @@ EXPORTED = {
     "carbohydrates_100g": "4",
     "proteins_100g": "11",
     "fat_100g": "0.200000002980232",
+    "categories_tags": "en:dairies,en:desserts,en:skyrs",
 }
 
 
@@ -41,6 +43,7 @@ def test_the_list_has_what_the_search_needs():
         "carbs_g": 4,
         "protein_g": 11,
         "fat_g": 0.2,
+        "category": "dairy_eggs",
         "popularity": 10.5,
     }
 
@@ -72,11 +75,55 @@ def test_the_list_has_every_food_once_and_the_best_known_first():
     assert [food[0] for food in foods] == ["2", "3"]
 
 
+# --- categories ---
+
+
+@pytest.mark.parametrize(
+    "name,barcode,category",
+    [
+        ("Paprika", None, "fruit_vegetables"),  # not crisps, although they are better known
+        ("Paprika, rot", None, "fruit_vegetables"),
+        ("Paprika (Brand)", None, "fruit_vegetables"),
+        ("Paprika", "4006381333931", "snacks"),
+        ("Chips", None, "snacks"),
+        ("Müsli", None, None),  # one says this, one says that
+        ("Tofu", None, None),
+        ("!", None, None),
+    ],
+)
+def test_the_category_is_guessed_from_other_foods(db, name, barcode, category):
+    listed = [
+        food("Chips Paprika", popularity=90, category="snacks"),
+        food("Chips Paprika scharf", popularity=80, code="1", category="snacks"),
+        food("Paprika", code="2", category="fruit_vegetables"),
+        food("Müsli Beeren", code="3", category="grains"),
+        food("Müsli Riegel", code="4", category="snacks"),
+        food("Tofu", code="5"),
+    ]
+    load_foods.load(db, listed, "first")
+
+    assert database.guess_category(db, name, barcode) == category
+
+
+def test_a_new_list_sorts_the_products_nobody_could_sort_before(client, db):
+    product = {
+        "name": "Skyr", "kcal": 60, "carbs_g": 4, "protein_g": 11, "fat_g": 0,
+        "portions": {"kind": "mass", "step_g": 50, "min_g": 50, "max_g": 150}, "meals": ["snack"],
+    }  # fmt: skip
+    assert client.post("/api/products", json=product).json()["category"] is None
+    client.post("/api/products", json={**product, "category": "other"})
+
+    load_foods.load(db, [food("Skyr", category="dairy_eggs")], "first")
+
+    categories = [one["category"] for one in client.get("/api/products").json()]
+    assert categories == ["dairy_eggs", "other"]  # what the user chose stays
+
+
 # --- the search ---
 
 
-def food(name, brand="", popularity=0, code="4006381333931", kcal=60):
-    values = [code, name, brand, "", kcal, 4, 11, 0.2, popularity]
+def food(name, brand="", popularity=0, code="4006381333931", kcal=60, category=""):
+    values = [code, name, brand, "", kcal, 4, 11, 0.2, category, popularity]
     return dict(zip(COLUMNS, map(str, values), strict=True))
 
 
@@ -127,6 +174,7 @@ def test_a_found_food_has_its_values(client, foods):
         "name": "Speisequark (Milbona)",
         "pack_g": None,
         "nutrition": {"kcal": 60, "carbs_g": 4, "protein_g": 11, "fat_g": 0.2},
+        "category": None,
     }
 
 
@@ -173,6 +221,7 @@ def test_a_search_worldwide_shows_every_food_once(client, searches):
         "name": "Skyr (Brand)",
         "pack_g": 400,
         "nutrition": {"kcal": 62, "carbs_g": 4, "protein_g": 11, "fat_g": 0.2},
+        "category": None,
     }
 
     assert client.get("/api/foods/worldwide", params={"q": "skyr"}).json() == [

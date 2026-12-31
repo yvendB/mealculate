@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { addProduct, changeProduct, deleteProduct, fetchProducts, type Product } from './api.ts'
+import { addProduct, CATEGORIES, type Category, changeProduct, deleteProduct, fetchProducts, type Product } from './api.ts'
 import { Icon } from './Icon.tsx'
+import { CATEGORY_ICONS, CHECK_CIRCLE, CHEVRON_LEFT, CROSS, GRID, PLUS } from './icons.ts'
 import { apiText, numberText, packUnit, useTexts } from './language.ts'
 import { ProductDialog } from './ProductDialog.tsx'
 import { foldAway } from './removed.ts'
@@ -33,8 +34,44 @@ async function forEach<Item>(items: Item[], action: (item: Item) => Promise<unkn
   if (failed) throw failed.reason
 }
 
-/** Everything the suggestions are made from. */
-export function Pantry() {
+const categoryOf = (product: Product) => product.category ?? 'other'
+
+/** The categories that have products, in their order. */
+const groupsOf = (products: Product[]) =>
+  CATEGORIES.map((category) => ({
+    category,
+    members: products.filter((product) => categoryOf(product) === category),
+  })).filter(({ members }) => members.length > 0)
+
+/** The rows of the list. All products have the heading of their category above them. */
+function toRows(products: Product[], open: Category | 'all'): (Product | Category)[] {
+  if (open !== 'all') return products.filter((product) => categoryOf(product) === open)
+  // A single heading that says "Other" helps nobody.
+  if (products.every((product) => categoryOf(product) === 'other')) return products
+  return groupsOf(products).flatMap(({ category, members }) => [category, ...members])
+}
+
+const keyOf = (row: Product | Category) => (typeof row === 'string' ? row : row.id)
+
+function Tile({ page, icon, name, count }: { page: string; icon: string; name: string; count: number }) {
+  const t = useTexts()
+  return (
+    <a className="tile" href={`#pantry/${page}`}>
+      <Icon path={icon} />
+      <span className="name">{name}</span>{' '}
+      <span className="detail">{t.productCount(count)}</span>
+    </a>
+  )
+}
+
+interface Props {
+  /** The part of the address after #pantry/: a category or 'all'. null for the start. */
+  shown: string | null
+}
+
+/** Everything the suggestions are made from. Starts with a tile for every category. */
+export function Pantry({ shown }: Props) {
+  const open = shown === 'all' ? shown : CATEGORIES.find((category) => category === shown)
   const t = useTexts()
   const units = useUnits()
   const [products, setProducts] = useKept<Product[]>('products')
@@ -44,10 +81,12 @@ export function Pantry() {
   const [confirming, setConfirming] = useConfirming<number>()
   const { done, report, clear } = useDone()
 
+  const groups = groupsOf(products ?? [])
+  const rows = open && products && toRows(products, open)
   const list = useRef<HTMLUListElement>(null)
   useUnfold(
     list,
-    products?.map(({ id }) => id),
+    rows?.map(keyOf),
   )
 
   // After every change the list is loaded again, so it always shows what is
@@ -68,9 +107,17 @@ export function Pantry() {
     load()
   }, [load])
 
-  /** Set while products are being selected. */
-  const [selection, setSelection] = useState<number[] | null>(null)
+  /** Set while products are being selected. Ends when another part is opened. */
+  const [selected, setSelected] = useState<{ open: typeof open; ids: number[] } | null>(null)
+  const selection = selected && selected.open === open ? selected.ids : null
+  const setSelection = (ids: number[] | null) => setSelected(ids && { open, ids })
   const chosen = products?.filter(({ id }) => selection?.includes(id)) ?? []
+
+  // The last product here is gone, so there is nothing more to see.
+  const empty = rows?.length === 0
+  useEffect(() => {
+    if (empty) location.replace('#pantry')
+  }, [empty])
 
   function select(ids: number[]) {
     // Its message would be on top of the bar for the selection.
@@ -119,9 +166,12 @@ export function Pantry() {
 
   async function remove(some: Product[]) {
     const ids = some.map(({ id }) => id)
+    const left = products!.filter(({ id }) => !ids.includes(id))
+    // The heading goes too if nothing is left below it.
+    const keys = toRows(left, open!).map(keyOf)
     const fold = foldAway(
-      products!.flatMap(({ id }, index) =>
-        ids.includes(id) ? [list.current!.children[index] as HTMLElement] : [],
+      ([...list.current!.children] as HTMLElement[]).filter(
+        (_, index) => !keys.includes(keyOf(rows![index])),
       ),
     )
     setConfirming(null)
@@ -131,7 +181,7 @@ export function Pantry() {
         await Promise.all([forEach(ids, deleteProduct), fold?.finished])
         // Without waiting for the new list, so that the rows are gone in the same moment
         // in which the animation ends.
-        flushSync(() => setProducts(products!.filter(({ id }) => !ids.includes(id))))
+        flushSync(() => setProducts(left))
       } finally {
         fold?.end()
       }
@@ -141,83 +191,125 @@ export function Pantry() {
 
   return (
     <section className="pantry" aria-label={t.pantry}>
+      {open && (
+        <a className="pantry-back" href="#pantry">
+          <Icon path={CHEVRON_LEFT} />
+          {t.pantry}
+        </a>
+      )}
       <div className="pantry-title">
-        <h2>{t.pantry}</h2>
-        {(selection || (products && products.length > 0)) && (
+        <h2>{!open ? t.pantry : open === 'all' ? t.allProducts : t.categories[open]}</h2>
+        {open && (
           <button
             type="button"
             className="button"
             disabled={busy}
+            aria-label={selection ? t.done : t.selectFoods}
+            title={selection ? t.done : t.selectFoods}
             onClick={() => (selection ? setSelection(null) : select([]))}
           >
-            {selection ? t.done : t.selectFoods}
+            <Icon path={selection ? CROSS : CHECK_CIRCLE} />
           </button>
         )}
-      </div>
-      <div className="pantry-head">
-        <p>{t.pantryHelp}</p>
-        <button type="button" className="button strong" onClick={() => setEditing('new')}>
-          {t.addProduct}
+        <button
+          type="button"
+          className="button strong"
+          aria-label={t.addProduct}
+          title={t.addProduct}
+          onClick={() => setEditing('new')}
+        >
+          <Icon path={PLUS} />
         </button>
       </div>
+      {open && <p className="pantry-help">{t.pantryHelp}</p>}
 
       <p className="notice" role="status">
         {apiText(error, t) || (products?.length === 0 && t.pantryEmpty)}
       </p>
 
-      <ul className={selection ? 'products selecting' : 'products'} ref={list}>
-        {products?.map((product) => (
-          <li key={product.id} className={product.in_stock ? '' : 'out'}>
-            <button
-              type="button"
-              className="product"
-              aria-pressed={selection ? selection.includes(product.id) : undefined}
-              {...press(product, () => tap(product))}
-            >
-              <span className="name">{product.name}</span>
-              <span className="detail">
-                {together(`${numberText(product.kcal, t)} kcal ${t.per100g.toLowerCase()} ·`)}{' '}
-                {portionText(product, units, t)}
-              </span>
-              {product.warnings.map((warning) => (
-                <span className="detail warning" key={warning}>
-                  {t.checkValues(apiText(warning, t))}
-                </span>
-              ))}
-            </button>
-            <input
-              type="checkbox"
-              role="switch"
-              className="toggle"
-              aria-label={t.inStock(product.name)}
-              checked={product.in_stock}
-              disabled={selection !== null}
-              onChange={(event) => setInStock([product], event.target.checked)}
-            />
-            {selection ? (
-              <span className="check">
-                <Icon path="M5 12.5l4.5 4.5L19 7.5" />
-              </span>
-            ) : (
-              <TrashButton
-                name={product.name}
-                confirming={confirming === product.id}
-                disabled={busy}
-                onAsk={() => setConfirming(product.id)}
-                onRemove={() => remove([product])}
+      {!open && groups.length > 0 && (
+        <ul className="tiles">
+          {groups.map(({ category, members }) => (
+            <li key={category}>
+              <Tile
+                page={category}
+                icon={CATEGORY_ICONS[category]}
+                name={t.categories[category]}
+                count={members.length}
               />
-            )}
-          </li>
-        ))}
+            </li>
+          ))}
+          {groups.length > 1 && (
+            <li>
+              <Tile page="all" icon={GRID} name={t.allProducts} count={products!.length} />
+            </li>
+          )}
+        </ul>
+      )}
+
+      <ul className={selection ? 'products selecting' : 'products'} ref={list}>
+        {rows?.map((product) =>
+          typeof product === 'string' ? (
+            <li key={product} className="category">
+              <h3>{t.categories[product]}</h3>
+            </li>
+          ) : (
+            <li key={product.id} className={product.in_stock ? '' : 'out'}>
+              <button
+                type="button"
+                className="product"
+                aria-pressed={selection ? selection.includes(product.id) : undefined}
+                {...press(product, () => tap(product))}
+              >
+                <span className="name">{product.name}</span>
+                <span className="detail">
+                  {together(`${numberText(product.kcal, t)} kcal ${t.per100g.toLowerCase()} ·`)}{' '}
+                  {portionText(product, units, t)}
+                </span>
+                {product.warnings.map((warning) => (
+                  <span className="detail warning" key={warning}>
+                    {t.checkValues(apiText(warning, t))}
+                  </span>
+                ))}
+              </button>
+              <input
+                type="checkbox"
+                role="switch"
+                className="toggle"
+                aria-label={t.inStock(product.name)}
+                checked={product.in_stock}
+                disabled={selection !== null}
+                onChange={(event) => setInStock([product], event.target.checked)}
+              />
+              {selection ? (
+                <span className="check">
+                  <Icon path="M5 12.5l4.5 4.5L19 7.5" />
+                </span>
+              ) : (
+                <TrashButton
+                  name={product.name}
+                  confirming={confirming === product.id}
+                  disabled={busy}
+                  onAsk={() => setConfirming(product.id)}
+                  onRemove={() => remove([product])}
+                />
+              )}
+            </li>
+          ),
+        )}
       </ul>
 
       {editing && (
         <ProductDialog
           product={editing === 'new' ? null : editing}
+          category={open === 'all' ? undefined : open}
           onClose={() => setEditing(null)}
-          onSaved={() => {
+          onSaved={async (saved) => {
             setEditing(null)
-            load()
+            await load()
+            // Shows where a new product went.
+            if (editing === 'new' && saved && open && open !== 'all' && categoryOf(saved) !== open)
+              location.hash = `#pantry/${categoryOf(saved)}`
           }}
         />
       )}

@@ -152,6 +152,7 @@ def test_search_puts_complete_products_in_the_own_language_first(monkeypatch):
                 "product_name": "Oats",
                 "product_name_de": "Haferflocken",
                 "brands": ["xx:Kölln", "xx:Peter Kölln KGaA"],
+                "categories": ["en:breakfast-cereals"],
             },
         ]}
 
@@ -160,6 +161,7 @@ def test_search_puts_complete_products_in_the_own_language_first(monkeypatch):
     found = openfoodfacts.search("haferflocken", language="de")
 
     assert [match.label for match in found] == ["Haferflocken (Kölln)", "Flocons d'avoine", "Leer (Packlhof)"]
+    assert [match.category for match in found] == ["grains", None, None]
     assert parse_qs(urlparse(urls[0]).query)["langs"] == ["de,en"]
 
 

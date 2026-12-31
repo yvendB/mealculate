@@ -90,9 +90,11 @@ export default function App() {
   const onboarding = account?.is_new ?? false
   // An unknown address shows the start page.
   const current = Math.max(
-    TABS.findIndex((tab) => tab.page === page),
+    // Inside of the pantry the address goes on: #pantry/grains
+    TABS.findIndex((tab) => tab.page === page.split('/')[0]),
     0,
   )
+  const shownInPantry = page.startsWith('#pantry/') ? page.split('/')[1] : null
   const hasTabs = account !== null && !onboarding && account.consent !== 'missing'
   useEffect(() => {
     // The first swipe to the pantry should not show an empty page.
@@ -144,7 +146,7 @@ export default function App() {
       )
     if (!account && fromGoogle) return <GoogleStep onSignedIn={changeAccount} />
     if (!account) return <SignIn error={error} language={language} onSignedIn={changeAccount} />
-    if (page === '#pantry') return <Pantry />
+    if (page === '#pantry') return <Pantry shown={shownInPantry} />
     return <Planner edits={edits} onEdit={setEdits} firstDay={isToday(account.created_at)} />
   }
 

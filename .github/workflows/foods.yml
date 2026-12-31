@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [api/build_foods.py, .github/workflows/foods.yml]
+    paths: [api/build_foods.py, solver/mealculate/categories.py, .github/workflows/foods.yml]
 
 concurrency: foods
 

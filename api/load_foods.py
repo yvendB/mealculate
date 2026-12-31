@@ -38,7 +38,7 @@ def load(db: Connection, foods: Iterable[dict[str, str]], version: str) -> int:
         for food in foods:
             words = " ".join(database.search_words(f"{food['name']} {food['brand']}"))
             # A space before every word, so the search can tell where one starts.
-            copy.write_row([*(food[column] or None for column in COLUMNS), f" {words} "])
+            copy.write_row([*(food.get(column) or None for column in COLUMNS), f" {words} "])
             count += 1
     db.execute("CREATE INDEX ON food_new USING gin (words public.gin_trgm_ops)")
     db.execute("ANALYZE food_new")
@@ -46,6 +46,10 @@ def load(db: Connection, foods: Iterable[dict[str, str]], version: str) -> int:
     db.execute("ALTER TABLE food_new RENAME TO food")
     # Remembers which list this is.
     db.execute(sql.SQL("COMMENT ON TABLE food IS {}").format(sql.Literal(version)))
+    # Now it may be known what the products of the users are.
+    for product in database.products_without_category(db):
+        if category := database.guess_category(db, product["name"], product["barcode"]):
+            database.set_category(db, product["id"], category)
     return count
 
 

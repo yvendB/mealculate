@@ -5,6 +5,8 @@
   /* The same in every design: at least 3:1 on all of their backgrounds (for lines). */
   --warning: light-dark(#b86200, #ffb224);
   --danger: light-dark(#b3123a, #ff4453);
+  /* Subheadings: between the text and the secondary text. */
+  --subheading: color-mix(in oklab, var(--ink) 50%, var(--muted));
   --top-edge: calc(env(safe-area-inset-top) + 12px);
   /* What the tabs cover at the bottom of the screen. */
   --tab-bar: env(safe-area-inset-bottom);
@@ -718,6 +720,7 @@ fieldset label:has(:focus-visible) {
 h2,
 .total h3 {
   flex: 1 0 auto;
+  color: inherit;
   font: 800 32px/44px var(--display);
   letter-spacing: -0.02em;
 }
@@ -1396,22 +1399,94 @@ a.button.google {
   margin: 24px auto 0;
 }
 
-.pantry-head {
-  margin-top: 16px;
+.pantry-title {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
 }
 
-.pantry-head p {
+.pantry-title .button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.pantry-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -12px 0 0 -6px;
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 44px;
+  text-decoration: none;
+}
+
+.pantry-back + .pantry-title h2 {
   flex: 1;
+  font-size: 24px;
+  line-height: 28px;
+  hyphens: auto;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 148px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+  transition: scale 120ms ease-out;
+}
+
+.tile:active {
+  scale: 0.96;
+}
+
+.tile svg {
+  width: 44px;
+  height: 44px;
+  margin-bottom: auto;
+  stroke-width: 1.5;
+}
+
+.tile .name {
+  margin-top: 12px;
+  line-height: 20px;
+  hyphens: auto;
+}
+
+/* Opening a category, and going back. */
+.tiles,
+.pantry-back ~ .products {
+  animation: appear 220ms ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.pantry-help {
+  margin-top: 8px;
   color: var(--muted);
   font-size: 14px;
   line-height: 20px;
-}
-
-.pantry-head .button {
-  flex: none;
 }
 
 .products {
@@ -1566,12 +1641,23 @@ a.button.google {
   background: var(--danger);
 }
 
-/* ---------- selecting several products ---------- */
-
-.pantry-title {
-  display: flex;
-  align-items: center;
+.products .category {
+  /* Not a margin, because the animations go by the height of a row. */
+  padding-top: 12px;
+  background: none;
 }
+
+.category h3 {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Only the products turn red. */
+.products .category[data-removing]::after {
+  display: none;
+}
+
+/* ---------- selecting several products ---------- */
 
 /* Holding a product selects it, and not its text. */
 .pantry .product {
@@ -1762,6 +1848,7 @@ dialog h2,
 
 h3 {
   margin: 0;
+  color: var(--subheading);
   font: 600 16px/22px var(--body);
 }
 
@@ -2039,6 +2126,8 @@ dialog fieldset.two label {
     --move: 0s;
   }
 
+  .tiles,
+  .pantry-back ~ .products,
   .today .fresh {
     animation: none;
   }
