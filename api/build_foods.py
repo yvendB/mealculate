@@ -17,15 +17,17 @@ from itertools import chain
 from statistics import median
 
 from mealculate.categories import from_tags
-from mealculate.openfoodfacts import parse_quantity, search_words
+from mealculate.openfoodfacts import name_key, parse_quantity, search_words
 
 COUNTRY = "en:germany"
 NUTRIENTS = ["energy-kcal_100g", "carbohydrates_100g", "proteins_100g", "fat_100g"]
 COLUMNS = ["barcode", "name", "brand", "pack_g", "kcal", "carbs_g", "protein_g", "fat_g"]
 # merged_name: the name for the search, only if merge() made one food out of this and others.
 COLUMNS += ["category", "popularity", "merged_name"]
-# From so many brands on, a name like "Eggs" is not a product but a basic food.
-FEWEST_BRANDS = 5
+# From so many brands on, a name like "Eggs" is not a product but a basic food. For a second
+# one with the same name it takes more, or a few juices would become another "Banana".
+FEWEST_BRANDS = 3
+FEWEST_BRANDS_AGAIN = 5
 # The popularity of about one in ten foods is higher.
 WELL_KNOWN = 3
 # The list has about 236,000. With far fewer, something about the export has changed.
@@ -90,17 +92,23 @@ def merge(foods: list[list]) -> list[list]:
     ones stay apart: "Milk" is there with 65 kcal and with 47 kcal."""
     same_name = defaultdict(list)
     for food in foods:
-        same_name[" ".join(search_words(food[1]))].append(food)
+        same_name[name_key(food[1])].append(food)
     merged = []
-    for name, group in same_name.items():
+    for group in same_name.values():
         alike = [foods for foods in groups_alike(group) if is_one_food(foods)]
-        merged += map(middle, alike)
+        middles = [middle(foods) for foods in alike]
+        merged += middles
+        found = [" ".join(search_words(food[1])) for food in middles]
         used = [food for foods in alike for food in foods]
-        for food in group if alike else []:
+        for food in group:
+            words = search_words(food[1])
+            # Never hide a food if its name does not find the merged one instead.
+            if not any(all(word in name for word in words) for name in found):
+                continue
             # Others with this name can be a food of their own. But if hardly anyone knows
             # them, their values are often wrong, so they are only found with the brand.
             if food in used or -by_popularity(food) < WELL_KNOWN:
-                food[-1] = name
+                food[-1] = " ".join(words)
     return merged
 
 
@@ -113,31 +121,47 @@ def groups_alike(foods: list[list]) -> list[list[list]]:
             [food for food in foods[start:] if food[4] <= first[4] * 1.2 + 5]
             for start, first in enumerate(foods)
         )
-        group = max(candidates, key=count_brands, default=[])
-        if count_brands(group) < FEWEST_BRANDS:
+        group = max(candidates, key=lambda foods: (count_brands(foods), known(foods)), default=[])
+        if count_brands(group) < (FEWEST_BRANDS_AGAIN if groups else FEWEST_BRANDS):
             return groups
+        if is_one_food(group):
+            center = middle(group)
+            group += [food for food in foods if food not in group and is_close(food, center)]
         groups.append(group)
         foods = [food for food in foods if food not in group]
 
 
+def known(foods: list[list]) -> float:
+    return -sum(map(by_popularity, foods))
+
+
 def is_one_food(foods: list[list]) -> bool:
     """Not if they only have the calories in common, like sweet and salty popcorn."""
-    middles = middle(foods)[5:8]
-    close = [
-        food
-        for food in foods
-        if all(abs(a - b) <= 8 for a, b in zip(food[5:8], middles, strict=True))
-    ]
-    return len(close) > len(foods) / 2
+    center = middle(foods)
+    return sum(same_macros(food, center) for food in foods) > len(foods) / 2
+
+
+def is_close(food: list, center: list) -> bool:
+    """So close that it makes no difference on the plate. But 47 and 64 kcal are two milks."""
+    return abs(food[4] - center[4]) <= max(10, center[4] / 6) and same_macros(food, center)
+
+
+def same_macros(food: list, center: list) -> bool:
+    return all(abs(a - b) <= 8 for a, b in zip(food[5:8], center[5:8], strict=True))
 
 
 def count_brands(foods: list[list]) -> int:
-    return len({food[2].lower() for food in foods})
+    # Where it is missing, it may be any brand.
+    return len({food[2].lower() or food[0] for food in foods})
 
 
 def middle(foods: list[list]) -> list:
     _, names, _, _, *values, categories, popularities, _ = zip(*foods, strict=True)
-    [(name, _)] = Counter(names).most_common(1)
+    # "Bananas" is found with "Banana" too, but not the other way round. So the longest name
+    # wins, except for rare spellings.
+    counts = Counter(names)
+    common = [name for name in counts if counts[name] >= max(counts.values()) / 5]
+    name = max(common, key=lambda name: (len(" ".join(search_words(name))), counts[name]))
     [(category, _)] = Counter(filter(None, categories)).most_common(1) or [("", 0)]
     values = [round(median(value), 1) for value in values]
     return ["", name, "", "", *values, category, round(sum(popularities), 1), ""]
