@@ -1396,22 +1396,25 @@ a.button.google {
   margin: 24px auto 0;
 }
 
-.pantry-head {
-  margin-top: 16px;
+.pantry-title {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
 }
 
-.pantry-head p {
-  flex: 1;
+.pantry-title .button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.pantry-help {
+  margin-top: 8px;
   color: var(--muted);
   font-size: 14px;
   line-height: 20px;
-}
-
-.pantry-head .button {
-  flex: none;
 }
 
 .products {
@@ -1584,11 +1587,6 @@ a.button.google {
 }
 
 /* ---------- selecting several products ---------- */
-
-.pantry-title {
-  display: flex;
-  align-items: center;
-}
 
 /* Holding a product selects it, and not its text. */
 .pantry .product {

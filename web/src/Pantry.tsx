@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { addProduct, CATEGORIES, type Category, changeProduct, deleteProduct, fetchProducts, type Product } from './api.ts'
 import { Icon } from './Icon.tsx'
+import { CHECK_CIRCLE, CROSS, PLUS } from './icons.ts'
 import { apiText, numberText, packUnit, useTexts } from './language.ts'
 import { ProductDialog } from './ProductDialog.tsx'
 import { foldAway } from './removed.ts'
@@ -35,6 +36,8 @@ async function forEach<Item>(items: Item[], action: (item: Item) => Promise<unkn
 
 /** The rows of the list: the products by category, each with a heading above. */
 function toRows(products: Product[]): (Product | Category)[] {
+  // A single heading that says "Other" helps nobody.
+  if (products.every(({ category }) => (category ?? 'other') === 'other')) return products
   return CATEGORIES.flatMap((category) => {
     const members = products.filter((product) => (product.category ?? 'other') === category)
     return members.length > 0 ? [category, ...members] : []
@@ -162,18 +165,24 @@ export function Pantry() {
             type="button"
             className="button"
             disabled={busy}
+            aria-label={selection ? t.done : t.selectFoods}
+            title={selection ? t.done : t.selectFoods}
             onClick={() => (selection ? setSelection(null) : select([]))}
           >
-            {selection ? t.done : t.selectFoods}
+            <Icon path={selection ? CROSS : CHECK_CIRCLE} />
           </button>
         )}
-      </div>
-      <div className="pantry-head">
-        <p>{t.pantryHelp}</p>
-        <button type="button" className="button strong" onClick={() => setEditing('new')}>
-          {t.addProduct}
+        <button
+          type="button"
+          className="button strong"
+          aria-label={t.addProduct}
+          title={t.addProduct}
+          onClick={() => setEditing('new')}
+        >
+          <Icon path={PLUS} />
         </button>
       </div>
+      <p className="pantry-help">{t.pantryHelp}</p>
 
       <p className="notice" role="status">
         {apiText(error, t) || (products?.length === 0 && t.pantryEmpty)}
