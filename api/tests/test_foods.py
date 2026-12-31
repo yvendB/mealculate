@@ -45,6 +45,7 @@ def test_the_list_has_what_the_search_needs():
         "fat_g": 0.2,
         "category": "dairy_eggs",
         "popularity": 10.5,
+        "merged_name": "",
     }
 
 
@@ -73,6 +74,33 @@ def test_the_list_has_every_food_once_and_the_best_known_first():
     )
 
     assert [food[0] for food in foods] == ["2", "3"]
+
+
+def test_the_same_food_of_many_brands_becomes_one():
+    values = [("A", 140), ("B", 150), ("C", 151), ("D", 155), ("E", 156), ("F", 20)]
+    eggs = [
+        {"code": str(kcal), "product_name": "Eier", "brands": brand, "energy-kcal_100g": str(kcal)}
+        for brand, kcal in values
+    ]
+    few = [{"code": brand, "product_name": "Skyr", "brands": brand} for brand in "ABCD"]
+
+    merged, *others = [dict(zip(COLUMNS, food, strict=True)) for food in build(export(*eggs, *few))]
+
+    assert (merged["name"], merged["brand"], merged["barcode"]) == ("Eier", "", "")
+    assert (merged["kcal"], merged["category"], merged["merged_name"]) == (151, "dairy_eggs", "")
+    assert sorted(food["merged_name"] for food in others) == [""] * 4 + ["eier"] * 6
+
+
+def test_a_name_can_stand_for_two_foods():
+    milk = [
+        {"code": brand + kcal, "product_name": "Milch", "brands": brand, "energy-kcal_100g": kcal}
+        for brand in "ABCDE"
+        for kcal in ("47", "65")
+    ]
+
+    merged = [food for food in build(export(*milk)) if not food[0]]
+
+    assert sorted(food[4] for food in merged) == [47, 65]
 
 
 # --- categories ---
@@ -122,8 +150,8 @@ def test_a_new_list_sorts_the_products_nobody_could_sort_before(client, db):
 # --- the search ---
 
 
-def food(name, brand="", popularity=0, code="4006381333931", kcal=60, category=""):
-    values = [code, name, brand, "", kcal, 4, 11, 0.2, category, popularity]
+def food(name, brand="", popularity=0, code="4006381333931", kcal=60, category="", merged_name=""):
+    values = [code, name, brand, "", kcal, 4, 11, 0.2, category, popularity, merged_name]
     return dict(zip(COLUMNS, map(str, values), strict=True))
 
 
@@ -163,6 +191,28 @@ def search(client, q):
     ],
 )
 def test_search(client, foods, q, names):
+    assert search(client, q) == names
+
+
+@pytest.mark.parametrize(
+    "q,names",
+    [
+        ("eier", ["Eier"]),
+        ("ei", ["Eier"]),
+        ("eierr", ["Eier"]),  # a typo
+        ("eier rewe", ["Eier (REWE)"]),
+        ("rewe", ["Eier (REWE)"]),
+        ("eier edekka", ["Eier (Edeka)"]),
+    ],
+)
+def test_merged_foods_are_only_found_with_their_brand(client, db, q, names):
+    listed = [
+        food("Eier", code="", popularity=9),
+        food("Eier", "REWE", merged_name="eier"),
+        food("Eier", "Edeka", merged_name="eier"),
+    ]
+    load_foods.load(db, listed, "first")
+
     assert search(client, q) == names
 
 

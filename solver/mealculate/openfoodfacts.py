@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -193,6 +194,14 @@ SMALL_WORDS = set(
     " ohne und vom von zum zur à au aux avec de des du en et la le les sans sur un une"
     " al con del el los las para por sin y".split()
 )
+
+
+def search_words(text: str) -> list[str]:
+    """'Müller Milch, 3,5%' -> ['muller', 'milch', '3.5']. Small differences in how
+    something is written then do not matter."""
+    letters = unicodedata.normalize("NFKD", text.casefold())
+    plain = "".join(letter for letter in letters if not unicodedata.combining(letter))
+    return re.findall(r"\d+\.\d+|[^\W_]+", re.sub(r"(\d),(\d)", r"\1.\2", plain))
 
 
 def _query(text: str) -> str:
