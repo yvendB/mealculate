@@ -5,12 +5,6 @@
   /* The same in every design: at least 3:1 on all of their backgrounds (for lines). */
   --warning: light-dark(#b86200, #ffb224);
   --danger: light-dark(#b3123a, #ff4453);
-  /* Subheadings: the colour of the headings, only less bright in dark mode and
-     brighter in light mode. */
-  --subheading: light-dark(
-    color-mix(in oklab, var(--ink) 80%, var(--ground)),
-    color-mix(in oklab, var(--ink) 72%, var(--ground))
-  );
   --top-edge: calc(env(safe-area-inset-top) + 12px);
   /* What the tabs cover at the bottom of the screen. */
   --tab-bar: env(safe-area-inset-bottom);
@@ -1852,7 +1846,7 @@ dialog h2,
 
 h3 {
   margin: 0;
-  color: var(--subheading);
+  color: var(--muted);
   font: 600 16px/22px var(--body);
 }
 
