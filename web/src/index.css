@@ -1701,11 +1701,6 @@ a.button.google {
   background: none;
 }
 
-.category h3 {
-  font-size: 14px;
-  line-height: 20px;
-}
-
 /* Only the products turn red. */
 .products .category[data-removing]::after {
   display: none;
@@ -1850,7 +1845,7 @@ dialog form,
   align-items: center;
   gap: 12px;
   min-height: 48px;
-  padding: 0 14px;
+  padding: 6px 14px;
   border-radius: 14px;
   list-style: none;
   cursor: pointer;
@@ -1875,7 +1870,7 @@ dialog form,
   transform: translateY(2px) rotate(-135deg);
 }
 
-.section h3 {
+.section summary > :is(h3, h4) {
   flex: 1;
 }
 
@@ -1900,10 +1895,16 @@ dialog h2,
   line-height: 32px;
 }
 
-h3 {
+h3,
+h4 {
   margin: 0;
   color: var(--subheading);
-  font: 600 16px/22px var(--body);
+  font: 600 20px/26px var(--body);
+}
+
+h4 {
+  font-size: 17px;
+  line-height: 24px;
 }
 
 .columns {

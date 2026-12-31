@@ -4,6 +4,8 @@ interface Props {
   title: string
   /** What is set in here, visible while it is closed. */
   summary?: string
+  /** Whether it belongs to a subheading above it. */
+  nested?: boolean
   /** Only for the start. After that the browser keeps track. */
   open: boolean
   onOpen?: () => void
@@ -11,7 +13,8 @@ interface Props {
 }
 
 /** A part of a form that can be folded away. */
-export function Section({ title, summary, open, onOpen, children }: Props) {
+export function Section({ title, summary, nested, open, onOpen, children }: Props) {
+  const Heading = nested ? 'h4' : 'h3'
   // React only acts when this value changes, so it never undoes a tap.
   const [startsOpen] = useState(open)
 
@@ -26,7 +29,7 @@ export function Section({ title, summary, open, onOpen, children }: Props) {
       }}
     >
       <summary>
-        <h3>{title}</h3>
+        <Heading>{title}</Heading>
         {summary && <span>{summary}</span>}
       </summary>
       <div className="group">{children}</div>

@@ -16,6 +16,7 @@ export function AccountSettings({ account, onLeave, onWithdrawn }: Props) {
   const t = useTexts()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const confirmationLabel = account.has_password ? t.yourPassword : t.yourEmail
 
   async function run(action: () => Promise<void>, onDone = onLeave) {
     setBusy(true)
@@ -51,7 +52,7 @@ export function AccountSettings({ account, onLeave, onWithdrawn }: Props) {
       </a>
 
       {account.consent === 'given' && onWithdrawn && (
-        <Section title={t.withdrawConsent} open={false}>
+        <Section title={t.withdrawConsent} nested open={false}>
           <p>{t.withdrawConsentHelp}</p>
           <p role="status">{apiText(message, t)}</p>
           <button
@@ -65,21 +66,22 @@ export function AccountSettings({ account, onLeave, onWithdrawn }: Props) {
         </Section>
       )}
 
-      <Section title={t.deleteAccount} open={false}>
+      <Section title={t.deleteAccount} nested open={false}>
         <form className="group" onSubmit={remove}>
           <p>{t.deleteAccountHelp}</p>
-          <label className="input">
-            {account.has_password ? t.yourPassword : t.yourEmail}
+          <div className="input">
             <span>
               <input
                 type={account.has_password ? 'password' : 'email'}
                 name="confirmation"
+                aria-label={confirmationLabel}
+                placeholder={confirmationLabel}
                 required
                 maxLength={200}
                 autoComplete={account.has_password ? 'current-password' : 'off'}
               />
             </span>
-          </label>
+          </div>
           <p role="status">{apiText(message, t)}</p>
           <button type="submit" className="button" disabled={busy}>
             {t.deleteAccount}
