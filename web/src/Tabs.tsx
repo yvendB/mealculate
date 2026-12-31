@@ -14,11 +14,10 @@ export function Tabs({ current, t }: { current: number; t: Texts }) {
         <a
           key={tab.page}
           href={tab.page || '#'}
-          aria-label={t[tab.text]}
-          title={t[tab.text]}
           aria-current={index === current ? 'page' : undefined}
         >
           <Icon path={tab.icon} />
+          {t[tab.text]}
         </a>
       ))}
     </nav>
