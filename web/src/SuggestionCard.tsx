@@ -1,4 +1,5 @@
 import type { Budget, Item, Suggestion } from './api.ts'
+import { isIncomplete } from './budget.ts'
 import { Icon } from './Icon.tsx'
 import { useTexts } from './language.ts'
 import { MealContent } from './MealContent.tsx'
@@ -37,10 +38,14 @@ export function SuggestionCard(props: Props) {
       data-key={suggestion.items.map((item) => item.product_id).join('+')}
     >
       <MealContent
+        name={suggestion.name}
+        eatenRecently={suggestion.eaten_recently}
         total={suggestion}
+        incomplete={isIncomplete(suggestion.items)}
         budget={budget}
         items={suggestion.items.map((item) => ({
           ...item,
+          amount: item.amount || `${Math.round(item.kcal)} kcal`,
           id: item.product_id,
           note: packNote(item, units, t),
         }))}
@@ -50,7 +55,7 @@ export function SuggestionCard(props: Props) {
         type="button"
         className="select"
         aria-pressed={selected}
-        aria-label={t.select(suggestion.items.map((item) => item.name).join(', '))}
+        aria-label={t.select(suggestion.name ?? suggestion.items.map((item) => item.name).join(', '))}
         onClick={selected && onChoose ? onAdjust : onSelect}
       />
 

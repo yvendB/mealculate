@@ -171,6 +171,10 @@ export function total(foods: Goal[]): Nutrition {
   return { kcal: sum('kcal'), carbs_g: sum('carbs_g'), protein_g: sum('protein_g'), fat_g: sum('fat_g') }
 }
 
+/** There can be more macros in these foods than their total says. */
+export const isIncomplete = (foods: Goal[]) =>
+  foods.some((food) => MACROS.some((macro) => food[macro] === null))
+
 export function gramsAsFood(name: string, per100g: Nutrition, grams: number): Food {
   return {
     name,

@@ -10,8 +10,8 @@ different weights on the same function.
 
 The score splits into two halves, and the split is what makes the search fast:
 
-  * `portion_cost` depends only on the portion itself -- packaging waste,
-    repetition, the price of another item on the plate. It can be computed
+  * `portion_cost` depends only on the portion itself -- packaging waste, the
+    price of another item on the plate. It can be computed
     once per portion and then carried as a running sum.
   * `fit_cost` depends only on the totals -- how far the plate lands from the
     budget. It is a handful of float operations.
@@ -23,7 +23,7 @@ halves directly. A test pins them to each other.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Mapping, Sequence
+from typing import Sequence
 
 from .model import Budget, Nutrition, Portion
 
@@ -51,9 +51,15 @@ class Weights:
     # Flat reward for using up a pack that is already open.
     use_up_bonus: float = 60.0
 
-    # Per recent use of the same product, so the same dinner does not come
-    # back five evenings running.
-    repetition: float = 25.0
+    # Reward for a meal that was eaten recently, see `habits.py`. It is worth more
+    # than a good match, because people like to eat the same thing again.
+    habit: float = 150.0
+
+    # Flat reward for a meal that the user has saved.
+    saved_bonus: float = 60.0
+
+    # Suggesting twice or half as much of a saved meal as the user had saved.
+    resized: float = 40.0
 
     # Per item on the plate. Three ingredients beat six even at equal accuracy.
     component: float = 20.0
@@ -105,12 +111,9 @@ def packaging_cost(portion: Portion, w: Weights) -> float:
     return cost
 
 
-def portion_cost(
-    portion: Portion, w: Weights, history: Mapping[str, int] | None = None
-) -> float:
+def portion_cost(portion: Portion, w: Weights) -> float:
     """Cost of putting this portion on the plate, whatever else is on it."""
-    uses = (history or {}).get(portion.product.id, 0)
-    return packaging_cost(portion, w) + uses * w.repetition + w.component
+    return packaging_cost(portion, w) + w.component
 
 
 # --------------------------------------------------------------------------
@@ -129,15 +132,14 @@ def score(
     portions: Sequence[Portion],
     budget: Budget,
     weights: Weights = DEFAULT_WEIGHTS,
-    history: Mapping[str, int] | None = None,
     totals: Nutrition | None = None,
+    habit: float = 0.0,
 ) -> tuple[float, dict[str, float]]:
     """Score a combination. Returns the total and a per-term breakdown.
 
-    `history` maps a product id to how often it was used in the recent window.
-    `totals` may be passed in when the caller already has them.
+    `totals` may be passed in when the caller already has them. `habit` says how
+    used the user is to this meal, see `habits.py`.
     """
-    history = history or {}
     if totals is None:
         totals = totals_of(portions)
 
@@ -147,9 +149,7 @@ def score(
             totals.carbs_g, totals.protein_g, totals.fat_g, budget, weights
         ),
         "packaging": sum(packaging_cost(p, weights) for p in portions),
-        "repetition": sum(
-            history.get(p.product.id, 0) * weights.repetition for p in portions
-        ),
         "components": len(portions) * weights.component,
+        "habit": -habit * weights.habit,
     }
     return sum(breakdown.values()), breakdown

@@ -78,6 +78,7 @@ export const en = {
   leftOpen: (left: string) => `${left} left open`,
 
   // What was eaten today
+  eatenRecently: 'Eaten recently',
   eatenToday: 'Eaten today',
   nothingYet: 'Nothing yet.',
   remove: (what: string) => `Remove ${what}`,
@@ -172,6 +173,11 @@ export const en = {
   unnamedProduct: 'Unnamed product',
   somethingElse: 'Something else',
   chooseProduct: 'Choose a product.',
+  saved: 'My meals',
+  noSavedMeals: 'No meals saved yet. Add several foods and switch on “Save as a meal”.',
+  saveAsMeal: 'Save as a meal?',
+  mealName: 'Name of the meal',
+  chooseSavedMeal: 'Choose a meal.',
   scanFirst: 'Scan a barcode first.',
   nameOrBrand: 'Search by name or brand',
   searchWorldwide: 'Search in all countries',
@@ -309,7 +315,7 @@ export const en = {
     'Then the app cannot be used, because it works with this data. You can sign out or delete your account.',
   withdrawConsent: 'Withdraw consent',
   withdrawConsentHelp:
-    'This deletes your goal, your body details, and all food and sport you tracked for good. Your pantry stays.',
+    'This deletes your goal, your body details, and all food and sport you tracked for good, and your saved meals. Your pantry stays.',
 
   // Account
   account: 'Account',

@@ -10,6 +10,8 @@ export const BARCODE =
 /** Food with values that the user types in. */
 export const APPLE_AND_PENCIL =
   'M12 7c-1.5-1.2-3-1.5-4.5-1C4.5 7 3.5 10 4 13c.6 3.7 2.7 7 5 7 1.2 0 1.8-.6 3-.6M12 7c0-2 .8-3.4 2.5-4M12 7c1.5-1.2 3-1.5 4.5-1 1.3.4 2.2 1.2 2.8 2.2M13 20l.6-2.8 5-5a1.5 1.5 0 0 1 2.2 2.2l-5 5z'
+/** The user's own meals. */
+export const BOOKMARK = 'M7 3h10a1 1 0 0 1 1 1v17l-6-4.5L6 21V4a1 1 0 0 1 1-1z'
 export const PLUS = 'M12 5v14M5 12h14'
 export const CROSS = 'M6 6l12 12M18 6L6 18'
 /** Selecting several things. */

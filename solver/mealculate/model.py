@@ -119,7 +119,7 @@ def plausibility_problems(per_100g: Nutrition) -> list[str]:
 _FRACTION_GLYPHS = {0.25: "1/4", 0.5: "1/2", 0.75: "3/4"}
 
 
-def _format_packs(count: float, unit: str) -> str:
+def format_packs(count: float, unit: str) -> str:
     """'1.5' and 'tin' -> '1 1/2 tins'. Keeps output readable in a kitchen."""
     whole = int(count)
     remainder = round(count - whole, 3)
@@ -155,7 +155,7 @@ class PackGrid:
         count = self.fraction
         while count <= self.max_packs + 1e-9:
             grams = count * self.pack_g
-            yield grams, f"{_format_packs(count, self.unit)} ({grams:.0f} g)"
+            yield grams, f"{format_packs(count, self.unit)} ({grams:.0f} g)"
             count = round(count + self.fraction, 6)
 
     def leftover_from_new_packs(self, grams: float) -> float:
@@ -307,6 +307,8 @@ class Suggestion:
     score: float
     breakdown: dict[str, float]
     totals: Nutrition
+    habit: float = 0.0
+    """How used the user is to this meal, see `habits.py`."""
 
     @property
     def product_ids(self) -> frozenset[str]:

@@ -14,6 +14,7 @@ from typing import Annotated, Any
 from fastapi import Depends
 from psycopg import Connection, sql
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 # The default is the database from compose.yaml.
@@ -170,8 +171,9 @@ def give_consent(db: Connection[Row], account_id: int) -> None:
 
 
 def withdraw_consent(db: Connection[Row], account_id: int) -> None:
-    """Deletes the goals, the body, and everything eaten and done."""
+    """Deletes the goals, the body, the saved meals, and everything eaten and done."""
     db.execute("DELETE FROM entry WHERE account_id = %s", [account_id])
+    db.execute("DELETE FROM saved_meal WHERE account_id = %s", [account_id])
     db.execute("DELETE FROM activity WHERE account_id = %s", [account_id])
     db.execute(
         "UPDATE account SET consent_at = NULL,"
@@ -186,7 +188,7 @@ def withdraw_consent(db: Connection[Row], account_id: int) -> None:
 
 
 def delete_account(db: Connection[Row], account_id: int) -> None:
-    """Sessions, identities, products, entries and activities go with it (ON DELETE CASCADE)."""
+    """Everything that belongs to it goes with it (ON DELETE CASCADE)."""
     db.execute("DELETE FROM account WHERE id = %s", [account_id])
 
 
@@ -326,6 +328,37 @@ def delete_meal(db: Connection[Row], account_id: int, day: date, meal: str) -> N
         "DELETE FROM entry WHERE account_id = %s AND day = %s AND meal = %s",
         [account_id, day, meal],
     )
+
+
+def recent_meals(db: Connection[Row], account_id: int, meal: str, days: int) -> list[Row]:
+    """The names of what was eaten at this meal, one row for each day."""
+    return db.execute(
+        "SELECT day, array_agg(name) AS foods FROM entry"
+        " WHERE account_id = %s AND meal = %s AND day > current_date - %s::int GROUP BY day",
+        [account_id, meal, days],
+    ).fetchall()
+
+
+def saved_meals(db: Connection[Row], account_id: int) -> list[Row]:
+    return db.execute(
+        "SELECT * FROM saved_meal WHERE account_id = %s ORDER BY lower(name)", [account_id]
+    ).fetchall()
+
+
+def save_meal(db: Connection[Row], account_id: int, meal: Row) -> Row:
+    return db.execute(
+        "INSERT INTO saved_meal (account_id, name, meal, foods)"
+        " VALUES (%(account_id)s, %(name)s, %(meal)s, %(foods)s)"
+        " ON CONFLICT (account_id, lower(name)) DO UPDATE"
+        " SET name = excluded.name, meal = excluded.meal, foods = excluded.foods RETURNING *",
+        {**meal, "foods": Jsonb(meal["foods"]), "account_id": account_id},
+    ).fetchone()
+
+
+def delete_saved_meal(db: Connection[Row], account_id: int, meal_id: int) -> bool:
+    """False if this account has no saved meal with this id."""
+    query = "DELETE FROM saved_meal WHERE id = %s AND account_id = %s"
+    return db.execute(query, [meal_id, account_id]).rowcount == 1
 
 
 def activities_of_day(db: Connection[Row], account_id: int, day: date) -> list[Row]:

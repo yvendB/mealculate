@@ -11,8 +11,8 @@ from mealculate.scoring import DEFAULT_WEIGHTS, fit_cost, portion_cost
 W = DEFAULT_WEIGHTS
 
 
-def _score(portions, budget, history=None) -> float:
-    return score(portions, budget, W, history)[0]
+def _score(portions, budget) -> float:
+    return score(portions, budget, W)[0]
 
 
 # --------------------------------------------------------------------------
@@ -91,12 +91,11 @@ def test_falling_short_on_protein_costs_more_than_exceeding_it():
     assert short > plenty
 
 
-def test_repetition_is_penalised():
-    product = make_product("rice")
-    portion = product.portions()[0]
+def test_a_habit_is_rewarded():
+    portion = make_product("rice").portions()[0]
     budget = Budget(kcal=portion.nutrition.kcal)
 
-    assert _score((portion,), budget, {"rice": 3}) > _score((portion,), budget)
+    assert score((portion,), budget, W, habit=1)[0] < _score((portion,), budget)
 
 
 def test_fewer_components_win_at_equal_accuracy():
@@ -126,16 +125,15 @@ def test_score_equals_the_split_the_search_relies_on():
     ]
     portions = tuple(p.portions()[1] for p in products)
     budget = Budget(kcal=500, protein_g=40, carbs_g=50, fat_g=15)
-    history = {"b": 2}
 
     totals = portions[0].nutrition
     for portion in portions[1:]:
         totals = totals + portion.nutrition
 
-    composed = sum(portion_cost(p, W, history) for p in portions) + fit_cost(
+    composed = sum(portion_cost(p, W) for p in portions) + fit_cost(
         totals.kcal, totals.carbs_g, totals.protein_g, totals.fat_g, budget, W
     )
-    assert _score(portions, budget, history) == pytest.approx(composed)
+    assert _score(portions, budget) == pytest.approx(composed)
 
 
 def test_breakdown_sums_to_the_score():

@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Collection, Mapping, Sequence
+from typing import Collection, Sequence
 
+from .habits import EatenMeal, food_key, habit
 from .model import Budget, Meal, Nutrition, Portion, Product, Suggestion
 from .scoring import DEFAULT_WEIGHTS, Weights, fit_cost, portion_cost, score
 
@@ -36,14 +37,15 @@ def solve(
     weights: Weights = DEFAULT_WEIGHTS,
     max_components: int = 3,
     top_k: int = 5,
-    history: Mapping[str, int] | None = None,
+    eaten: Sequence[EatenMeal] = (),
     required: Collection[str] = (),
     node_limit: int = 5_000_000,
 ) -> SolveResult:
     """The best meals from the pantry for this budget.
 
     `required` holds product ids that every suggestion has to contain. Asking
-    for a product by name also overrules the meals it is meant for.
+    for a product by name also overrules the meals it is meant for. `eaten` is
+    what was eaten lately, and moves the same meals up.
     """
     started = time.perf_counter()
 
@@ -78,7 +80,7 @@ def solve(
                     nutrition.carbs_g,
                     nutrition.protein_g,
                     nutrition.fat_g,
-                    portion_cost(portion, weights, history),
+                    portion_cost(portion, weights),
                 )
             )
         if viable:
@@ -182,19 +184,35 @@ def solve(
 
     descend(0, [], [], 0.0, 0.0, 0.0, 0.0, 0.0)
 
+    # What the user is used to depends only on the set of products, so it does not
+    # change which amounts are best. Most sets have a product that was not eaten
+    # lately, and need no closer look.
+    names = [food_key(entries[0][0].product.name) for entries in candidates]
+    known = {name for one in eaten for name in one.foods}
+    familiar = {index for index, name in enumerate(names) if name in known}
+    habits = {
+        key: habit([names[index] for index in key], eaten)
+        for key in best
+        if familiar.issuperset(key)
+    }
+
+    def final_score(key: tuple[int, ...]) -> float:
+        return best[key][0] - habits.get(key, 0.0) * weights.habit
+
     # The per-term breakdown is only wanted for what is actually returned, so
     # the full score function runs a handful of times rather than thousands.
-    winners = sorted(best.values(), key=lambda entry: entry[0])[:top_k]
+    winners = sorted(best, key=final_score)[:top_k]
     suggestions = [
         Suggestion(
-            portions=portions,
-            score=value,
+            portions=best[key][1],
+            score=final_score(key),
             breakdown=score(
-                portions, budget, weights, history, Nutrition(*totals)
+                best[key][1], budget, weights, Nutrition(*best[key][2]), habits.get(key, 0.0)
             )[1],
-            totals=Nutrition(*totals),
+            totals=Nutrition(*best[key][2]),
+            habit=habits.get(key, 0.0),
         )
-        for value, portions, totals in winners
+        for key in winners
     ]
 
     return SolveResult(

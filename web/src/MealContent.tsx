@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Budget, Nutrition } from './api.ts'
+import { Icon } from './Icon.tsx'
+import { BOOKMARK } from './icons.ts'
 import { useTexts } from './language.ts'
 import type { Texts } from './texts/en.ts'
 import { amountText, useUnits } from './units.ts'
@@ -35,6 +37,9 @@ interface Row {
 }
 
 interface Props {
+  /** Of a meal the user has saved. */
+  name?: string | null
+  eatenRecently?: boolean
   total: Nutrition
   items: Row[]
   /** What the meal should come close to. Without it no differences are shown. */
@@ -44,7 +49,7 @@ interface Props {
 }
 
 /** What a meal consists of, inside a card: for suggestions and for eaten meals. */
-export function MealContent({ total, items, budget, incomplete }: Props) {
+export function MealContent({ name, eatenRecently, total, items, budget, incomplete }: Props) {
   const t = useTexts()
   const units = useUnits()
   const macros = [
@@ -62,6 +67,17 @@ export function MealContent({ total, items, budget, incomplete }: Props) {
 
   return (
     <>
+      {(name || eatenRecently) && (
+        <p className="known">
+          {name && (
+            <>
+              <Icon path={BOOKMARK} />
+              <strong>{name}</strong>
+            </>
+          )}
+          {eatenRecently && <span>{t.eatenRecently}</span>}
+        </p>
+      )}
       <div className="total">
         <h3>
           {Math.round(total.kcal)} <small>kcal</small>
@@ -81,7 +97,7 @@ export function MealContent({ total, items, budget, incomplete }: Props) {
         {items.map((item) => (
           <li key={item.id}>
             <span className="name">{item.name}</span>
-            {item.control ?? (
+            {item.control || (
               <span className="amount">{amountText(item.amount, units, t)}</span>
             )}
             {item.action}

@@ -72,6 +72,7 @@ export const es: Texts = {
     `Termina el paquete abierto y abre uno nuevo, quedan ${left}`,
   leftOpen: (left) => `Quedan ${left} en el paquete abierto`,
 
+  eatenRecently: 'Comido hace poco',
   eatenToday: 'Comido hoy',
   nothingYet: 'Nada todavía.',
   remove: (what) => `Eliminar ${what}`,
@@ -161,6 +162,11 @@ export const es: Texts = {
   unnamedProduct: 'Producto sin nombre',
   somethingElse: 'Otra cosa',
   chooseProduct: 'Elige un producto.',
+  saved: 'Mis platos',
+  noSavedMeals: 'Aún no hay platos guardados. Añade varios alimentos y activa «Guardar como plato».',
+  saveAsMeal: '¿Guardar como plato?',
+  mealName: 'Nombre del plato',
+  chooseSavedMeal: 'Elige un plato.',
   scanFirst: 'Escanea primero un código de barras.',
   nameOrBrand: 'Buscar por nombre o marca',
   searchWorldwide: 'Buscar en todos los países',
@@ -294,7 +300,7 @@ export const es: Texts = {
     'Entonces no se puede usar la aplicación, porque funciona con estos datos. Puedes cerrar sesión o borrar tu cuenta.',
   withdrawConsent: 'Retirar el consentimiento',
   withdrawConsentHelp:
-    'Borra para siempre tu objetivo, tus datos corporales y toda la comida y el deporte que has registrado. Tu despensa se queda.',
+    'Borra para siempre tu objetivo, tus datos corporales, tus platos guardados y toda la comida y el deporte que has registrado. Tu despensa se queda.',
   account: 'Cuenta',
   signOut: 'Cerrar sesión',
   downloadData: 'Descargar mis datos',
@@ -387,6 +393,8 @@ export const es: Texts = {
       'Demasiadas cuentas nuevas hoy. Inténtalo de nuevo mañana.',
     'This entry no longer exists.': 'Esta entrada ya no existe.',
     'This product no longer exists.': 'Este producto ya no existe.',
+    'This meal no longer exists.': 'Este plato ya no existe.',
+    'The amount and its steps belong together.': 'La cantidad y su paso van juntos.',
     'This barcode has a typo.': 'Este código de barras tiene un error.',
     'Too many searches right now. Try again in a minute.':
       'Hay demasiadas búsquedas ahora mismo. Inténtalo de nuevo en un minuto.',
