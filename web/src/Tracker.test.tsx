@@ -81,7 +81,7 @@ const EGGS_AND_CORN = {
 
 /** A small server that remembers the goal and the entries. */
 function startServer(start: Partial<Day>, savedMeals: { id: number }[] = [], more: typeof RICE[] = []) {
-  let day: Day = { goal: null, next_goal: null, body: null, entries: [], activities: [], ...start }
+  let day: Day = { goal: null, next_goal: null, body: null, entries: [], activities: [], recent_activities: [], ...start }
   let nextId = 100
   let nuts = NUTS
   const answer = (method: string, path: string, body: unknown): unknown => {
@@ -932,6 +932,31 @@ test('a meal cannot be planned with more calories than the goal of the day', asy
   expect(ring.value).toBe('2000')
   fireEvent.change(ring, { target: { value: '500' } })
   expect(ring.value).toBe('500')
+})
+
+test('a recent activity is added again with its duration and intensity', async () => {
+  startServer({
+    goal: GOAL,
+    body: BODY,
+    recent_activities: [
+      { id: 1, day: '2026-12-27', kind: 'strength', intensity: 'vigorous', minutes: 60, kcal: 999 },
+    ],
+  })
+  render(<App />)
+  await caloriesLeft('2000')
+  await click('Add activity')
+
+  const search = screen.getByRole('searchbox', { name: 'Sport' })
+  fireEvent.change(search, { target: { value: 'tennis' } })
+  expect(screen.queryByRole('list', { name: 'Recent' })).toBeNull()
+  fireEvent.change(search, { target: { value: '' } })
+
+  await click('Gym 60 min · Vigorous')
+  expect(field('Duration').value).toBe('60')
+  // With the weight of today, not that of the last time.
+  expect(screen.getByText('+400 kcal')).toBeTruthy()
+  await click('Add')
+  await caloriesLeft('2400')
 })
 
 test('an activity can be changed, and that can be undone', async () => {

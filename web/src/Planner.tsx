@@ -367,6 +367,7 @@ export function Planner({ edits, onEdit, firstDay }: Props) {
       {(dialog === 'activity' || changing) && (
         <ActivityDialog
           activity={changing}
+          recent={saved?.recent_activities ?? []}
           body={saved?.body ?? null}
           onClose={() => {
             setDialog(null)

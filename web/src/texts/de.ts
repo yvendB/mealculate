@@ -83,6 +83,8 @@ export const de: Texts = {
   changeActivity: 'Aktivität ändern',
   activityToday: 'Heute bewegt',
   searchSport: 'Sportart suchen',
+  recentSports: 'Zuletzt',
+  allSports: 'Alle Sportarten',
   chooseSport: 'Wähle eine Sportart.',
   changeSport: 'Sportart ändern',
   sport: 'Sportart',

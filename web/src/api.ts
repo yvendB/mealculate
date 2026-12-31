@@ -174,6 +174,8 @@ export interface Day {
   body: SavedBody | null
   entries: Entry[]
   activities: Activity[]
+  /** The last time of each of the last sports, newest first. */
+  recent_activities: Activity[]
 }
 
 export const SIGNED_OUT = 'signed-out'

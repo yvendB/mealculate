@@ -367,6 +367,17 @@ def activities_of_day(db: Connection[Row], account_id: int, day: date) -> list[R
     ).fetchall()
 
 
+def recent_activities(db: Connection[Row], account_id: int, day: date) -> list[Row]:
+    """The last time of each of the last three sports, up to this day."""
+    return db.execute(
+        "SELECT * FROM ("
+        " SELECT DISTINCT ON (kind) * FROM activity WHERE account_id = %s AND day <= %s"
+        " ORDER BY kind, day DESC, id DESC"
+        ") AS last_time ORDER BY day DESC, id DESC LIMIT 3",
+        [account_id, day],
+    ).fetchall()
+
+
 def all_activities(db: Connection[Row], account_id: int) -> list[Row]:
     return db.execute(
         "SELECT * FROM activity WHERE account_id = %s ORDER BY day, id", [account_id]
