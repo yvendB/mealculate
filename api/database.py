@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 import unicodedata
+from collections import Counter
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
@@ -249,6 +250,15 @@ def delete_product(db: Connection[Row], account_id: int, product_id: int) -> boo
     return db.execute(query, [product_id, account_id]).rowcount == 1
 
 
+def products_without_category(db: Connection[Row]) -> list[Row]:
+    """The only query for products of all accounts, for load_foods.py."""
+    return db.execute("SELECT id, name, barcode FROM product WHERE category IS NULL").fetchall()
+
+
+def set_category(db: Connection[Row], product_id: int, category: str) -> None:
+    db.execute("UPDATE product SET category = %s WHERE id = %s", [category, product_id])
+
+
 # --- diary: goal and body are part of the account, the rest is limited to one account ---
 
 
@@ -377,6 +387,27 @@ def search_similar_foods(db: Connection[Row], words: list[str], limit: int) -> l
     # How much of a word has to be right. The default of 0.6 is too strict for short ones.
     db.execute("SET LOCAL pg_trgm.word_similarity_threshold = 0.5")
     return _foods_where(db, "words OPERATOR(public.%%>) %s", words, words, limit)
+
+
+def guess_category(db: Connection[Row], name: str, barcode: str | None) -> str | None:
+    """The category of the same food, or the one most foods with this name have."""
+    if barcode:
+        query = "SELECT category FROM food WHERE barcode = %s AND category IS NOT NULL LIMIT 1"
+        if row := db.execute(query, [barcode]).fetchone():
+            return row["category"]
+    # What comes after the name is a detail or the brand: "Rice, dry", "Skyr (Brand)".
+    words = search_words(re.split(r" \(|, ", name)[0])
+    if not words:
+        return None
+    foods = [food for food in search_foods(db, words, 50) if food["category"]]
+    # "Paprika" is a vegetable, although most foods with that word are crisps.
+    same = [food for food in foods if search_words(food["name"]) == words]
+    counts = Counter(food["category"] for food in same or foods[:15])
+    # No category is better than a wrong one.
+    for category, count in counts.most_common(1):
+        if count > counts.total() / 2:
+            return category
+    return None
 
 
 def _foods_where(

@@ -7,6 +7,21 @@ import type { Intensity, Sport } from './sports.ts'
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const
 export type Meal = (typeof MEALS)[number]
 
+/** In the order in which the pantry shows them. The same as in categories.py. */
+export const CATEGORIES = [
+  'meat_fish',
+  'dairy_eggs',
+  'fruit_vegetables',
+  'grains',
+  'legumes_nuts',
+  'sauces',
+  'meals',
+  'snacks',
+  'drinks',
+  'other',
+] as const
+export type Category = (typeof CATEGORIES)[number]
+
 export interface Budget {
   kcal: number
   carbs_g: number | null
@@ -73,6 +88,8 @@ export interface ProductInput extends Nutrition {
   in_stock: boolean
   portions: Portions
   meals: Meal[]
+  /** Without one the API guesses. null if it could not. */
+  category?: Category | null
 }
 
 export interface Product extends ProductInput {
@@ -93,6 +110,7 @@ export interface BarcodeMatch {
   name: string
   pack_g: number | null
   nutrition: KnownNutrition
+  category?: Category | null
 }
 
 /** The daily goal. null for a macro means "any amount". */

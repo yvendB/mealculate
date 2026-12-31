@@ -1566,6 +1566,23 @@ a.button.google {
   background: var(--danger);
 }
 
+.products .category {
+  /* Not a margin, because the animations go by the height of a row. */
+  padding-top: 12px;
+  background: none;
+}
+
+.category h3 {
+  margin: 0;
+  color: var(--muted);
+  font: 600 14px/20px var(--body);
+}
+
+/* Only the products turn red. */
+.products .category[data-removing]::after {
+  display: none;
+}
+
 /* ---------- selecting several products ---------- */
 
 .pantry-title {

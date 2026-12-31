@@ -2,6 +2,8 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'rea
 import {
   addProduct,
   type BarcodeMatch,
+  CATEGORIES,
+  type Category,
   changeProduct,
   deleteProduct,
   isComplete,
@@ -75,6 +77,7 @@ function readForm(form: HTMLFormElement, inStock: boolean): ProductInput {
     fat_g: number('fat_g'),
     portions,
     meals: data.getAll('meals') as Meal[],
+    category: (text('category') as Category) || null,
   }
 }
 
@@ -168,6 +171,20 @@ export function ProductDialog({ product, scan, onClose, onSaved }: Props) {
                 autoComplete="off"
                 defaultValue={product?.name ?? found?.name.slice(0, 100)}
               />
+            </span>
+          </label>
+
+          <label className="input">
+            {t.category}
+            <span>
+              <select name="category" defaultValue={product?.category ?? found?.category ?? ''}>
+                <option value="">{t.automatic}</option>
+                {CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {t.categories[category]}
+                  </option>
+                ))}
+              </select>
             </span>
           </label>
 

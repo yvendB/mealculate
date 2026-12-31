@@ -89,6 +89,9 @@ enough for every key and forgives typos, with the extension `pg_trgm`. Once a we
 Actions, and [`api/load_foods.py`](api/load_foods.py) loads the finished list. To have
 them on your computer too, run `python load_foods.py` in `api/` once. "Search in all
 countries" asks Open Food Facts itself, and the API remembers those answers for the day.
+The pantry is sorted into ten categories, which
+[`solver/mealculate/categories.py`](solver/mealculate/categories.py) makes from the thousands in Open Food Facts.
+For food without a barcode, the API takes the category that most foods with the same name have.
 
 Create an account on the first visit. Every account has its own pantry, which
 starts empty. The first visit asks for the language, the goal and what is at home. The

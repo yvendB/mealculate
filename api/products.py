@@ -8,6 +8,7 @@ from functools import lru_cache
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
+from psycopg import Connection
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 import database
@@ -15,6 +16,7 @@ import login_limit
 import mail
 from database import Database, Row
 from sessions import CurrentAccount
+from mealculate.categories import Category
 from mealculate import (
     MassGrid,
     Meal,
@@ -81,6 +83,8 @@ class ProductIn(BaseModel):
     fat_g: float = Field(ge=0, le=100)
     portions: Annotated[PackPortions | MassPortions, Field(discriminator="kind")]
     meals: set[Meal] = Field(min_length=1)
+    # None lets the API guess.
+    category: Category | None = None
 
     @field_validator("barcode")
     @classmethod
@@ -116,6 +120,7 @@ class LookupOut(BaseModel):
     name: str
     pack_g: float | None
     nutrition: KnownNutrition
+    category: Category | None
 
 
 def valid_barcode(text: str) -> str:
@@ -124,7 +129,7 @@ def valid_barcode(text: str) -> str:
     return barcode.normalise(text)
 
 
-def to_row(product: ProductIn) -> Row:
+def to_row(product: ProductIn, db: Connection[Row]) -> Row:
     """One column per value, with NULL for the kind of portions not used."""
     row = {
         **dict.fromkeys(["pack_g", "unit", "fraction", "max_packs"]),
@@ -133,6 +138,9 @@ def to_row(product: ProductIn) -> Row:
         **product.model_dump(exclude={"portions", "meals"}),
         **product.portions.model_dump(exclude={"kind"}),
     }
+    row["category"] = product.category or database.guess_category(
+        db, product.name, product.barcode
+    )
     row["meals"] = [meal.value for meal in Meal if meal in product.meals]
     return row
 
@@ -171,14 +179,14 @@ def list_products(account: CurrentAccount, db: Database) -> list[ProductOut]:
 
 @router.post("/products", status_code=201)
 def add_product(product: ProductIn, account: CurrentAccount, db: Database) -> ProductOut:
-    return to_out(database.insert_product(db, account["id"], to_row(product)))
+    return to_out(database.insert_product(db, account["id"], to_row(product, db)))
 
 
 @router.put("/products/{product_id}")
 def change_product(
     product_id: int, product: ProductIn, account: CurrentAccount, db: Database
 ) -> ProductOut:
-    row = database.update_product(db, account["id"], product_id, to_row(product))
+    row = database.update_product(db, account["id"], product_id, to_row(product, db))
     if row is None:
         raise HTTPException(404, "This product no longer exists.")
     return to_out(row)
@@ -209,6 +217,7 @@ def to_lookup(code: str, match: openfoodfacts.Match) -> LookupOut:
         name=match.label if match.name else "",
         pack_g=match.pack_g,
         nutrition=KnownNutrition(**match.known),
+        category=match.category,
     )
 
 
@@ -235,6 +244,7 @@ def search_foods(q: SearchText, _: CurrentAccount, db: Database) -> list[LookupO
             nutrition=nutrition(row),
             missing=(),
             known={key: row[key] for key in ("kcal", "carbs_g", "protein_g", "fat_g")},
+            category=row["category"],
         )
         for row in rows
     )

@@ -101,6 +101,7 @@ test('adds a product that is sold in packs', async () => {
       fat_g: 0.5,
       portions: { kind: 'pack', pack_g: 255, unit: 'tin', fraction: 0.5, max_packs: 1, open_g: 0 },
       meals: ['lunch', 'dinner'],
+      category: null,
     },
   ])
 })
@@ -239,6 +240,26 @@ test('holding a product starts the selection, which can be removed', async () =>
   await screen.findByText('2 foods removed')
   expect(sent('DELETE /api/products/7')).toHaveLength(1)
   expect(sent('DELETE /api/products/8')).toHaveLength(1)
+})
+
+test('products are listed by category, and a heading goes with its last one', async () => {
+  const rice: Product = { ...SKYR, id: 8, name: 'Rice', category: 'grains' }
+  mockApi({
+    'GET /api/products': [200, [{ ...SKYR, id: 9, name: 'Mix' }, rice, { ...SKYR, category: 'dairy_eggs' }]],
+    'DELETE /api/products/8': [204, null],
+  })
+  render(<Pantry />)
+  await screen.findByText('Rice')
+  const lines = () => screen.getAllByRole('listitem').map((row) => row.querySelector('h3, .name')!.textContent)
+  expect(lines()).toEqual(['Dairy & eggs', 'Skyr', 'Grains & potatoes', 'Rice', 'Other', 'Mix'])
+
+  // What was removed is not in the next answer of the API.
+  vi.mocked(fetch).mockImplementation(async (_, init) =>
+    init!.method === 'DELETE' ? new Response(null, { status: 204 }) : new Response('[]', { status: 500 }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Rice' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Really remove Rice?' }))
+  await waitFor(() => expect(lines()).toEqual(['Dairy & eggs', 'Skyr', 'Other', 'Mix']))
 })
 
 test('in ounces only the weight that was changed is saved differently', async () => {

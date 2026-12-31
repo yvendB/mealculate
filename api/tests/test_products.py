@@ -3,6 +3,7 @@ from __future__ import annotations
 import psycopg
 import pytest
 
+from mealculate.categories import Category
 from mealculate import Nutrition, openfoodfacts
 
 RICE = {
@@ -15,6 +16,7 @@ RICE = {
     "fat_g": 1,
     "portions": {"kind": "mass", "step_g": 50, "min_g": 50, "max_g": 150, "piece_g": None},
     "meals": ["dinner"],
+    "category": "grains",
 }
 BEANS = {
     "name": "Beans",
@@ -33,6 +35,7 @@ BEANS = {
         "open_g": 100,
     },
     "meals": ["dinner"],
+    "category": None,
 }
 
 
@@ -120,6 +123,7 @@ def test_barcode_lookup(client, monkeypatch):
         nutrition=Nutrition(kcal=62, carbs_g=4, protein_g=11, fat_g=0.2),
         missing=(),
         known={"kcal": 62, "carbs_g": 4, "protein_g": 11, "fat_g": 0.2},
+        category=Category.DAIRY_EGGS,
     )
     monkeypatch.setattr(openfoodfacts, "lookup", {"4006381333931": match}.get)
 
@@ -129,6 +133,7 @@ def test_barcode_lookup(client, monkeypatch):
         "name": "Skyr (Brand)",
         "pack_g": 400,
         "nutrition": {"kcal": 62, "carbs_g": 4, "protein_g": 11, "fat_g": 0.2},
+        "category": "dairy_eggs",
     }
     assert client.get("/api/barcodes/96385074").status_code == 404
     assert client.get("/api/barcodes/123").status_code == 422

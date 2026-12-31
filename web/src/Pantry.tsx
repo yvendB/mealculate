@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { addProduct, changeProduct, deleteProduct, fetchProducts, type Product } from './api.ts'
+import { addProduct, CATEGORIES, type Category, changeProduct, deleteProduct, fetchProducts, type Product } from './api.ts'
 import { Icon } from './Icon.tsx'
 import { apiText, numberText, packUnit, useTexts } from './language.ts'
 import { ProductDialog } from './ProductDialog.tsx'
@@ -33,6 +33,16 @@ async function forEach<Item>(items: Item[], action: (item: Item) => Promise<unkn
   if (failed) throw failed.reason
 }
 
+/** The rows of the list: the products by category, each with a heading above. */
+function toRows(products: Product[]): (Product | Category)[] {
+  return CATEGORIES.flatMap((category) => {
+    const members = products.filter((product) => (product.category ?? 'other') === category)
+    return members.length > 0 ? [category, ...members] : []
+  })
+}
+
+const keyOf = (row: Product | Category) => (typeof row === 'string' ? row : row.id)
+
 /** Everything the suggestions are made from. */
 export function Pantry() {
   const t = useTexts()
@@ -44,10 +54,11 @@ export function Pantry() {
   const [confirming, setConfirming] = useConfirming<number>()
   const { done, report, clear } = useDone()
 
+  const rows = products && toRows(products)
   const list = useRef<HTMLUListElement>(null)
   useUnfold(
     list,
-    products?.map(({ id }) => id),
+    rows?.map(keyOf),
   )
 
   // After every change the list is loaded again, so it always shows what is
@@ -119,9 +130,12 @@ export function Pantry() {
 
   async function remove(some: Product[]) {
     const ids = some.map(({ id }) => id)
+    const left = products!.filter(({ id }) => !ids.includes(id))
+    // The heading goes too if nothing is left below it.
+    const keys = toRows(left).map(keyOf)
     const fold = foldAway(
-      products!.flatMap(({ id }, index) =>
-        ids.includes(id) ? [list.current!.children[index] as HTMLElement] : [],
+      ([...list.current!.children] as HTMLElement[]).filter(
+        (_, index) => !keys.includes(keyOf(rows![index])),
       ),
     )
     setConfirming(null)
@@ -131,7 +145,7 @@ export function Pantry() {
         await Promise.all([forEach(ids, deleteProduct), fold?.finished])
         // Without waiting for the new list, so that the rows are gone in the same moment
         // in which the animation ends.
-        flushSync(() => setProducts(products!.filter(({ id }) => !ids.includes(id))))
+        flushSync(() => setProducts(left))
       } finally {
         fold?.end()
       }
@@ -166,49 +180,55 @@ export function Pantry() {
       </p>
 
       <ul className={selection ? 'products selecting' : 'products'} ref={list}>
-        {products?.map((product) => (
-          <li key={product.id} className={product.in_stock ? '' : 'out'}>
-            <button
-              type="button"
-              className="product"
-              aria-pressed={selection ? selection.includes(product.id) : undefined}
-              {...press(product, () => tap(product))}
-            >
-              <span className="name">{product.name}</span>
-              <span className="detail">
-                {together(`${numberText(product.kcal, t)} kcal ${t.per100g.toLowerCase()} ·`)}{' '}
-                {portionText(product, units, t)}
-              </span>
-              {product.warnings.map((warning) => (
-                <span className="detail warning" key={warning}>
-                  {t.checkValues(apiText(warning, t))}
+        {rows?.map((product) =>
+          typeof product === 'string' ? (
+            <li key={product} className="category">
+              <h3>{t.categories[product]}</h3>
+            </li>
+          ) : (
+            <li key={product.id} className={product.in_stock ? '' : 'out'}>
+              <button
+                type="button"
+                className="product"
+                aria-pressed={selection ? selection.includes(product.id) : undefined}
+                {...press(product, () => tap(product))}
+              >
+                <span className="name">{product.name}</span>
+                <span className="detail">
+                  {together(`${numberText(product.kcal, t)} kcal ${t.per100g.toLowerCase()} ·`)}{' '}
+                  {portionText(product, units, t)}
                 </span>
-              ))}
-            </button>
-            <input
-              type="checkbox"
-              role="switch"
-              className="toggle"
-              aria-label={t.inStock(product.name)}
-              checked={product.in_stock}
-              disabled={selection !== null}
-              onChange={(event) => setInStock([product], event.target.checked)}
-            />
-            {selection ? (
-              <span className="check">
-                <Icon path="M5 12.5l4.5 4.5L19 7.5" />
-              </span>
-            ) : (
-              <TrashButton
-                name={product.name}
-                confirming={confirming === product.id}
-                disabled={busy}
-                onAsk={() => setConfirming(product.id)}
-                onRemove={() => remove([product])}
+                {product.warnings.map((warning) => (
+                  <span className="detail warning" key={warning}>
+                    {t.checkValues(apiText(warning, t))}
+                  </span>
+                ))}
+              </button>
+              <input
+                type="checkbox"
+                role="switch"
+                className="toggle"
+                aria-label={t.inStock(product.name)}
+                checked={product.in_stock}
+                disabled={selection !== null}
+                onChange={(event) => setInStock([product], event.target.checked)}
               />
-            )}
-          </li>
-        ))}
+              {selection ? (
+                <span className="check">
+                  <Icon path="M5 12.5l4.5 4.5L19 7.5" />
+                </span>
+              ) : (
+                <TrashButton
+                  name={product.name}
+                  confirming={confirming === product.id}
+                  disabled={busy}
+                  onAsk={() => setConfirming(product.id)}
+                  onRemove={() => remove([product])}
+                />
+              )}
+            </li>
+          ),
+        )}
       </ul>
 
       {editing && (

@@ -14,12 +14,13 @@ import sys
 from collections.abc import Iterable
 from itertools import chain
 
+from mealculate.categories import from_tags
 from mealculate.openfoodfacts import parse_quantity
 
 COUNTRY = "en:germany"
 NUTRIENTS = ["energy-kcal_100g", "carbohydrates_100g", "proteins_100g", "fat_100g"]
 COLUMNS = ["barcode", "name", "brand", "pack_g", "kcal", "carbs_g", "protein_g", "fat_g"]
-COLUMNS += ["popularity"]
+COLUMNS += ["category", "popularity"]
 # The list has about 236,000. With far fewer, something about the export has changed.
 FEWEST = 150_000
 
@@ -49,7 +50,8 @@ def to_food(product: dict[str, str]) -> list | None:
     # more popular in this one.
     popularity = round(int(product["unique_scans_n"] or 0) / len(countries), 1)
     brand = tidy(product["brands"].split(",")[0])
-    return [product["code"], name, brand, pack_g or "", kcal, *macros, popularity]
+    category = from_tags(product["categories_tags"].split(",")) or ""
+    return [product["code"], name, brand, pack_g or "", kcal, *macros, category, popularity]
 
 
 def build(lines: Iterable[str]) -> list[list]:
@@ -64,7 +66,7 @@ def build(lines: Iterable[str]) -> list[list]:
     foods.sort(key=lambda food: -food[-1])
     unique: dict[tuple, list] = {}
     for food in foods:
-        _, name, brand, _, *values, _ = food
+        _, name, brand, _, *values, _, _ = food
         unique.setdefault((name.lower(), brand.lower(), *values), food)
     return list(unique.values())
 

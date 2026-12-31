@@ -32,6 +32,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
+from .categories import Category, from_tags
 from .model import Nutrition
 
 USER_AGENT = "Mealculate-prototype/0.1 (https://github.com/yvendB/mealculate)"
@@ -39,7 +40,7 @@ USER_AGENT = "Mealculate-prototype/0.1 (https://github.com/yvendB/mealculate)"
 PRODUCT_URL = "https://world.openfoodfacts.org/api/v2/product/{barcode}.json"
 SEARCH_URL = "https://search.openfoodfacts.org/search"
 
-_FIELDS = "code,product_name,brands,quantity,nutriments"
+_FIELDS = "code,product_name,brands,quantity,nutriments,categories_tags"
 
 # Open Food Facts spells protein "proteins" and energy "energy-kcal".
 _NUTRIENT_KEYS = {
@@ -94,6 +95,7 @@ class Match:
     # The values per 100 g that are there, also if others are missing. The names
     # are the ones in Nutrition.
     known: dict[str, float] = field(default_factory=dict)
+    category: Category | None = None
 
     @property
     def complete(self) -> bool:
@@ -144,6 +146,7 @@ def _to_match(entry: dict, language: str = "") -> Match:
         nutrition=nutrition,
         missing=tuple(missing),
         known=known,
+        category=from_tags(entry.get("categories_tags") or []),
     )
 
 
@@ -234,14 +237,22 @@ def search(
     params = urllib.parse.urlencode({
         "q": words,
         "langs": ",".join(dict.fromkeys([language, "en"])),
-        "fields": f"{_FIELDS},{name}",
+        "fields": f"{_FIELDS},categories,{name}",
         # More than needed, so there is something to sort.
         "page_size": 50,
     })
     payload = _get(f"{SEARCH_URL}?{params}", timeout)
 
     entries = payload.get("hits", [])
-    # The other brands are mostly companies and other spellings.
-    entries = [{**entry, "brands": (entry.get("brands") or [])[:1]} for entry in entries]
+    # The other brands are mostly companies and other spellings. The categories have
+    # another name here than for a barcode.
+    entries = [
+        {
+            **entry,
+            "brands": (entry.get("brands") or [])[:1],
+            "categories_tags": entry.get("categories"),
+        }
+        for entry in entries
+    ]
     entries.sort(key=lambda entry: (not _to_match(entry).nutrition, not entry.get(name)))
     return [_to_match(entry, language) for entry in entries[:limit]]
