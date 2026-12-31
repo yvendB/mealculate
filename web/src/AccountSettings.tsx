@@ -52,7 +52,7 @@ export function AccountSettings({ account, onLeave, onWithdrawn }: Props) {
       </a>
 
       {account.consent === 'given' && onWithdrawn && (
-        <Section title={t.withdrawConsent} open={false}>
+        <Section title={t.withdrawConsent} nested open={false}>
           <p>{t.withdrawConsentHelp}</p>
           <p role="status">{apiText(message, t)}</p>
           <button
@@ -66,7 +66,7 @@ export function AccountSettings({ account, onLeave, onWithdrawn }: Props) {
         </Section>
       )}
 
-      <Section title={t.deleteAccount} open={false}>
+      <Section title={t.deleteAccount} nested open={false}>
         <form className="group" onSubmit={remove}>
           <p>{t.deleteAccountHelp}</p>
           <div className="input">
