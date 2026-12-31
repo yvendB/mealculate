@@ -26,6 +26,8 @@ COLUMNS = ["barcode", "name", "brand", "pack_g", "kcal", "carbs_g", "protein_g",
 COLUMNS += ["category", "popularity", "merged_name"]
 # From so many brands on, a name like "Eggs" is not a product but a basic food.
 FEWEST_BRANDS = 5
+# The popularity of about one in ten foods is higher.
+WELL_KNOWN = 3
 # The list has about 236,000. With far fewer, something about the export has changed.
 FEWEST = 150_000
 
@@ -40,7 +42,8 @@ def to_food(product: dict[str, str]) -> list | None:
     """None if the product is not sold in the country, or a value is missing or wrong."""
     countries = product["countries_tags"].split(",")
     name = tidy(product["product_name"])
-    if COUNTRY not in countries or not name:
+    # Some have a note for the people who enter them instead of a name.
+    if COUNTRY not in countries or not name or name.startswith("Do NOT add"):
         return None
     try:
         kcal, *macros = [round(float(product[key]), 1) for key in NUTRIENTS]
@@ -90,11 +93,14 @@ def merge(foods: list[list]) -> list[list]:
         same_name[" ".join(search_words(food[1]))].append(food)
     merged = []
     for name, group in same_name.items():
-        alike = groups_alike(group)
+        alike = [foods for foods in groups_alike(group) if is_one_food(foods)]
         merged += map(middle, alike)
-        # The rest often has wrong values. It can still be found with the brand.
+        used = [food for foods in alike for food in foods]
         for food in group if alike else []:
-            food[-1] = name
+            # Others with this name can be a food of their own. But if hardly anyone knows
+            # them, their values are often wrong, so they are only found with the brand.
+            if food in used or -by_popularity(food) < WELL_KNOWN:
+                food[-1] = name
     return merged
 
 
@@ -112,6 +118,17 @@ def groups_alike(foods: list[list]) -> list[list[list]]:
             return groups
         groups.append(group)
         foods = [food for food in foods if food not in group]
+
+
+def is_one_food(foods: list[list]) -> bool:
+    """Not if they only have the calories in common, like sweet and salty popcorn."""
+    middles = middle(foods)[5:8]
+    close = [
+        food
+        for food in foods
+        if all(abs(a - b) <= 8 for a, b in zip(food[5:8], middles, strict=True))
+    ]
+    return len(close) > len(foods) / 2
 
 
 def count_brands(foods: list[list]) -> int:

@@ -428,7 +428,9 @@ def guess_category(db: Connection[Row], name: str, barcode: str | None) -> str |
     foods = [food for food in search_foods(db, words, 50) if food["category"]]
     # "Paprika" is a vegetable, although most foods with that word are crisps.
     same = [food for food in foods if search_words(food["name"]) == words]
-    counts = Counter(food["category"] for food in same or foods[:15])
+    # One without a barcode stands for many foods, see merge() in build_foods.py.
+    merged = [food for food in same if food["barcode"] is None]
+    counts = Counter(food["category"] for food in merged or same or foods[:15])
     # No category is better than a wrong one.
     for category, count in counts.most_common(1):
         if count > counts.total() / 2:

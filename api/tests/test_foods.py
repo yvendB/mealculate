@@ -53,6 +53,7 @@ def test_the_list_has_what_the_search_needs():
     "change",
     [
         {"product_name": " "},
+        {"product_name": "Do NOT add English if the barcode is German"},
         {"countries_tags": "en:france"},
         {"fat_100g": ""},
         {"energy-kcal_100g": "4000"},
@@ -79,16 +80,35 @@ def test_the_list_has_every_food_once_and_the_best_known_first():
 def test_the_same_food_of_many_brands_becomes_one():
     values = [("A", 140), ("B", 150), ("C", 151), ("D", 155), ("E", 156), ("F", 20)]
     eggs = [
-        {"code": str(kcal), "product_name": "Eier", "brands": brand, "energy-kcal_100g": str(kcal)}
+        {"code": str(kcal), "product_name": "Eier", "brands": brand, "energy-kcal_100g": str(kcal),
+         "unique_scans_n": "2"}
         for brand, kcal in values
-    ]
+    ]  # fmt: skip
+    # With other values, but many people know it.
+    eggs.append({**eggs[0], "code": "7", "brands": "G", "energy-kcal_100g": "300",
+                 "unique_scans_n": "50"})  # fmt: skip
     few = [{"code": brand, "product_name": "Skyr", "brands": brand} for brand in "ABCD"]
 
-    merged, *others = [dict(zip(COLUMNS, food, strict=True)) for food in build(export(*eggs, *few))]
+    foods = [dict(zip(COLUMNS, food, strict=True)) for food in build(export(*eggs, *few))]
+    [merged] = [food for food in foods if not food["barcode"]]
+    others = [food for food in foods if food["barcode"]]
 
     assert (merged["name"], merged["brand"], merged["barcode"]) == ("Eier", "", "")
     assert (merged["kcal"], merged["category"], merged["merged_name"]) == (151, "dairy_eggs", "")
-    assert sorted(food["merged_name"] for food in others) == [""] * 4 + ["eier"] * 6
+    assert sorted(food["merged_name"] for food in others) == [""] * 5 + ["eier"] * 6
+
+
+def test_foods_with_only_the_calories_in_common_stay_apart():
+    popcorn = [
+        {"code": brand, "product_name": "Popcorn", "brands": brand, "energy-kcal_100g": "420",
+         "carbohydrates_100g": carbs, "fat_100g": fat}
+        for brand, carbs, fat in [("A", "78", "4"), ("B", "76", "5"), ("C", "77", "5"),
+                                  ("D", "50", "22"), ("E", "48", "24"), ("F", "49", "23")]
+    ]  # fmt: skip
+
+    foods = build(export(*popcorn))
+
+    assert [(food[0] != "", food[-1]) for food in foods] == [(True, "")] * 6
 
 
 def test_a_name_can_stand_for_two_foods():
@@ -116,6 +136,7 @@ def test_a_name_can_stand_for_two_foods():
         ("Chips", None, "snacks"),
         ("Müsli", None, None),  # one says this, one says that
         ("Tofu", None, None),
+        ("Reis", None, "grains"),  # what the merged one has counts more
         ("!", None, None),
     ],
 )
@@ -127,6 +148,8 @@ def test_the_category_is_guessed_from_other_foods(db, name, barcode, category):
         food("Müsli Beeren", code="3", category="grains"),
         food("Müsli Riegel", code="4", category="snacks"),
         food("Tofu", code="5"),
+        food("Reis", code="", category="grains"),
+        food("Reis", code="6", category="drinks"),
     ]
     load_foods.load(db, listed, "first")
 
